@@ -70,10 +70,10 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final confirmation = confirmController.text.trim();
+
     final validated =
-        confirmController.text.isNotEmpty &&
-        confirmController.text.toLowerCase() == widget.deleteWord.toLowerCase() &&
-        (!widget.requiresPassword || passwordController.text.length >= 8);
+        confirmation.isNotEmpty && confirmation.toLowerCase() == widget.deleteWord.toLowerCase() && (!widget.requiresPassword || passwordController.text.trim().length >= 8);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
