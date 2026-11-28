@@ -23,6 +23,7 @@ import '../services/notification_service.dart';
 import '../services/screen_service.dart';
 import '../services/speech_to_text_service.dart';
 import '../services/storage_service.dart';
+import '../services/subscriptions_service.dart';
 import '../services/theme_service.dart';
 import 'display_mode.dart';
 import 'firebase.dart';
@@ -230,6 +231,21 @@ Future<void> registerServices() async {
 
   /// Load `NotificationService` so message handlers are ready before `runApp`
   await getIt.getAsync<NotificationService>();
+
+  ///
+  /// SUBSCRIPTIONS
+  ///
+  if (!getIt.isRegistered<SubscriptionsService>()) {
+    getIt.registerLazySingletonAsync<SubscriptionsService>(
+      () async {
+        final subscriptions = SubscriptionsService();
+        await subscriptions.init();
+        return subscriptions;
+      },
+    );
+  }
+
+  await getIt.getAsync<SubscriptionsService>();
 
   ///
   /// THEME
