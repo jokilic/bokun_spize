@@ -860,8 +860,10 @@ class FirebaseService {
   }
 
   /// Requests durable deletion of the current user's account and signs out locally
+  /// Calls [onReauthenticated] before deletion and stops if it returns false
   /// Email users must provide [email] and [password] for reauthentication
   Future<bool> deleteUser({
+    required Future<bool> Function() onReauthenticated,
     String? email,
     String? password,
   }) async {
@@ -925,6 +927,11 @@ class FirebaseService {
 
       stage = 'refresh_token';
       await user.getIdToken(true);
+
+      stage = 'start_deletion';
+      if (auth.currentUser?.uid != user.uid || !await onReauthenticated() || auth.currentUser?.uid != user.uid) {
+        return false;
+      }
 
       final appleAuthorizationCode = reauthenticationResult.appleAuthorizationCode;
 

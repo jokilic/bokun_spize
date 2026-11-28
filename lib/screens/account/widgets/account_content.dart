@@ -15,6 +15,7 @@ import '../../../util/app_version.dart';
 import '../../../util/dependencies.dart';
 import '../../../util/height.dart';
 import '../../../util/spacing.dart';
+import '../../../util/typedefs.dart';
 import '../../../widgets/navigation_bar_widget.dart';
 import '../account_controller.dart';
 import 'account_app_bar.dart';
@@ -22,7 +23,7 @@ import 'account_list_tile.dart';
 
 class AccountContent extends WatchingWidget {
   final Function() onLogOut;
-  final Future<void> Function(String? password) onDeleteAccount;
+  final ConfirmAccountDeletion onDeleteAccount;
 
   const AccountContent({
     required this.onLogOut,

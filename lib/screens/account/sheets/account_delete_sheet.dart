@@ -10,11 +10,12 @@ import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/spacing.dart';
+import '../../../util/typedefs.dart';
 import '../../../widgets/text_field_widget.dart';
 
 class AccountDeleteSheet extends StatefulWidget {
   final String deleteWord;
-  final Future<void> Function(String? password) onDeleteConfirmed;
+  final ConfirmAccountDeletion onDeleteConfirmed;
   final bool requiresPassword;
 
   const AccountDeleteSheet({
@@ -31,6 +32,8 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
   late final TextEditingController confirmController;
   late final TextEditingController passwordController;
   late final FocusNode confirmFocusNode;
+  bool isReauthenticating = false;
+  bool didReauthenticationFail = false;
 
   @override
   void initState() {
@@ -50,10 +53,9 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
     super.dispose();
   }
 
-  /// Closes the confirmation sheet before starting account deletion
+  /// Keeps the sheet open while the user reauthenticates
   Future<void> deleteAccount() async {
-    final route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) {
+    if (isReauthenticating || ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
 
@@ -61,19 +63,49 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
     unawaited(HapticFeedback.lightImpact());
 
     final password = widget.requiresPassword ? passwordController.text.trim() : null;
-    final onDeleteConfirmed = widget.onDeleteConfirmed;
+    setState(() {
+      isReauthenticating = true;
+      didReauthenticationFail = false;
+    });
+
+    final isDeletionRequested = await widget.onDeleteConfirmed(
+      password,
+      closeSheet,
+    );
+
+    if (mounted) {
+      setState(() {
+        isReauthenticating = false;
+        didReauthenticationFail = !isDeletionRequested;
+      });
+    }
+  }
+
+  /// Closes the confirmation sheet once reauthentication succeeds
+  Future<bool> closeSheet() async {
+    if (!mounted) {
+      return false;
+    }
+
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) {
+      return false;
+    }
 
     Navigator.of(context).pop();
     await route.completed;
-    await onDeleteConfirmed(password);
+    return true;
   }
 
   @override
   Widget build(BuildContext context) {
     final confirmation = confirmController.text.trim();
 
-    final validated =
-        confirmation.isNotEmpty && confirmation.toLowerCase() == widget.deleteWord.toLowerCase() && (!widget.requiresPassword || passwordController.text.trim().length >= 8);
+    final canSubmit =
+        !isReauthenticating &&
+        confirmation.isNotEmpty &&
+        confirmation.toLowerCase() == widget.deleteWord.toLowerCase() &&
+        (!widget.requiresPassword || passwordController.text.trim().length >= 8);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -383,7 +415,7 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
                     ),
                     hintText: widget.deleteWord,
                     onSubmitted: (_) {
-                      if (!validated) {
+                      if (!canSubmit) {
                         return;
                       }
 
@@ -405,6 +437,20 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
             const SliverToBoxAdapter(
               child: SizedBox(height: 32),
             ),
+            if (didReauthenticationFail)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(marginHorizontal, 0, marginHorizontal, 12),
+                sliver: SliverToBoxAdapter(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'accountDeleteFailure'.tr(),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: context.colors.delete),
+                    ),
+                  ),
+                ),
+              ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
               sliver: SliverToBoxAdapter(
@@ -425,7 +471,7 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: validated ? deleteAccount : null,
+                      onPressed: canSubmit ? deleteAccount : null,
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
                         shape: const StadiumBorder(),

@@ -323,11 +323,11 @@ class AccountController extends ValueNotifier<SettingsValues> {
     );
   }
 
-  /// Opens [AccountDeleteSheet] and forwards confirmation after it closes
+  /// Opens [AccountDeleteSheet] and forwards its deletion request
   Future<void> openDeleteAccountSheet(
     BuildContext context, {
     required bool requiresPassword,
-    required Future<void> Function(String? password) onDeleteConfirmed,
+    required ConfirmAccountDeletion onDeleteConfirmed,
   }) async => await showBlurredModalBottomSheet(
     context: context,
     builder: (sheetContext) => AccountDeleteSheet(

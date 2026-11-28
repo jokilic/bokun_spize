@@ -30,6 +30,7 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   bool isLoggingOut = false;
   bool isDeletingAccount = false;
+  bool isConfirmingDeletion = false;
 
   bool get isAccountOperationInProgress => isLoggingOut || isDeletingAccount;
 
@@ -54,7 +55,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   /// Signs out and cancels user-specific listeners
   Future<void> handleLogOut() async {
-    if (isAccountOperationInProgress) {
+    if (isAccountOperationInProgress || isConfirmingDeletion) {
       return;
     }
 
@@ -90,27 +91,32 @@ class _AccountScreenState extends State<AccountScreen> {
     await cleanUpAfterSignOut();
   }
 
-  /// Shows account deletion progress and restores the account screen on failure
-  Future<void> handleDeleteAccount(String? password) async {
-    if (!mounted || isAccountOperationInProgress) {
-      return;
+  /// Reauthenticates before closing the sheet and showing account deletion progress
+  Future<bool> handleDeleteAccount(String? password, Future<bool> Function() closeSheet) async {
+    if (!mounted || isAccountOperationInProgress || isConfirmingDeletion) {
+      return false;
     }
 
-    setState(
-      () => isDeletingAccount = true,
-    );
-
+    isConfirmingDeletion = true;
     var isDeletionRequested = false;
 
     try {
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) {
-        return;
-      }
-
       final firebase = getIt.get<FirebaseService>();
 
       isDeletionRequested = await firebase.deleteUser(
+        onReauthenticated: () async {
+          final didCloseSheet = await closeSheet();
+          if (!mounted || !didCloseSheet) {
+            return false;
+          }
+
+          setState(
+            () => isDeletingAccount = true,
+          );
+
+          await WidgetsBinding.instance.endOfFrame;
+          return mounted;
+        },
         email: firebase.userEmail,
         password: password,
       );
@@ -119,11 +125,13 @@ class _AccountScreenState extends State<AccountScreen> {
         'Deleting account failed',
         error: error,
       );
+    } finally {
+      isConfirmingDeletion = false;
     }
 
     if (isDeletionRequested) {
       await cleanUpAfterSignOut();
-    } else if (mounted) {
+    } else if (mounted && isDeletingAccount) {
       setState(
         () => isDeletingAccount = false,
       );
@@ -133,6 +141,8 @@ class _AccountScreenState extends State<AccountScreen> {
         icon: PhosphorIconsBold.warningOctagon,
       );
     }
+
+    return isDeletionRequested;
   }
 
   /// Resets navigation and unregisters user-specific controllers after sign-out

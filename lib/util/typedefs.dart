@@ -12,6 +12,8 @@ typedef ManualMealResult = ({String name, DateTime? dateTime, Nutrition? nutriti
 
 typedef ReauthenticationResult = ({bool success, String? appleAuthorizationCode});
 
+typedef ConfirmAccountDeletion = Future<bool> Function(String? password, Future<bool> Function() closeSheet);
+
 typedef CalendarDays = ({int weightsCalendarDays, int walksCalendarDays});
 
 typedef MealOpenedNumbers = ({int aiAddMealOpenedNumber, int manualAddMealOpenedNumber});
