@@ -360,6 +360,11 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
+      match /subscriptionAccess/premium {
+        allow get: if isOwner(userId);
+        allow list, write: if false;
+      }
+
       match /weightTracks/{weightTrackId} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId)

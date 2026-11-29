@@ -238,7 +238,9 @@ Future<void> registerServices() async {
   if (!getIt.isRegistered<SubscriptionsService>()) {
     getIt.registerLazySingletonAsync<SubscriptionsService>(
       () async {
-        final subscriptions = SubscriptionsService();
+        final subscriptions = SubscriptionsService(
+          auth: FirebaseAuth.instance,
+        );
         await subscriptions.init();
         return subscriptions;
       },

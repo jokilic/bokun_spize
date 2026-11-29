@@ -12,6 +12,7 @@ import '../../models/user_metrics/user_metrics.dart';
 import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/analytics.dart';
 import '../../util/date_time.dart';
@@ -45,6 +46,7 @@ class _MealsScreenState extends State<MealsScreen> {
         firebase: getIt.get<FirebaseService>(),
         analytics: getIt.get<AnalyticsService>(),
         storage: getIt.get<StorageService>(),
+        subscriptions: getIt.get<SubscriptionsService>(),
         languageCode: languageCode,
       ),
       afterRegister: (controller) => controller.init(),

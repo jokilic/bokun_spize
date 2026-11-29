@@ -15,6 +15,7 @@ import '../../models/meal/meal_metadata.dart';
 import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/analytics.dart';
 import '../../util/crashlytics.dart';
@@ -25,6 +26,7 @@ import '../../util/snackbars.dart';
 import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
+import '../account/sheets/paywall/paywall_sheet.dart';
 import '../ai_add_meal/ai_add_meal_screen.dart';
 import '../manual_add_meal/manual_add_meal_screen.dart';
 
@@ -36,12 +38,14 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
   final FirebaseService firebase;
   final AnalyticsService analytics;
   final StorageService storage;
+  final SubscriptionsService subscriptions;
   String languageCode;
 
   MealsController({
     required this.firebase,
     required this.analytics,
     required this.storage,
+    required this.subscriptions,
     required this.languageCode,
   }) : super((
          requestedDate: DateUtils.dateOnly(
@@ -77,6 +81,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
   ///
 
   var mealsListenerVersion = 0;
+  var isCheckingAIMealAccess = false;
 
   StreamSubscription<List<Meal>>? mealsSubscription;
 
@@ -213,6 +218,13 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     BuildContext context, {
     required String languageCode,
   }) async {
+    if (SubscriptionsService.aiMealPremiumRequired) {
+      final canOpen = await canOpenAIMeal(context);
+      if (!canOpen || !context.mounted) {
+        return;
+      }
+    }
+
     /// Generate `newMealId`
     final newMealId = const Uuid().v1();
     final aiAddMealOpenedNumber = storage.incrementAIAddMealOpenedNumber();
@@ -286,6 +298,48 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         ),
         icon: PhosphorIconsBold.warningOctagon,
       );
+    }
+  }
+
+  /// Checks `Premium` access before opening the AI meal form and allows continuing after purchase
+  Future<bool> canOpenAIMeal(BuildContext context) async {
+    if (isCheckingAIMealAccess) {
+      return false;
+    }
+
+    isCheckingAIMealAccess = true;
+
+    final uid = subscriptions.auth.currentUser?.uid;
+
+    try {
+      final status = await subscriptions.refreshStatus();
+
+      if (!context.mounted || uid != subscriptions.auth.currentUser?.uid) {
+        return false;
+      }
+
+      if (status == SubscriptionStatus.premium) {
+        return true;
+      }
+
+      if (status == SubscriptionStatus.free) {
+        await showBlurredModalBottomSheet<void>(
+          context: context,
+          builder: (_) => PaywallSheet(),
+        );
+
+        return uid == subscriptions.auth.currentUser?.uid && subscriptions.value == SubscriptionStatus.premium;
+      }
+
+      showSnackbar(
+        context,
+        text: 'subscriptionCheckUnavailable'.tr(),
+        icon: PhosphorIconsBold.warningOctagon,
+      );
+
+      return false;
+    } finally {
+      isCheckingAIMealAccess = false;
     }
   }
 

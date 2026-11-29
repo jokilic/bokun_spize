@@ -10,14 +10,17 @@ import '../../../constants/durations.dart';
 import '../../../models/user_metrics/user_metrics.dart';
 import '../../../models/weight_track/weight_track.dart';
 import '../../../services/firebase_service.dart';
+import '../../../services/subscriptions_service.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/app_version.dart';
 import '../../../util/dependencies.dart';
 import '../../../util/height.dart';
 import '../../../util/spacing.dart';
 import '../../../util/typedefs.dart';
+import '../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../widgets/navigation_bar_widget.dart';
 import '../account_controller.dart';
+import '../sheets/paywall/paywall_sheet.dart';
 import 'account_app_bar.dart';
 import 'account_list_tile.dart';
 
@@ -34,6 +37,8 @@ class AccountContent extends WatchingWidget {
   Widget build(BuildContext context) {
     final firebaseService = getIt.get<FirebaseService>();
     final accountController = getIt.get<AccountController>();
+    final subscriptions = watchIt<SubscriptionsService>();
+    final subscriptionStatus = subscriptions.value;
 
     final state = watchIt<AccountController>().value;
 
@@ -302,6 +307,22 @@ class AccountContent extends WatchingWidget {
                       )
                     : null,
               ),
+
+              ///
+              /// SUBSCRIPTIONS
+              ///
+              if (subscriptions.isAvailable)
+                AccountListTile(
+                  animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
+                  onPressed: () => showBlurredModalBottomSheet(
+                    context: context,
+                    builder: (_) => PaywallSheet(),
+                  ),
+                  icon: PhosphorIconsBold.star,
+                  iconBackgroundColor: context.colors.account,
+                  title: 'accountSubscriptionTitle'.tr(),
+                  subtitle: subscriptionStatus == SubscriptionStatus.premium ? 'accountSubscriptionActive'.tr() : 'accountSubscriptionSubtitle'.tr(),
+                ),
 
               ///
               /// THEME

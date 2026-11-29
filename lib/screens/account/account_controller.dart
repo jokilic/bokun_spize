@@ -251,7 +251,12 @@ class AccountController extends ValueNotifier<SettingsValues> {
 
   /// Opens [ContactSheet]
   Future<void> openContactSheet(BuildContext context) async {
-    unawaited(firebase.analytics.record(AnalyticsEvent.contactFormOpened));
+    unawaited(
+      firebase.analytics.record(
+        AnalyticsEvent.contactFormOpened,
+      ),
+    );
+
     await showBlurredModalBottomSheet(
       context: context,
       builder: (sheetContext) => ContactSheet(

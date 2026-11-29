@@ -9,9 +9,11 @@ import {getAuth} from "firebase-admin/auth";
 import {getFirestore} from "firebase-admin/firestore";
 import {getMessaging} from "firebase-admin/messaging";
 import {getStorage} from "firebase-admin/storage";
+import * as logger from "firebase-functions/logger";
+import {defineBoolean, defineSecret, defineString} from "firebase-functions/params";
 import {region} from "firebase-functions/v1";
 import {onDocumentWritten} from "firebase-functions/v2/firestore";
-import {HttpsError, onCall} from "firebase-functions/v2/https";
+import {HttpsError, onCall, onRequest} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 
 import {
@@ -27,6 +29,18 @@ import {
   APP_STORAGE_BUCKET,
   processCallableAIMeal,
 } from "./meal-ai";
+import {
+  hasProductionPremium,
+  isRevenueCatWebhookAuthenticated,
+  revenueCatWebhookUserIds,
+  syncSubscriptionAccess,
+} from "./subscription-access";
+
+export const aiMealPremiumRequired = defineBoolean("AI_MEAL_PREMIUM_REQUIRED", {default: false});
+export const revenueCatProjectId = defineString("REVENUECAT_PROJECT_ID", {default: ""});
+export const revenueCatApiKey = defineSecret("REVENUECAT_API_KEY");
+export const revenueCatWebhookSecret = defineSecret("REVENUECAT_WEBHOOK_SECRET");
+
 // Use Application Default Credentials supplied by the Cloud Functions runtime
 initializeApp();
 
@@ -102,19 +116,61 @@ export const resumeQueuedAccountDeletions = onSchedule(
   },
 );
 
-/** Generates one authenticated meal while uploading its optional image concurrently */
+/** Updates the affected Firebase accounts after RevenueCat reports a billing change */
+export const syncRevenueCatSubscription = onRequest(
+  {region: "europe-west8", secrets: [revenueCatApiKey, revenueCatWebhookSecret]},
+  async (request, response) => {
+    if (request.method !== "POST") {
+      response.set("Allow", "POST").sendStatus(405);
+      return;
+    }
+    if (!isRevenueCatWebhookAuthenticated(request.get("Authorization"), revenueCatWebhookSecret.value())) {
+      response.sendStatus(401);
+      return;
+    }
+
+    const userIds = revenueCatWebhookUserIds(request.body?.event);
+    const config = {apiKey: revenueCatApiKey.value(), projectId: revenueCatProjectId.value()};
+    try {
+      await Promise.all(userIds.map((userId) => syncSubscriptionAccess(getFirestore(), userId, config)));
+      response.sendStatus(204);
+    } catch (error) {
+      logger.error("RevenueCat subscription sync failed", {error});
+      response.sendStatus(503);
+    }
+  },
+);
+
+/** Generates one authenticated meal after verifying access when Premium is required */
 export const generateAIMeal = onCall(
   {
     region: "europe-west8",
     enforceAppCheck: true,
     timeoutSeconds: 120,
     memory: "1GiB",
+    secrets: [revenueCatApiKey],
   },
   async (request) => {
     const userId = request.auth?.uid;
 
     if (userId === undefined) {
       throw new HttpsError("unauthenticated", "Authentication is required");
+    }
+
+    if (aiMealPremiumRequired.value()) {
+      let hasPremium: boolean;
+      try {
+        hasPremium = await hasProductionPremium(getFirestore(), userId, {
+          apiKey: revenueCatApiKey.value(),
+          projectId: revenueCatProjectId.value(),
+        });
+      } catch (error) {
+        logger.error("AI meal subscription check failed", {error});
+        throw new HttpsError("unavailable", "Could not verify Premium access");
+      }
+      if (!hasPremium) {
+        throw new HttpsError("permission-denied", "An active Premium subscription is required");
+      }
     }
 
     return processCallableAIMeal(
