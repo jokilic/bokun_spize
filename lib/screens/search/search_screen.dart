@@ -261,44 +261,47 @@ class _SearchScreenState extends State<SearchScreen> {
                         Positioned(
                           bottom: 8,
                           right: 8,
-                          child: Animate(
-                            onPlay: (controller) {
-                              if (isListening) {
-                                controller.loop(
-                                  reverse: true,
-                                  min: 0.6,
-                                );
-                              }
-                            },
-                            effects: [
-                              if (isListening)
-                                const FadeEffect(
-                                  duration: BokunSpizeDurations.speechToTextShimmer,
-                                  curve: Curves.easeIn,
-                                ),
-                            ],
-                            child: IconButton(
-                              onPressed: () {
-                                HapticFeedback.lightImpact();
-                                searchController.onSpeechToTextPressed(
-                                  languageCode: context.locale.languageCode,
-                                  speechToTextAvailable: available,
-                                );
+                          child: TapRegion(
+                            onTapOutside: (_) => searchController.stopSpeechToTextIfListening(),
+                            child: Animate(
+                              onPlay: (controller) {
+                                if (isListening) {
+                                  controller.loop(
+                                    reverse: true,
+                                    min: 0.6,
+                                  );
+                                }
                               },
-                              icon: const PhosphorIcon(
-                                PhosphorIconsBold.microphone,
-                                size: 22,
-                              ),
-                              style: IconButton.styleFrom(
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                elevation: 0,
-                                padding: const EdgeInsets.all(10),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(100),
+                              effects: [
+                                if (isListening)
+                                  const FadeEffect(
+                                    duration: BokunSpizeDurations.speechToTextShimmer,
+                                    curve: Curves.easeIn,
+                                  ),
+                              ],
+                              child: IconButton(
+                                onPressed: () {
+                                  HapticFeedback.lightImpact();
+                                  searchController.onSpeechToTextPressed(
+                                    languageCode: context.locale.languageCode,
+                                    speechToTextAvailable: available,
+                                  );
+                                },
+                                icon: const PhosphorIcon(
+                                  PhosphorIconsBold.microphone,
+                                  size: 22,
                                 ),
-                                backgroundColor: isListening ? context.colors.delete : context.colors.listTileBackground.withValues(alpha: 0.5),
-                                foregroundColor: isListening ? context.colors.listTileBackground : context.colors.delete,
+                                style: IconButton.styleFrom(
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.all(10),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(100),
+                                  ),
+                                  backgroundColor: isListening ? context.colors.delete : context.colors.listTileBackground.withValues(alpha: 0.5),
+                                  foregroundColor: isListening ? context.colors.listTileBackground : context.colors.delete,
+                                ),
                               ),
                             ),
                           ),

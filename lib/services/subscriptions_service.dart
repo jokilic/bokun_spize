@@ -9,22 +9,37 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../util/crashlytics.dart';
 
-/// Outcomes the subscription screen can handle after checkout
+/// Checkout outcomes the paywall can handle directly
 enum SubscriptionPurchaseResult {
+  /// The returned customer info includes an active Premium entitlement
   premiumActive,
+
+  /// Checkout completed and the returned customer info shows no Premium access
   premiumInactive,
+
+  /// The user closed checkout without completing the purchase
   cancelled,
+
+  /// The store is still processing the payment
   pending,
 }
 
-/// Account access as reported by RevenueCat
+/// Shared Premium access state for the signed-in account
 enum SubscriptionStatus {
+  /// Waiting for the first entitlement check after an account change
   unknown,
+
+  /// The account's customer info shows no active Premium entitlement
   free,
+
+  /// The account's customer info shows an active Premium entitlement
   premium,
+
+  /// Access cannot be determined because billing is unavailable, the user signed out, or a refresh failed
   unavailable,
 }
 
+/// Keeps RevenueCat tied to the Firebase account and publishes Premium status to the app
 class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with WidgetsBindingObserver implements Disposable {
   ///
   /// CONSTRUCTOR
@@ -32,6 +47,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
 
   final FirebaseAuth auth;
 
+  /// Starts with billing unavailable until the SDK is configured and the account is checked
   SubscriptionsService({
     required this.auth,
   }) : super(SubscriptionStatus.unavailable);
@@ -40,12 +56,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   /// INIT
   ///
 
-  /// Configures the mobile SDK and starts tracking the signed-in Firebase account
+  /// Configures RevenueCat on iOS or Android and starts observing Firebase sign-in and app resume
   Future<void> init() async {
     if (kIsWeb || (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.android)) {
       return;
     }
 
+    // Use the Test Store as a debug fallback and require a platform key in profile and release builds
     final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
     final apiKey = kDebugMode && platformApiKey.isEmpty ? testStoreApiKey : platformApiKey;
     if (apiKey.isEmpty || (!kDebugMode && apiKey.startsWith('test_'))) {
@@ -69,7 +86,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     }
   }
 
-  /// Refreshes access when returning from the store or another app
+  /// Rechecks Premium when the app returns to the foreground, including after a trip to the store
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && activeUid != null) {
@@ -81,6 +98,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   /// DISPOSE
   ///
 
+  /// Stops observing app and auth changes and invalidates any outstanding account work
   @override
   Future<void> onDispose() async {
     WidgetsBinding.instance.removeObserver(this);
@@ -95,6 +113,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   /// VARIABLES
   ///
 
+  /// Enables the Flutter AI meal gate, with a matching flag configured for Cloud Functions
   static const aiMealPremiumRequired = bool.fromEnvironment('AI_MEAL_PREMIUM_REQUIRED');
   static const iosApiKey = String.fromEnvironment('REVENUECAT_IOS_API_KEY');
   static const androidApiKey = String.fromEnvironment('REVENUECAT_ANDROID_API_KEY');
@@ -102,18 +121,23 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   final testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
   final premiumEntitlementId = 'premium';
 
+  /// Indicates whether the RevenueCat SDK was configured successfully
   var isAvailable = false;
+
+  /// Invalidates work across sign-out and sign-in, including a return to the same UID
   var accountRevision = 0;
 
   String? activeUid;
   StreamSubscription<User?>? authSubscription;
+
+  /// Completes when all previously queued SDK operations have finished
   Future<void> accountQueue = Future<void>.value();
 
   ///
   /// METHODS
   ///
 
-  /// Clears the previous account's status before switching RevenueCat customers
+  /// Clears the previous account's status immediately and schedules a refresh or SDK sign-out
   void handleAccountChanged(User? user) {
     final uid = user?.uid;
     activeUid = uid;
@@ -126,6 +150,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
       enqueue(
         () async {
           try {
+            // Log out an identified SDK customer only while this sign-out is still current
             if (revision == accountRevision && auth.currentUser == null && !(await Purchases.isAnonymous)) {
               await Purchases.logOut();
             }
@@ -141,12 +166,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     }
   }
 
-  /// Serializes customer switches and billing operations on the SDK's shared instance
+  /// Runs SDK calls one at a time so the customer stays fixed during checkout or restore
   Future<T> enqueue<T>(Future<T> Function() operation) {
     final result = accountQueue.then(
       (_) => operation(),
     );
 
+    // Keep the queue moving after a failure while returning the original error to its caller
     accountQueue = result.then<void>(
       (_) {},
       onError: (Object _, StackTrace _) {},
@@ -155,7 +181,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     return result;
   }
 
-  /// Runs an SDK operation for the captured account and discards results after an account change
+  /// Pins an SDK operation to the Firebase UID and publishes its result only for the same session
   Future<T> forCurrentAccount<T>(
     Future<T> Function() operation, {
     void Function(T)? onResult,
@@ -174,6 +200,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
           await Purchases.logIn(uid);
         }
 
+        // Firebase can change while the RevenueCat login or store operation is in flight
         if (uid != auth.currentUser?.uid || revision != accountRevision) {
           throw StateError('The signed-in account changed');
         }
@@ -191,7 +218,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     );
   }
 
-  /// Loads entitlement status and exposes a retryable state if RevenueCat cannot be reached
+  /// Refreshes shared access and returns unavailable if the current account's check fails
   Future<SubscriptionStatus> refreshStatus() async {
     if (!isAvailable || auth.currentUser == null) {
       return SubscriptionStatus.unavailable;
@@ -213,13 +240,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     return value;
   }
 
-  /// Checks Premium access and publishes the current account's result
+  /// Reads the latest customer info available to the SDK and publishes Premium access
   Future<bool> hasPremiumAccess() => forCurrentAccount(Purchases.getCustomerInfo, onResult: updateStatus).then(hasPremiumEntitlement);
 
-  /// Publishes the entitlement state returned by a successful SDK operation
+  /// Updates listeners with the entitlement returned by a successful check, purchase, or restore
   void updateStatus(CustomerInfo customerInfo) => value = hasPremiumEntitlement(customerInfo) ? SubscriptionStatus.premium : SubscriptionStatus.free;
 
-  /// Checks whether `RevenueCat` reports the app's `Premium` entitlement as active
+  /// Checks the active Premium entitlement and accepts sandbox access only in debug builds
   bool hasPremiumEntitlement(CustomerInfo customerInfo) {
     final entitlement = customerInfo.entitlements.active[premiumEntitlementId];
     return entitlement != null && (kDebugMode || !entitlement.isSandbox);
@@ -232,13 +259,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     }
   }
 
-  /// Loads packages from the current offering, including their localized prices
+  /// Loads the current offering's packages and localized prices, with an empty list when no offering is available
   Future<List<Package>> getAvailablePackages() async {
     final offerings = await forCurrentAccount(Purchases.getOfferings);
     return offerings.current?.availablePackages ?? const <Package>[];
   }
 
-  /// Opens checkout and reports Premium access, cancellation, or a pending payment
+  /// Opens checkout, updates access from the result, and forwards unexpected SDK errors to the caller
   Future<SubscriptionPurchaseResult> purchasePackage(Package package) async {
     try {
       final result = await forCurrentAccount(
@@ -259,6 +286,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     }
   }
 
-  /// Restores previous purchases on request and returns whether Premium is active
+  /// Restores purchases from the current store account and publishes the resulting Premium status
   Future<bool> restorePurchases() => forCurrentAccount(Purchases.restorePurchases, onResult: updateStatus).then(hasPremiumEntitlement);
 }

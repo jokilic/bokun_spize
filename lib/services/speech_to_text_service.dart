@@ -14,8 +14,6 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
   ///
 
   final AnalyticsService analytics;
-  VoiceInputSurface? activeAnalyticsSurface;
-  bool hasRecognizedSpeech = false;
 
   SpeechToTextService({
     required this.analytics,
@@ -24,6 +22,14 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
          available: false,
          isListening: false,
        ));
+
+  ///
+  /// VARIABLES
+  ///
+
+  VoiceInputSurface? activeAnalyticsSurface;
+  var hasRecognizedSpeech = false;
+  var isStopping = false;
 
   ///
   /// METHODS
@@ -168,12 +174,14 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
 
   /// Manually stop the speech recognition session
   Future<void> stopListening() async {
-    if (value.speechToText == null) {
+    final speech = value.speechToText;
+    if (speech == null || isStopping) {
       return;
     }
 
+    isStopping = true;
     try {
-      await value.speechToText!.stop();
+      await speech.stop();
 
       updateState(
         isListening: false,
@@ -187,6 +195,8 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
         'Stopping speech recognition failed',
         error: error is PlatformException ? error.code : error.runtimeType,
       );
+    } finally {
+      isStopping = false;
     }
   }
 
