@@ -5,6 +5,7 @@
     - [ ] Analytics for purchases
 - [ ] Update `Readme.md`
 - [ ] Forgot password email
+- [ ] Check `.env` and `.env.bokun-spize`
 - [ ] Firebase App Check
     - [ ] Add the Play App Signing SHA-256
     - [ ] Change PLAY_RECOGNIZED to Required
