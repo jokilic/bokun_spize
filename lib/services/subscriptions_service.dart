@@ -11,10 +11,10 @@ import '../util/crashlytics.dart';
 
 /// Checkout outcomes the paywall can handle directly
 enum SubscriptionPurchaseResult {
-  /// The returned customer info includes an active Premium entitlement
+  /// The returned customer info includes an active `Premium` entitlement
   premiumActive,
 
-  /// Checkout completed and the returned customer info shows no Premium access
+  /// The returned customer info shows no `Premium` access
   premiumInactive,
 
   /// The user closed checkout without completing the purchase
@@ -24,22 +24,21 @@ enum SubscriptionPurchaseResult {
   pending,
 }
 
-/// Shared Premium access state for the signed-in account
+/// Shared `Premium` access state for the signed-in account
 enum SubscriptionStatus {
   /// Waiting for the first entitlement check after an account change
   unknown,
 
-  /// The account's customer info shows no active Premium entitlement
+  /// The account's customer info shows no active `Premium` entitlement
   free,
 
-  /// The account's customer info shows an active Premium entitlement
+  /// The account's customer info shows an active `Premium` entitlement
   premium,
 
   /// Access cannot be determined because billing is unavailable, the user signed out, or a refresh failed
   unavailable,
 }
 
-/// Keeps RevenueCat tied to the Firebase account and publishes Premium status to the app
 class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with WidgetsBindingObserver implements Disposable {
   ///
   /// CONSTRUCTOR
@@ -47,7 +46,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
 
   final FirebaseAuth auth;
 
-  /// Starts with billing unavailable until the SDK is configured and the account is checked
   SubscriptionsService({
     required this.auth,
   }) : super(SubscriptionStatus.unavailable);
@@ -56,8 +54,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   /// INIT
   ///
 
-  /// Configures RevenueCat on iOS or Android and starts observing Firebase sign-in and app resume
+  /// Configures [RevenueCat] on `iOS` or `Android` and starts observing [Firebase] sign-in and app resume
   Future<void> init() async {
+    /// Platform is not `iOS` or `Android`, don't do anything
     if (kIsWeb || (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.android)) {
       return;
     }

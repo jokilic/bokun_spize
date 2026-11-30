@@ -96,6 +96,24 @@ class _WalksScreenState extends State<WalksScreen> {
       calendarDays: graphCalendarDays,
     );
 
+    final comparisonDate = latestCompletedStepsWithDate?.dateTime;
+    final yesterday = DateTime(
+      currentDateTime.year,
+      currentDateTime.month,
+      currentDateTime.day - 1,
+    );
+    final comparisonDay = comparisonDate == null
+        ? null
+        : DateUtils.isSameDay(comparisonDate, yesterday)
+        ? 'yesterday'.tr()
+        : getDateString(
+            date: comparisonDate,
+            dateFormat: 'd MMM',
+            languageCode: context.locale.languageCode,
+            useTodayYesterdayTomorrow: false,
+            includeYearIfNotCurrentYear: true,
+          );
+
     final animationKey = isLoading
         ? 'walks-loading'
         : stepsWithDate.isNotEmpty
@@ -177,6 +195,7 @@ class _WalksScreenState extends State<WalksScreen> {
                   currentSteps: latestStepsWithDate?.steps,
                   stepsChange: stepsChange,
                   stepsChangeWithinDays: stepsChangeWithinDays,
+                  comparisonDay: comparisonDay,
                 ),
 
                 ///

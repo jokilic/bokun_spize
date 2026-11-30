@@ -15,6 +15,7 @@ class WalksAppBar extends StatelessWidget {
   final int? currentSteps;
   final double? stepsChange;
   final int? stepsChangeWithinDays;
+  final String? comparisonDay;
 
   const WalksAppBar({
     required this.isLoading,
@@ -23,6 +24,7 @@ class WalksAppBar extends StatelessWidget {
     required this.currentSteps,
     required this.stepsChange,
     required this.stepsChangeWithinDays,
+    required this.comparisonDay,
   });
 
   @override
@@ -141,6 +143,7 @@ class WalksAppBar extends StatelessWidget {
         currentSteps: currentSteps,
         stepsChange: stepsChange,
         stepsChangeWithinDays: stepsChangeWithinDays,
+        comparisonDay: comparisonDay,
       ),
     ),
   );
@@ -153,6 +156,7 @@ class FadingFlexibleTitle extends StatelessWidget {
   final int? currentSteps;
   final double? stepsChange;
   final int? stepsChangeWithinDays;
+  final String? comparisonDay;
 
   const FadingFlexibleTitle({
     required this.isLoading,
@@ -161,6 +165,7 @@ class FadingFlexibleTitle extends StatelessWidget {
     required this.currentSteps,
     required this.stepsChange,
     required this.stepsChangeWithinDays,
+    required this.comparisonDay,
   });
 
   @override
@@ -176,6 +181,7 @@ class FadingFlexibleTitle extends StatelessWidget {
     final opacity = Curves.easeIn.transform(t);
 
     final dy = Tween<double>(begin: 8, end: 0).transform(t);
+    final comparisonDay = this.comparisonDay;
 
     final changeColor = stepsChange != null
         ? switch (stepsChange!) {
@@ -196,6 +202,7 @@ class FadingFlexibleTitle extends StatelessWidget {
             /// CURRENT STEPS
             ///
             Expanded(
+              flex: 5,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,95 +338,100 @@ class FadingFlexibleTitle extends StatelessWidget {
             ///
             /// CHANGE WITHIN LAST X DAYS
             ///
-            AnimatedSwitcher(
-              duration: BokunSpizeDurations.stateTransition,
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: child,
-              ),
-              child: isHistoryLoading
-                  ? Animate(
-                      key: const ValueKey('walks-change-loading'),
-                      onPlay: (controller) => controller.loop(
-                        reverse: true,
-                        min: 0.6,
-                      ),
-                      effects: const [
-                        FadeEffect(
-                          duration: BokunSpizeDurations.shimmer,
-                          curve: Curves.easeIn,
-                        ),
-                      ],
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const SizedBox(height: 4),
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(4),
-                              color: context.colors.fat.withValues(alpha: 0.5),
-                            ),
-                            height: 12,
-                            width: 48,
+            Expanded(
+              flex: 4,
+              child: Align(
+                alignment: Alignment.topRight,
+                child: AnimatedSwitcher(
+                  duration: BokunSpizeDurations.stateTransition,
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: child,
+                  ),
+                  child: isHistoryLoading
+                      ? Animate(
+                          key: const ValueKey('walks-change-loading'),
+                          onPlay: (controller) => controller.loop(
+                            reverse: true,
+                            min: 0.6,
                           ),
-                          const SizedBox(height: 8),
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(4),
-                              color: context.colors.listTileBackground.withValues(alpha: 0.5),
-                            ),
-                            height: 8,
-                            width: 56,
-                          ),
-                        ],
-                      ),
-                    )
-                  : stepsChange != null && !isLoading
-                  ? Column(
-                      key: const ValueKey('walks-change-success'),
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            PhosphorIcon(
-                              stepsChange! > 0 ? PhosphorIconsBold.trendUp : PhosphorIconsBold.trendDown,
-                              color: changeColor,
-                              size: 16,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              '${stepsChange! > 0 ? '+' : ''}${stepsChange!.round().toStringAsFixed(0)}',
-                              style: context.textStyles.appBarComparisonValue.copyWith(
-                                color: changeColor,
-                              ),
-                              textAlign: TextAlign.right,
+                          effects: const [
+                            FadeEffect(
+                              duration: BokunSpizeDurations.shimmer,
+                              curve: Curves.easeIn,
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 4),
-                        if (stepsChangeWithinDays != null)
-                          Text(
-                            switch (stepsChangeWithinDays) {
-                              0 => 'vsToday'.tr(),
-                              1 => 'vsYesterday'.tr(),
-                              final int days => 'vsLastDays'.tr(
-                                args: ['$days'],
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              const SizedBox(height: 4),
+                              Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(4),
+                                  color: context.colors.fat.withValues(alpha: 0.5),
+                                ),
+                                height: 12,
+                                width: 48,
                               ),
-                              null => '-',
-                            },
-                            style: context.textStyles.appBarComparisonUnit,
-                            textAlign: TextAlign.right,
+                              const SizedBox(height: 8),
+                              Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(4),
+                                  color: context.colors.listTileBackground.withValues(alpha: 0.5),
+                                ),
+                                height: 8,
+                                width: 56,
+                              ),
+                            ],
                           ),
-                      ],
-                    )
-                  : const SizedBox.shrink(
-                      key: ValueKey('walks-change-empty'),
-                    ),
+                        )
+                      : stepsChange != null && !isLoading
+                      ? Column(
+                          key: const ValueKey('walks-change-success'),
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                PhosphorIcon(
+                                  stepsChange! > 0 ? PhosphorIconsBold.trendUp : PhosphorIconsBold.trendDown,
+                                  color: changeColor,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${stepsChange! > 0 ? '+' : ''}${stepsChange!.round().toStringAsFixed(0)}',
+                                  style: context.textStyles.appBarComparisonValue.copyWith(
+                                    color: changeColor,
+                                  ),
+                                  textAlign: TextAlign.right,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            if (comparisonDay != null && stepsChangeWithinDays != null)
+                              Text(
+                                stepsChangeWithinDays == 1
+                                    ? 'walksVsPreviousDay'.tr(
+                                        args: [comparisonDay],
+                                      )
+                                    : 'walksVsPriorDays'.tr(
+                                        args: [comparisonDay, '$stepsChangeWithinDays'],
+                                      ),
+                                style: context.textStyles.appBarComparisonUnit,
+                                textAlign: TextAlign.right,
+                              ),
+                          ],
+                        )
+                      : const SizedBox.shrink(
+                          key: ValueKey('walks-change-empty'),
+                        ),
+                ),
+              ),
             ),
           ],
         ),

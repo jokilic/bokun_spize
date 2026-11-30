@@ -407,14 +407,11 @@ class FadingFlexibleTitle extends StatelessWidget {
                   const SizedBox(height: 4),
                   if (weightChangeWithinDays != null)
                     Text(
-                      switch (weightChangeWithinDays) {
-                        0 => 'vsToday'.tr(),
-                        1 => 'vsYesterday'.tr(),
-                        final int days => 'vsLastDays'.tr(
-                          args: ['$days'],
-                        ),
-                        null => '-',
-                      },
+                      weightChangeWithinDays == 1
+                          ? 'vsPreviousDay'.tr()
+                          : 'vsLastDays'.tr(
+                              args: ['$weightChangeWithinDays'],
+                            ),
                       style: context.textStyles.appBarComparisonUnit,
                       textAlign: TextAlign.right,
                     ),

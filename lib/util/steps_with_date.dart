@@ -66,7 +66,7 @@ List<StepsWithDate> getPreviousStepsWithinDays({
     final date = DateTime.utc(dateTime.year, dateTime.month, dateTime.day);
     final differenceInDays = currentDate.difference(date).inDays;
 
-    return differenceInDays >= 1 && differenceInDays < calendarDays;
+    return differenceInDays >= 1 && differenceInDays <= calendarDays;
   }).toList();
 }
 

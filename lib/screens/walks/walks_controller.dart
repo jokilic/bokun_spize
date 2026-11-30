@@ -509,7 +509,7 @@ class WalksController
     }
   }
 
-  /// Completes the selected graph range before starting the remaining history fetch
+  /// Completes the selected graph and comparison ranges before fetching older history
   Future<void> fetchGraphStepHistory({
     required DateTime today,
     required DateTime historyEnd,
@@ -549,14 +549,14 @@ class WalksController
         return;
       }
 
-      /// Include exactly graphCalendarDays calendar dates ending at the latest completed date
+      /// Include all comparison days before the latest completed date
       final historyStart = DateTime(
         latestCompletedDate.year,
         latestCompletedDate.month,
-        latestCompletedDate.day - (graphCalendarDays - 1),
+        latestCompletedDate.day - graphCalendarDays,
       );
 
-      /// Fetch only the graph interval not covered by the initial window
+      /// Fetch only the interval not covered by the initial window
       if (historyStart.isBefore(historyEnd)) {
         final graphSteps = await stepsHistory.getDailySteps(
           historyStart,
