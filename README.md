@@ -8,6 +8,7 @@
 - [ ] Check `.env` and `.env.bokun-spize`
 - [ ] What are the existing minute and daily limits on the backend?
 - [ ] Every 'Premium' should be '$appName+' (Bokun+ / Bite+)
+- [ ] Test everything by using fresh user for a couple days and see every value in database
 - [ ] Firebase App Check
     - [ ] Add the Play App Signing SHA-256
     - [ ] Change PLAY_RECOGNIZED to Required
