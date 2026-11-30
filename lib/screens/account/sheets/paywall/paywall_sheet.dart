@@ -1,11 +1,15 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
+import '../../../../services/subscriptions_service.dart';
 import '../../../../theme/extensions.dart';
+import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
 
 class PaywallSheet extends WatchingStatefulWidget {
@@ -14,6 +18,164 @@ class PaywallSheet extends WatchingStatefulWidget {
 }
 
 class _PaywallSheetState extends State<PaywallSheet> {
+  final subscriptions = getIt.get<SubscriptionsService>();
+  late Future<List<Package>> packages = subscriptions.getAvailablePackages();
+  String? selectedPackageId;
+  String? feedbackKey;
+  bool isBilling = false;
+
+  /// Runs checkout or restore once and closes the sheet when Premium is active
+  Future<void> runBillingAction(
+    Future<SubscriptionPurchaseResult> Function() action, {
+    required String inactiveKey,
+    required String failureKey,
+  }) async {
+    if (isBilling) {
+      return;
+    }
+
+    setState(() {
+      isBilling = true;
+      feedbackKey = null;
+    });
+
+    try {
+      final result = await action();
+      if (!mounted) {
+        return;
+      }
+
+      if (result == SubscriptionPurchaseResult.premiumActive && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+        return;
+      }
+
+      setState(() {
+        feedbackKey = switch (result) {
+          SubscriptionPurchaseResult.premiumActive => null,
+          SubscriptionPurchaseResult.premiumInactive => inactiveKey,
+          SubscriptionPurchaseResult.cancelled => null,
+          SubscriptionPurchaseResult.pending => 'paywallPurchasePending',
+        };
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => feedbackKey = failureKey,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(
+          () => isBilling = false,
+        );
+      }
+    }
+  }
+
+  /// Shows the localized store price with the billing interval when one is available
+  String formatPrice(StoreProduct product) => switch (product.subscriptionPeriod) {
+    'P1W' => 'paywallPriceWeekly'.tr(
+      args: [product.priceString],
+    ),
+    'P1M' => 'paywallPriceMonthly'.tr(
+      args: [product.priceString],
+    ),
+    'P2M' || 'P3M' || 'P6M' => 'paywallPriceMultipleMonths'.tr(
+      args: [
+        product.priceString,
+        product.subscriptionPeriod!.substring(1, 2),
+      ],
+    ),
+    'P1Y' => 'paywallPriceYearly'.tr(
+      args: [product.priceString],
+    ),
+    _ => product.priceString,
+  };
+
+  /// Shows the available plans with a single selection and the matching checkout button
+  Widget buildPlans(BuildContext context, AsyncSnapshot<List<Package>> snapshot) {
+    if (snapshot.connectionState != ConnectionState.done) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final availablePackages = snapshot.data ?? const <Package>[];
+
+    if (availablePackages.isEmpty) {
+      return Column(
+        children: [
+          Text(
+            (snapshot.hasError ? 'paywallPlansLoadFailed' : 'paywallNoPlans').tr(),
+            textAlign: TextAlign.center,
+          ),
+          TextButton(
+            onPressed: isBilling
+                ? null
+                : () => setState(
+                    () => packages = subscriptions.getAvailablePackages(),
+                  ),
+            child: Text(
+              'tryAgain'.tr(),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final selectedPackage =
+        availablePackages
+            .where(
+              (package) => package.identifier == selectedPackageId,
+            )
+            .firstOrNull ??
+        availablePackages.first;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RadioGroup<String>(
+          groupValue: selectedPackage.identifier,
+          onChanged: (identifier) => setState(() => selectedPackageId = identifier),
+          child: Column(
+            children: [
+              for (final package in availablePackages)
+                RadioListTile<String>(
+                  value: package.identifier,
+                  enabled: !isBilling,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                  ),
+                  title: Text(
+                    package.storeProduct.title,
+                  ),
+                  subtitle: Text(
+                    formatPrice(
+                      package.storeProduct,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(
+          height: 12,
+        ),
+        FilledButton(
+          onPressed: isBilling
+              ? null
+              : () => runBillingAction(
+                  () => subscriptions.purchasePackage(selectedPackage),
+                  inactiveKey: 'paywallPurchaseInactive',
+                  failureKey: 'paywallPurchaseFailed',
+                ),
+          child: Text(
+            'paywallSubscribe'.tr(),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(listTileRadius),
@@ -82,8 +244,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     ///
                     Expanded(
                       child: Text(
-                        // TODO: Proper title
-                        'Paywall',
+                        'Premium',
                         style: context.textStyles.sheetTitle,
                         textAlign: TextAlign.center,
                       ),
@@ -116,7 +277,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
           ),
 
           ///
-          /// SUBTITLE
+          /// SUBSCRIPTION ACTIONS
           ///
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
@@ -135,11 +296,54 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     curve: Curves.easeOutCubic,
                   ),
                 ],
-                child: Text(
-                  // TODO: Proper title
-                  'Paywall goes here',
-                  style: context.textStyles.sheetSubtitle,
-                  textAlign: TextAlign.center,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (watchIt<SubscriptionsService>().value == SubscriptionStatus.premium)
+                      Text(
+                        'accountSubscriptionActive'.tr(),
+                        style: context.textStyles.sheetSubtitle,
+                        textAlign: TextAlign.center,
+                      )
+                    else
+                      FutureBuilder<List<Package>>(
+                        future: packages,
+                        builder: buildPlans,
+                      ),
+                    TextButton(
+                      onPressed: isBilling
+                          ? null
+                          : () => runBillingAction(
+                              () async => await subscriptions.restorePurchases() ? SubscriptionPurchaseResult.premiumActive : SubscriptionPurchaseResult.premiumInactive,
+                              inactiveKey: 'paywallNoPurchasesToRestore',
+                              failureKey: 'paywallRestoreFailed',
+                            ),
+                      child: Text(
+                        'paywallRestorePurchases'.tr(),
+                      ),
+                    ),
+                    if (isBilling)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(8),
+                          child: SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (feedbackKey case final key?)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          key.tr(),
+                          style: context.textStyles.sheetSubtitle,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -147,8 +351,6 @@ class _PaywallSheetState extends State<PaywallSheet> {
           const SliverToBoxAdapter(
             child: SizedBox(height: 10),
           ),
-
-          // TODO: Content here
 
           ///
           /// BOTTOM SPACING
