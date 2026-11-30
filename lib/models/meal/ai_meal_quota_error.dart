@@ -1,3 +1,8 @@
+enum AIMealAccessError implements Exception {
+  premiumRequired,
+  unavailable,
+}
+
 class AIMealQuotaError implements Exception {
   final DateTime retryAt;
 

@@ -1440,6 +1440,12 @@ class FirebaseService {
     }
   }
 
+  /// Asks the backend whether the user has a free attempt or active `Premium`
+  Future<bool> checkAIMealAccess() async {
+    final response = await functions.httpsCallable('checkAIMealAccess').call();
+    return response.data as bool;
+  }
+
   /// Sends the meal to the callable and reads metrics from a successful response
   Future<({bool pending, MealSaveFailure? failure, AIMealGenerationMetrics? metrics})> generateAIMeal({
     required String mealId,
@@ -1544,6 +1550,14 @@ class FirebaseService {
         metrics: null,
       );
     } on FirebaseFunctionsException catch (error, stackTrace) {
+      if (error.details case {'reason': 'premium-required'} when error.code == 'permission-denied') {
+        throw AIMealAccessError.premiumRequired;
+      }
+
+      if (error.details case {'reason': 'subscription-unavailable'} when error.code == 'unavailable') {
+        throw AIMealAccessError.unavailable;
+      }
+
       if (error.code == 'resource-exhausted') {
         final quotaError = AIMealQuotaError.tryParse(
           error.details,

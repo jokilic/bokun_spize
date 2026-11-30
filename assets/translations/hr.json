@@ -46,6 +46,7 @@
     "nutritionalValues": "Nutritivne vrijednosti",
     "mealAddFailure": "Obrok nije moguće dodati",
     "aiMealLimitReached": "Dosegnuto je ograničenje. Pokušaj ponovno u {}",
+    "aiMealWeeklyLimitReached": "Dosegnuto je ograničenje od 3 besplatna AI obroka tjedno. Uz Premium možeš dodati još.",
     "mealUpdateFailure": "Promjene obroka nije moguće spremiti",
     "mealDeleteFailure": "Obrok nije moguće izbrisati",
     "weightAddFailure": "Nije moguće zabilježiti težinu",

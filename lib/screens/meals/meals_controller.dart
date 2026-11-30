@@ -15,7 +15,6 @@ import '../../models/meal/meal_metadata.dart';
 import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
-import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/analytics.dart';
 import '../../util/crashlytics.dart';
@@ -38,14 +37,12 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
   final FirebaseService firebase;
   final AnalyticsService analytics;
   final StorageService storage;
-  final SubscriptionsService subscriptions;
   String languageCode;
 
   MealsController({
     required this.firebase,
     required this.analytics,
     required this.storage,
-    required this.subscriptions,
     required this.languageCode,
   }) : super((
          requestedDate: DateUtils.dateOnly(
@@ -218,11 +215,9 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     BuildContext context, {
     required String languageCode,
   }) async {
-    if (SubscriptionsService.aiMealPremiumRequired) {
-      final canOpen = await canOpenAIMeal(context);
-      if (!canOpen || !context.mounted) {
-        return;
-      }
+    final uid = firebase.auth.currentUser?.uid;
+    if (uid == null || !await canOpenAIMeal(context) || !context.mounted) {
+      return;
     }
 
     /// Generate `newMealId`
@@ -245,7 +240,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     );
 
     /// Sheet was dismissed, do nothing
-    if (result == null) {
+    if (result == null || !context.mounted || uid != firebase.auth.currentUser?.uid) {
       return;
     }
 
@@ -258,50 +253,90 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       ),
     );
 
-    try {
-      final success = await createAIMeal(
-        result: result,
-        newMealId: newMealId,
-        languageCode: languageCode,
-      );
+    await submitAIMeal(
+      context,
+      result: result,
+      mealId: newMealId,
+      languageCode: languageCode,
+      uid: uid,
+    );
+  }
 
-      if (!success && context.mounted) {
+  /// Submits the meal and retries once if access changes after the form opened
+  Future<void> submitAIMeal(
+    BuildContext context, {
+    required AIMealResult result,
+    required String mealId,
+    required String languageCode,
+    required String uid,
+  }) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final success = await createAIMeal(
+          result: result,
+          newMealId: mealId,
+          languageCode: languageCode,
+        );
+
+        if (!success && context.mounted) {
+          showSnackbar(
+            context,
+            text: 'mealAddFailure'.tr(),
+            icon: PhosphorIconsBold.warningOctagon,
+          );
+        }
+        return;
+      } on AIMealAccessError catch (error) {
+        if (!context.mounted || uid != firebase.auth.currentUser?.uid) {
+          return;
+        }
+
+        if (error == AIMealAccessError.premiumRequired && attempt == 0) {
+          final canOpen = await canOpenAIMeal(context);
+          if (canOpen && context.mounted && uid == firebase.auth.currentUser?.uid) {
+            continue;
+          }
+          return;
+        }
+
         showSnackbar(
           context,
-          text: 'mealAddFailure'.tr(),
+          text: (error == AIMealAccessError.unavailable ? 'subscriptionCheckUnavailable' : 'aiMealWeeklyLimitReached').tr(),
           icon: PhosphorIconsBold.warningOctagon,
         );
-      }
-    } on AIMealQuotaError catch (error) {
-      unawaited(
-        analytics.logMealSaveFailed(
-          MealAnalyticsMethod.ai,
-          MealSaveFailure.quota,
-        ),
-      );
+        return;
+      } on AIMealQuotaError catch (error) {
+        unawaited(
+          analytics.logMealSaveFailed(
+            MealAnalyticsMethod.ai,
+            MealSaveFailure.quota,
+          ),
+        );
 
-      if (!context.mounted) {
+        if (!context.mounted) {
+          return;
+        }
+
+        final retryAt = getDateString(
+          date: error.retryAt.toLocal(),
+          dateFormat: 'dd MMM, HH:mm',
+          languageCode: context.locale.languageCode,
+          useTodayYesterdayTomorrow: false,
+        );
+
+        showSnackbar(
+          context,
+          text: 'aiMealLimitReached'.tr(
+            args: [retryAt],
+          ),
+          icon: PhosphorIconsBold.warningOctagon,
+        );
         return;
       }
-
-      final retryAt = getDateString(
-        date: error.retryAt.toLocal(),
-        dateFormat: 'dd MMM, HH:mm',
-        languageCode: context.locale.languageCode,
-        useTodayYesterdayTomorrow: false,
-      );
-
-      showSnackbar(
-        context,
-        text: 'aiMealLimitReached'.tr(
-          args: [retryAt],
-        ),
-        icon: PhosphorIconsBold.warningOctagon,
-      );
     }
   }
 
-  /// Checks `Premium` access before opening the AI meal form and allows continuing after purchase
+  /// Checks server access and opens the paywall once the free weekly allowance is used
   Future<bool> canOpenAIMeal(BuildContext context) async {
     if (isCheckingAIMealAccess) {
       return false;
@@ -309,34 +344,54 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
     isCheckingAIMealAccess = true;
 
-    final uid = subscriptions.auth.currentUser?.uid;
+    final uid = firebase.auth.currentUser?.uid;
 
     try {
-      final status = await subscriptions.refreshStatus();
+      final hasAccess = await firebase.checkAIMealAccess();
 
-      if (!context.mounted || uid != subscriptions.auth.currentUser?.uid) {
+      if (!context.mounted || uid != firebase.auth.currentUser?.uid) {
         return false;
       }
 
-      if (status == SubscriptionStatus.premium) {
+      if (hasAccess) {
         return true;
       }
 
-      if (status == SubscriptionStatus.free) {
-        await showBlurredModalBottomSheet(
-          context: context,
-          builder: (_) => PaywallSheet(),
-        );
-
-        return uid == subscriptions.auth.currentUser?.uid && subscriptions.value == SubscriptionStatus.premium;
-      }
-
-      showSnackbar(
-        context,
-        text: 'subscriptionCheckUnavailable'.tr(),
-        icon: PhosphorIconsBold.warningOctagon,
+      final upgraded = await showBlurredModalBottomSheet<bool>(
+        context: context,
+        builder: (_) => const PaywallSheet(showAIMealWeeklyLimit: true),
       );
 
+      if (upgraded != true || !context.mounted || uid != firebase.auth.currentUser?.uid) {
+        return false;
+      }
+
+      final hasAccessAfterUpgrade = await firebase.checkAIMealAccess();
+      if (!context.mounted || uid != firebase.auth.currentUser?.uid) {
+        return false;
+      }
+
+      if (!hasAccessAfterUpgrade) {
+        showSnackbar(
+          context,
+          text: 'paywallPurchaseInactive'.tr(),
+          icon: PhosphorIconsBold.warningOctagon,
+        );
+      }
+      return hasAccessAfterUpgrade;
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'check_ai_meal_access',
+      );
+      if (context.mounted && uid == firebase.auth.currentUser?.uid) {
+        showSnackbar(
+          context,
+          text: 'subscriptionCheckUnavailable'.tr(),
+          icon: PhosphorIconsBold.warningOctagon,
+        );
+      }
       return false;
     } finally {
       isCheckingAIMealAccess = false;

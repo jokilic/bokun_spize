@@ -6,6 +6,8 @@
 - [ ] Update `Readme.md`
 - [ ] Forgot password email
 - [ ] Check `.env` and `.env.bokun-spize`
+- [ ] What are the existing minute and daily limits on the backend?
+- [ ] Every 'Premium' should be '$appName+' (Bokun+ / Bite+)
 - [ ] Firebase App Check
     - [ ] Add the Play App Signing SHA-256
     - [ ] Change PLAY_RECOGNIZED to Required

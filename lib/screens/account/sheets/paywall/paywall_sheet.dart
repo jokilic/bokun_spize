@@ -13,6 +13,12 @@ import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
 
 class PaywallSheet extends WatchingStatefulWidget {
+  final bool showAIMealWeeklyLimit;
+
+  const PaywallSheet({
+    required this.showAIMealWeeklyLimit,
+  });
+
   @override
   State<PaywallSheet> createState() => _PaywallSheetState();
 }
@@ -46,7 +52,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
       }
 
       if (result == SubscriptionPurchaseResult.premiumActive && ModalRoute.of(context)?.isCurrent == true) {
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(true);
         return;
       }
 
@@ -299,6 +305,12 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (widget.showAIMealWeeklyLimit)
+                      Text(
+                        'aiMealWeeklyLimitReached'.tr(),
+                        style: context.textStyles.sheetSubtitle,
+                        textAlign: TextAlign.center,
+                      ),
                     if (watchIt<SubscriptionsService>().value == SubscriptionStatus.premium)
                       Text(
                         'accountSubscriptionActive'.tr(),

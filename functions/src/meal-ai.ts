@@ -128,7 +128,12 @@ export type AIMealGenerationClaim =
   | { status: "busy" }
   | { status: "not-ready" }
   | { status: "invalid-input" }
+  | { status: "premium-required" }
+  | { status: "subscription-unavailable" }
   | { status: "rate-limited"; retryAtMillis: number; message: string };
+
+/** Premium is checked only when a request reaches the weekly limit */
+export type AIMealPremiumAccess = "unchecked" | "premium" | "free" | "unavailable";
 
 /** Uploaded image information persisted with a generated meal */
 export interface UploadedMealImage {
@@ -185,6 +190,7 @@ export const AI_MEAL_GENERATION_LEASE_DURATION_MS = 10 * 60 * 1000;
 /** Per-user AI meal generation limits */
 export const AI_MEAL_MINUTE_LIMIT = 3;
 export const AI_MEAL_DAILY_LIMIT = 25;
+export const AI_MEAL_FREE_WEEKLY_LIMIT = 3;
 export const AI_MEAL_ROLLING_WINDOW_MS = 60 * 1000;
 export const UTC_DAY_MILLIS = 24 * 60 * 60 * 1000;
 
@@ -681,17 +687,21 @@ export function isPendingAIMeal(data: DocumentData | undefined): data is Documen
     (data.metadata?.methodOfCreation ?? data.methodOfCreation) === "ai";
 }
 
-/** Keeps the timestamps needed by both limits and finds when another meal can start */
+/** Keeps weekly usage and calculates the separate minute and daily retry time */
 export function getAIMealQuota(attempts: Timestamp[], nowMillis: number): {
   retainedAttempts: Timestamp[];
   retryAtMillis: number | null;
+  weeklyLimitReached: boolean;
 } {
   const dayStart = nowMillis - nowMillis % UTC_DAY_MILLIS;
+  const daysSinceMonday = (new Date(dayStart).getUTCDay() + 6) % 7;
+  const weekStart = dayStart - daysSinceMonday * UTC_DAY_MILLIS;
   const minuteCutoff = nowMillis - AI_MEAL_ROLLING_WINDOW_MS;
   const retainedAttempts = attempts.filter((attempt) => {
     const attemptMillis = attempt.toMillis();
-    return attemptMillis >= dayStart || attemptMillis > minuteCutoff;
+    return attemptMillis >= weekStart || attemptMillis > minuteCutoff;
   });
+  const weeklyCount = retainedAttempts.filter((attempt) => attempt.toMillis() >= weekStart).length;
   const dailyCount = retainedAttempts.filter((attempt) => attempt.toMillis() >= dayStart).length;
   const recentAttemptMillis = retainedAttempts
     .map((attempt) => attempt.toMillis())
@@ -708,7 +718,15 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number): {
   return {
     retainedAttempts,
     retryAtMillis: Math.max(dailyRetry, minuteRetry) || null,
+    weeklyLimitReached: weeklyCount >= AI_MEAL_FREE_WEEKLY_LIMIT,
   };
+}
+
+/** Reads weekly usage for the form entry point without consuming an attempt */
+export async function hasFreeAIMealAttempt(firestore: Firestore, userId: string): Promise<boolean> {
+  const quota = await firestore.collection("users").doc(userId)
+    .collection("mealGenerationClaims").doc(AI_MEAL_QUOTA_DOCUMENT_ID).get();
+  return !getAIMealQuota(quota.data()?.attempts ?? [], quota.readTime.toMillis()).weeklyLimitReached;
 }
 
 /** Claims one meal and records an attempt against the user's quota */
@@ -717,6 +735,7 @@ export async function claimPendingAIMeal(
   leaseId: string,
   languageCode: AIMealCallableInput["languageCode"],
   hasImage: boolean,
+  premiumAccess: AIMealPremiumAccess,
 ): Promise<AIMealGenerationClaim> {
   const claimReference = getAIMealGenerationClaimReference(mealReference);
   const userReference = claimReference.parent.parent!;
@@ -773,6 +792,17 @@ export async function claimPendingAIMeal(
     const quotaSnapshot = await transaction.get(quotaReference);
     const nowMillis = quotaSnapshot.readTime.toMillis();
     const quota = getAIMealQuota(quotaSnapshot.data()?.attempts ?? [], nowMillis);
+
+    if (quota.weeklyLimitReached && premiumAccess !== "premium") {
+      // Leave the request pending during verification and remove it if access is denied
+      if (premiumAccess !== "unchecked") {
+        transaction.delete(mealReference);
+        if (claimSnapshot.exists) {
+          transaction.delete(claimReference);
+        }
+      }
+      return {status: premiumAccess === "unavailable" ? "subscription-unavailable" : "premium-required"};
+    }
 
     if (quota.retryAtMillis !== null) {
       const message = languageCode === "en" ?
@@ -984,6 +1014,7 @@ export async function cleanupExpiredAIMealRequests(
 export async function processCallableAIMeal(
   userId: string,
   value: unknown,
+  verifyPremium: () => Promise<Exclude<AIMealPremiumAccess, "unchecked">>,
 ): Promise<AIMealCallableResult> {
   const backendStartedAt = performance.now();
   const input = parseAIMealCallableInput(value);
@@ -993,12 +1024,24 @@ export async function processCallableAIMeal(
     .collection("meals")
     .doc(input.mealId);
   const leaseId = randomUUID();
-  const claim = await claimPendingAIMeal(
+  let claim = await claimPendingAIMeal(
     mealReference,
     leaseId,
     input.languageCode,
     input.image !== null,
+    "unchecked",
   );
+
+  if (claim.status === "premium-required") {
+    const premiumAccess = await verifyPremium();
+    claim = await claimPendingAIMeal(
+      mealReference,
+      leaseId,
+      input.languageCode,
+      input.image !== null,
+      premiumAccess,
+    );
+  }
 
   if (claim.status === "busy") {
     return { success: true, pending: true };
@@ -1006,6 +1049,18 @@ export async function processCallableAIMeal(
 
   if (claim.status === "not-ready") {
     throw new HttpsError("failed-precondition", "Meal is not ready for generation");
+  }
+
+  if (claim.status === "premium-required") {
+    throw new HttpsError("permission-denied", "Weekly free AI meal limit reached", {
+      reason: claim.status,
+    });
+  }
+
+  if (claim.status === "subscription-unavailable") {
+    throw new HttpsError("unavailable", "Could not verify Premium access", {
+      reason: claim.status,
+    });
   }
 
   if (claim.status === "rate-limited") {

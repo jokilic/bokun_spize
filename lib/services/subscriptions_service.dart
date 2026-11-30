@@ -73,7 +73,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     }
 
     final store = apiKey.startsWith('test_') ? 'Test Store' : (defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play');
-    logSubscription('Configuring $store. AI meal gate enabled: $aiMealPremiumRequired');
+    logSubscription('Configuring $store');
 
     try {
       await Purchases.configure(
@@ -123,9 +123,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   ///
   /// VARIABLES
   ///
-
-  /// Enables the Flutter AI meal gate, with a matching flag configured for Cloud Functions
-  static const aiMealPremiumRequired = true;
 
   /// Public RevenueCat SDK keys for App Store and Google Play builds
   static const iosApiKey = '';

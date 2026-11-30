@@ -46,6 +46,7 @@
     "nutritionalValues": "Nutritional values",
     "mealAddFailure": "Couldn't add the meal",
     "aiMealLimitReached": "Limit reached. Try again at {}",
+    "aiMealWeeklyLimitReached": "You've used your 3 free AI meals this week. Get Premium for more.",
     "mealUpdateFailure": "Couldn't save the meal changes",
     "mealDeleteFailure": "Couldn't delete the meal",
     "weightAddFailure": "Couldn't log the weight",

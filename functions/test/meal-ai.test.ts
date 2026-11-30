@@ -232,8 +232,9 @@ describe("AI meal quota", () => {
     expect(getAIMealQuota(attempts.slice(1), midnight - 1).retryAtMillis).toBeNull();
     expect(getAIMealQuota(attempts, midnight - 1).retryAtMillis).toBe(midnight);
     expect(getAIMealQuota(attempts, midnight)).toEqual({
-      retainedAttempts: [],
+      retainedAttempts: attempts,
       retryAtMillis: null,
+      weeklyLimitReached: true,
     });
   });
 
@@ -250,9 +251,36 @@ describe("AI meal quota", () => {
 
     expect(getAIMealQuota(attempts, midnight - 1).retryAtMillis).toBe(midnight + 30_000);
     expect(getAIMealQuota(attempts, midnight)).toEqual({
-      retainedAttempts: recentAttempts,
+      retainedAttempts: attempts,
       retryAtMillis: midnight + 30_000,
+      weeklyLimitReached: true,
     });
     expect(getAIMealQuota(attempts, midnight + 30_000).retryAtMillis).toBeNull();
+  });
+
+  /** Resets the free allowance Monday at midnight and counts Sunday attempts only for the rolling limit */
+  it("enforces three free attempts across different days of the same UTC week", () => {
+    const nextMonday = Date.UTC(2026, 0, 12);
+    const attempts = [
+      Date.UTC(2026, 0, 5),
+      Date.UTC(2026, 0, 8),
+      nextMonday - 10_000,
+    ].map((time) => Timestamp.fromMillis(time));
+
+    expect(getAIMealQuota(attempts.slice(0, 2), nextMonday - 1).weeklyLimitReached).toBe(false);
+    expect(getAIMealQuota(attempts, nextMonday - 1).weeklyLimitReached).toBe(true);
+    expect(getAIMealQuota(attempts, nextMonday)).toEqual({
+      retainedAttempts: [attempts[2]],
+      retryAtMillis: null,
+      weeklyLimitReached: false,
+    });
+
+    const recentAttempts = [30_000, 20_000, 10_000]
+      .map((offset) => Timestamp.fromMillis(nextMonday - offset));
+    expect(getAIMealQuota(recentAttempts, nextMonday)).toEqual({
+      retainedAttempts: recentAttempts,
+      retryAtMillis: nextMonday + 30_000,
+      weeklyLimitReached: false,
+    });
   });
 });

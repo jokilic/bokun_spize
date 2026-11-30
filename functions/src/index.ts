@@ -10,7 +10,7 @@ import {getFirestore} from "firebase-admin/firestore";
 import {getMessaging} from "firebase-admin/messaging";
 import {getStorage} from "firebase-admin/storage";
 import * as logger from "firebase-functions/logger";
-import {defineBoolean, defineSecret, defineString} from "firebase-functions/params";
+import {defineSecret, defineString} from "firebase-functions/params";
 import {region} from "firebase-functions/v1";
 import {onDocumentWritten} from "firebase-functions/v2/firestore";
 import {HttpsError, onCall, onRequest} from "firebase-functions/v2/https";
@@ -27,6 +27,7 @@ import {synchronizeNotificationSchedule} from "./schedule-sync";
 import {
   cleanupExpiredAIMealRequests,
   APP_STORAGE_BUCKET,
+  hasFreeAIMealAttempt,
   processCallableAIMeal,
 } from "./meal-ai";
 import {
@@ -36,7 +37,6 @@ import {
   syncSubscriptionAccess,
 } from "./subscription-access";
 
-export const aiMealPremiumRequired = defineBoolean("AI_MEAL_PREMIUM_REQUIRED", {default: false});
 export const revenueCatProjectId = defineString("REVENUECAT_PROJECT_ID", {default: ""});
 export const revenueCatApiKey = defineSecret("REVENUECAT_API_KEY");
 export const revenueCatWebhookSecret = defineSecret("REVENUECAT_WEBHOOK_SECRET");
@@ -141,7 +141,42 @@ export const syncRevenueCatSubscription = onRequest(
   },
 );
 
-/** Generates one authenticated meal after verifying access when Premium is required */
+/** Checks production Premium after the free weekly allowance is exhausted */
+export async function verifyAIMealPremium(userId: string): Promise<"premium" | "free" | "unavailable"> {
+  try {
+    const hasPremium = await hasProductionPremium(getFirestore(), userId, {
+      apiKey: revenueCatApiKey.value(),
+      projectId: revenueCatProjectId.value(),
+    });
+    return hasPremium ? "premium" : "free";
+  } catch (error) {
+    logger.error("AI meal subscription check failed", {error});
+    return "unavailable";
+  }
+}
+
+/** Checks whether the signed-in user can open the AI meal form */
+export const checkAIMealAccess = onCall(
+  {region: "europe-west8", enforceAppCheck: true, secrets: [revenueCatApiKey]},
+  async (request) => {
+    const userId = request.auth?.uid;
+    if (userId === undefined) {
+      throw new HttpsError("unauthenticated", "Authentication is required");
+    }
+
+    if (await hasFreeAIMealAttempt(getFirestore(), userId)) {
+      return true;
+    }
+
+    const premiumAccess = await verifyAIMealPremium(userId);
+    if (premiumAccess === "unavailable") {
+      throw new HttpsError("unavailable", "Could not verify Premium access");
+    }
+    return premiumAccess === "premium";
+  },
+);
+
+/** Generates an authenticated meal within the free allowance or with Premium */
 export const generateAIMeal = onCall(
   {
     region: "europe-west8",
@@ -157,25 +192,10 @@ export const generateAIMeal = onCall(
       throw new HttpsError("unauthenticated", "Authentication is required");
     }
 
-    if (aiMealPremiumRequired.value()) {
-      let hasPremium: boolean;
-      try {
-        hasPremium = await hasProductionPremium(getFirestore(), userId, {
-          apiKey: revenueCatApiKey.value(),
-          projectId: revenueCatProjectId.value(),
-        });
-      } catch (error) {
-        logger.error("AI meal subscription check failed", {error});
-        throw new HttpsError("unavailable", "Could not verify Premium access");
-      }
-      if (!hasPremium) {
-        throw new HttpsError("permission-denied", "An active Premium subscription is required");
-      }
-    }
-
     return processCallableAIMeal(
       userId,
       request.data,
+      () => verifyAIMealPremium(userId),
     );
   },
 );
