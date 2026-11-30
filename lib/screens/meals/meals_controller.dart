@@ -323,7 +323,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       }
 
       if (status == SubscriptionStatus.free) {
-        await showBlurredModalBottomSheet<void>(
+        await showBlurredModalBottomSheet(
           context: context,
           builder: (_) => PaywallSheet(),
         );

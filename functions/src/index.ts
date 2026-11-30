@@ -133,7 +133,7 @@ export const syncRevenueCatSubscription = onRequest(
     const config = {apiKey: revenueCatApiKey.value(), projectId: revenueCatProjectId.value()};
     try {
       await Promise.all(userIds.map((userId) => syncSubscriptionAccess(getFirestore(), userId, config)));
-      response.sendStatus(204);
+      response.status(200).end();
     } catch (error) {
       logger.error("RevenueCat subscription sync failed", {error});
       response.sendStatus(503);

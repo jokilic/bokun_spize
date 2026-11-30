@@ -58,15 +58,22 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   Future<void> init() async {
     /// Platform is not `iOS` or `Android`, don't do anything
     if (kIsWeb || (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.android)) {
+      logSubscription('SDK setup skipped on an unsupported platform');
       return;
     }
 
     // Use the Test Store as a debug fallback and require a platform key in profile and release builds
     final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
     final apiKey = kDebugMode && platformApiKey.isEmpty ? testStoreApiKey : platformApiKey;
+
+    /// Error with `apiKey`, don't do anything
     if (apiKey.isEmpty || (!kDebugMode && apiKey.startsWith('test_'))) {
+      logSubscription('SDK setup skipped because the build has no usable SDK key');
       return;
     }
+
+    final store = apiKey.startsWith('test_') ? 'Test Store' : (defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play');
+    logSubscription('Configuring $store. AI meal gate enabled: $aiMealPremiumRequired');
 
     try {
       await Purchases.configure(
@@ -74,9 +81,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
       );
 
       isAvailable = true;
+
+      /// Start observing app and auth changes
       WidgetsBinding.instance.addObserver(this);
       authSubscription = auth.authStateChanges().listen(handleAccountChanged);
+      logSubscription('SDK ready. Watching Firebase sign-in and sign-out');
     } catch (error, stackTrace) {
+      logSubscription('SDK setup failed', error: error);
       reportHandledError(
         error: error,
         stackTrace: stackTrace,
@@ -85,10 +96,11 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     }
   }
 
-  /// Rechecks Premium when the app returns to the foreground, including after a trip to the store
+  /// Rechecks `Premium` when the app returns to the foreground, including after a trip to the store
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && activeUid != null) {
+      logSubscription('App resumed. Refreshing Premium access');
       refreshStatus();
     }
   }
@@ -113,14 +125,16 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   ///
 
   /// Enables the Flutter AI meal gate, with a matching flag configured for Cloud Functions
-  static const aiMealPremiumRequired = bool.fromEnvironment('AI_MEAL_PREMIUM_REQUIRED');
-  static const iosApiKey = String.fromEnvironment('REVENUECAT_IOS_API_KEY');
-  static const androidApiKey = String.fromEnvironment('REVENUECAT_ANDROID_API_KEY');
+  static const aiMealPremiumRequired = true;
+
+  /// Public RevenueCat SDK keys for App Store and Google Play builds
+  static const iosApiKey = '';
+  static const androidApiKey = '';
 
   final testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
   final premiumEntitlementId = 'premium';
 
-  /// Indicates whether the RevenueCat SDK was configured successfully
+  /// Indicates whether the [RevenueCat] SDK was configured successfully
   var isAvailable = false;
 
   /// Invalidates work across sign-out and sign-in, including a return to the same UID
@@ -136,12 +150,22 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   /// METHODS
   ///
 
+  /// Writes debug billing diagnostics using fixed messages and safe error metadata
+  void logSubscription(String message, {Object? error}) {
+    if (kDebugMode) {
+      final errorCode = error is PlatformException ? int.tryParse(error.code) : null;
+      final errorDetails = error == null ? '' : ' (${error.runtimeType}${errorCode == null ? '' : ', code $errorCode'})';
+      debugPrint('[SUBS] $message$errorDetails');
+    }
+  }
+
   /// Clears the previous account's status immediately and schedules a refresh or SDK sign-out
   void handleAccountChanged(User? user) {
     final uid = user?.uid;
     activeUid = uid;
     final revision = ++accountRevision;
     value = uid == null ? SubscriptionStatus.unavailable : SubscriptionStatus.unknown;
+    logSubscription('Firebase auth changed. Signed in: ${uid != null}. Status: ${value.name}');
 
     if (uid != null) {
       refreshStatus();
@@ -152,8 +176,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
             // Log out an identified SDK customer only while this sign-out is still current
             if (revision == accountRevision && auth.currentUser == null && !(await Purchases.isAnonymous)) {
               await Purchases.logOut();
+              logSubscription('Signed out of RevenueCat');
             }
           } catch (error, stackTrace) {
+            logSubscription('RevenueCat sign-out failed', error: error);
             reportHandledError(
               error: error,
               stackTrace: stackTrace,
@@ -162,6 +188,120 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
           }
         },
       );
+    }
+  }
+
+  /// Refreshes shared access and returns unavailable if the current account's check fails
+  Future<SubscriptionStatus> refreshStatus() async {
+    if (!isAvailable || auth.currentUser == null) {
+      logSubscription('Status check skipped because billing or sign-in is unavailable');
+      return SubscriptionStatus.unavailable;
+    }
+
+    final revision = accountRevision;
+    try {
+      await hasPremiumAccess();
+    } catch (error, stackTrace) {
+      if (revision == accountRevision) {
+        value = SubscriptionStatus.unavailable;
+        logSubscription('Status refresh failed. Status: ${value.name}', error: error);
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'RevenueCat status refresh failed',
+        );
+      }
+    }
+    return value;
+  }
+
+  /// Reads the latest customer info available to the SDK and publishes Premium access
+  Future<bool> hasPremiumAccess() async {
+    logSubscription('Checking Premium access');
+    final customerInfo = await forCurrentAccount(Purchases.getCustomerInfo, onResult: updateStatus);
+    return hasPremiumEntitlement(customerInfo);
+  }
+
+  /// Restores purchases from the current store account and publishes the resulting Premium status
+  Future<bool> restorePurchases() async {
+    logSubscription('Restoring purchases');
+    try {
+      final customerInfo = await forCurrentAccount(Purchases.restorePurchases, onResult: updateStatus);
+      final hasPremium = hasPremiumEntitlement(customerInfo);
+      logSubscription('Restore completed. Premium active: $hasPremium');
+      return hasPremium;
+    } catch (error) {
+      logSubscription('Restore failed', error: error);
+      rethrow;
+    }
+  }
+
+  /// Updates listeners with the entitlement returned by a successful check, purchase, or restore
+  void updateStatus(CustomerInfo customerInfo) {
+    value = hasPremiumEntitlement(customerInfo) ? SubscriptionStatus.premium : SubscriptionStatus.free;
+    final sandbox = customerInfo.entitlements.active[premiumEntitlementId]?.isSandbox;
+    logSubscription('Premium status: ${value.name}. Active sandbox entitlement: ${sandbox == true}');
+  }
+
+  /// Checks the active Premium entitlement and accepts sandbox access only in debug builds
+  bool hasPremiumEntitlement(CustomerInfo customerInfo) {
+    final entitlement = customerInfo.entitlements.active[premiumEntitlementId];
+    return entitlement != null && (kDebugMode || !entitlement.isSandbox);
+  }
+
+  /// Prevents billing calls when RevenueCat has not been initialized
+  void ensureAvailable() {
+    if (!isAvailable) {
+      throw StateError('Subscriptions are unavailable');
+    }
+  }
+
+  /// Loads the current offering's packages and localized prices, with an empty list when no offering is available
+  Future<List<Package>> getAvailablePackages() async {
+    logSubscription('Loading subscription packages');
+    try {
+      final offerings = await forCurrentAccount(Purchases.getOfferings);
+      final packages = offerings.current?.availablePackages ?? const <Package>[];
+      logSubscription('Current offering: ${offerings.current?.identifier ?? 'none'}. Packages: ${packages.length}');
+      return packages;
+    } catch (error) {
+      logSubscription('Loading subscription packages failed', error: error);
+      rethrow;
+    }
+  }
+
+  /// Opens checkout, updates access from the result, and forwards unexpected SDK errors to the caller
+  Future<SubscriptionPurchaseResult> purchasePackage(Package package) async {
+    logSubscription('Opening checkout for package ${package.identifier}');
+    try {
+      final result = await forCurrentAccount(
+        () => Purchases.purchase(
+          PurchaseParams.package(package),
+        ),
+        onResult: (result) => updateStatus(
+          result.customerInfo,
+        ),
+      );
+
+      final outcome = hasPremiumEntitlement(result.customerInfo) ? SubscriptionPurchaseResult.premiumActive : SubscriptionPurchaseResult.premiumInactive;
+      logSubscription('Checkout completed. Result: ${outcome.name}');
+      return outcome;
+    } on PlatformException catch (error) {
+      final errorCode = PurchasesErrorHelper.getErrorCode(error);
+      switch (errorCode) {
+        case PurchasesErrorCode.purchaseCancelledError:
+          logSubscription('Checkout cancelled');
+          return SubscriptionPurchaseResult.cancelled;
+        case PurchasesErrorCode.paymentPendingError:
+          logSubscription('Checkout payment pending');
+          return SubscriptionPurchaseResult.pending;
+        default:
+          logSubscription('Checkout failed: ${errorCode.name}', error: error);
+          rethrow;
+      }
+    } catch (error) {
+      logSubscription('Checkout failed', error: error);
+      rethrow;
     }
   }
 
@@ -192,21 +332,26 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
       () async {
         ensureAvailable();
         if (uid == null || uid != auth.currentUser?.uid || revision != accountRevision) {
+          logSubscription('SDK operation skipped because the Firebase session changed or ended');
           throw StateError('The signed-in account changed');
         }
 
         if (await Purchases.appUserID != uid) {
+          logSubscription('Linking RevenueCat to the signed-in Firebase account');
           await Purchases.logIn(uid);
+          logSubscription('RevenueCat account linked');
         }
 
         // Firebase can change while the RevenueCat login or store operation is in flight
         if (uid != auth.currentUser?.uid || revision != accountRevision) {
+          logSubscription('SDK operation skipped after an account change during identification');
           throw StateError('The signed-in account changed');
         }
 
         final result = await operation();
 
         if (uid != auth.currentUser?.uid || revision != accountRevision) {
+          logSubscription('SDK result discarded because the Firebase session changed');
           throw StateError('The signed-in account changed');
         }
 
@@ -216,75 +361,4 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
       },
     );
   }
-
-  /// Refreshes shared access and returns unavailable if the current account's check fails
-  Future<SubscriptionStatus> refreshStatus() async {
-    if (!isAvailable || auth.currentUser == null) {
-      return SubscriptionStatus.unavailable;
-    }
-
-    final revision = accountRevision;
-    try {
-      await hasPremiumAccess();
-    } catch (error, stackTrace) {
-      if (revision == accountRevision) {
-        value = SubscriptionStatus.unavailable;
-        reportHandledError(
-          error: error,
-          stackTrace: stackTrace,
-          reason: 'RevenueCat status refresh failed',
-        );
-      }
-    }
-    return value;
-  }
-
-  /// Reads the latest customer info available to the SDK and publishes Premium access
-  Future<bool> hasPremiumAccess() => forCurrentAccount(Purchases.getCustomerInfo, onResult: updateStatus).then(hasPremiumEntitlement);
-
-  /// Updates listeners with the entitlement returned by a successful check, purchase, or restore
-  void updateStatus(CustomerInfo customerInfo) => value = hasPremiumEntitlement(customerInfo) ? SubscriptionStatus.premium : SubscriptionStatus.free;
-
-  /// Checks the active Premium entitlement and accepts sandbox access only in debug builds
-  bool hasPremiumEntitlement(CustomerInfo customerInfo) {
-    final entitlement = customerInfo.entitlements.active[premiumEntitlementId];
-    return entitlement != null && (kDebugMode || !entitlement.isSandbox);
-  }
-
-  /// Prevents billing calls when RevenueCat has not been initialized
-  void ensureAvailable() {
-    if (!isAvailable) {
-      throw StateError('Subscriptions are unavailable');
-    }
-  }
-
-  /// Loads the current offering's packages and localized prices, with an empty list when no offering is available
-  Future<List<Package>> getAvailablePackages() async {
-    final offerings = await forCurrentAccount(Purchases.getOfferings);
-    return offerings.current?.availablePackages ?? const <Package>[];
-  }
-
-  /// Opens checkout, updates access from the result, and forwards unexpected SDK errors to the caller
-  Future<SubscriptionPurchaseResult> purchasePackage(Package package) async {
-    try {
-      final result = await forCurrentAccount(
-        () => Purchases.purchase(PurchaseParams.package(package)),
-        onResult: (result) => updateStatus(result.customerInfo),
-      );
-
-      return hasPremiumEntitlement(result.customerInfo) ? SubscriptionPurchaseResult.premiumActive : SubscriptionPurchaseResult.premiumInactive;
-    } on PlatformException catch (error) {
-      switch (PurchasesErrorHelper.getErrorCode(error)) {
-        case PurchasesErrorCode.purchaseCancelledError:
-          return SubscriptionPurchaseResult.cancelled;
-        case PurchasesErrorCode.paymentPendingError:
-          return SubscriptionPurchaseResult.pending;
-        default:
-          rethrow;
-      }
-    }
-  }
-
-  /// Restores purchases from the current store account and publishes the resulting Premium status
-  Future<bool> restorePurchases() => forCurrentAccount(Purchases.restorePurchases, onResult: updateStatus).then(hasPremiumEntitlement);
 }
