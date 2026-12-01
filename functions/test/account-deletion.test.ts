@@ -9,7 +9,7 @@ import {
   hasRecentAuthentication,
   processAccountDeletion,
 } from "../src/account-deletion";
-import {AI_MEAL_QUOTA_DOCUMENT_ID} from "../src/meal-ai";
+import {AI_MEAL_FAILED_DOCUMENT_ID, AI_MEAL_SUCCESSFUL_DOCUMENT_ID, AI_MEAL_TRIGGERS_COLLECTION} from "../src/meal-ai";
 
 /** Exercises the five-minute window against the original authentication time */
 it("requires recent authentication", () => {
@@ -34,13 +34,16 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
     const userId = randomUUID();
     const job = firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId);
     const user = firestore.collection("users").doc(userId);
-    const nested = user.collection("mealGenerationClaims").doc("missing-parent").collection("leases").doc("orphan");
-    const quota = user.collection("mealGenerationClaims").doc(AI_MEAL_QUOTA_DOCUMENT_ID);
+    const triggers = user.collection(AI_MEAL_TRIGGERS_COLLECTION);
+    const nested = triggers.doc("missing-parent").collection("leases").doc("orphan");
+    const successful = triggers.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
+    const failed = triggers.doc(AI_MEAL_FAILED_DOCUMENT_ID);
     const contact = firestore.collection("contactMessages").doc(userId);
     const unrelated = firestore.collection("contactMessages").doc(randomUUID());
     await Promise.all([
       nested.set({leaseId: "test"}),
-      quota.set({attempts: []}),
+      successful.set({attempts: []}),
+      failed.set({attempts: []}),
       contact.set({userUid: userId}),
       unrelated.set({userUid: "another-user"}),
     ]);
@@ -68,7 +71,8 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
     await job.update({nextAttemptAt: Timestamp.fromMillis(0)});
     await expect(processAccountDeletion(job, auth, deleteStorage)).rejects.toThrow("Storage unavailable");
     expect((await nested.get()).exists).toBe(false);
-    expect((await quota.get()).exists).toBe(false);
+    expect((await successful.get()).exists).toBe(false);
+    expect((await failed.get()).exists).toBe(false);
     expect((await contact.get()).exists).toBe(false);
     expect((await unrelated.get()).exists).toBe(true);
 

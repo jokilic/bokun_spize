@@ -356,7 +356,7 @@ service cloud.firestore {
           && isValidMeal(request.resource.data, userId, mealId);
       }
 
-      match /mealGenerationClaims/{mealId} {
+      match /aiMealTriggers/{triggerId} {
         allow read, write: if false;
       }
 

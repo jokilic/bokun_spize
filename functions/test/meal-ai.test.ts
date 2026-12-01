@@ -1,10 +1,16 @@
 import {ApiError, type GenerateContentResponse} from "@google/genai";
-import {type Firestore, Timestamp} from "firebase-admin/firestore";
-import {describe, expect, it, vi} from "vitest";
+import {randomUUID} from "node:crypto";
+import {deleteApp, initializeApp} from "firebase-admin/app";
+import {type Firestore, getFirestore, Timestamp} from "firebase-admin/firestore";
+import {afterAll, describe, expect, it, vi} from "vitest";
 
 import {
   buildMealContentParts,
+  claimPendingAIMeal,
+  failExpiredAIMealRequest,
+  finalizePendingAIMeal,
   generateMeal,
+  getAIMealGenerationClaimReference,
   getAIMealQuota,
   hasFreeAIMealAttempt,
   isPendingAIMeal,
@@ -89,6 +95,79 @@ describe("localized AI meals", () => {
         },
       },
     ]);
+  });
+});
+
+describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outcome storage", () => {
+  const app = initializeApp({projectId: "demo-ai-meal-outcomes"}, "ai-meal-outcome-tests");
+  const firestore = getFirestore(app);
+
+  /** Releases the Firestore emulator client */
+  afterAll(async () => {
+    await firestore.terminate();
+    await deleteApp(app);
+  });
+
+  /** Stores each outcome once and leaves failed attempts out of the weekly allowance */
+  it("moves a reserved attempt to the matching outcome document", async () => {
+    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED", "true");
+    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "1");
+    const user = firestore.collection("users").doc(randomUUID());
+    const triggers = user.collection("aiMealTriggers");
+    const failedMeal = user.collection("meals").doc(randomUUID());
+    const successfulMeal = user.collection("meals").doc(randomUUID());
+    const loadingMeal = {isLoading: true, metadata: {methodOfCreation: "ai"}, originalText: "Chicken salad"};
+
+    try {
+      await Promise.all([failedMeal.set(loadingMeal), successfulMeal.set(loadingMeal)]);
+      expect((await claimPendingAIMeal(failedMeal, "failed-lease", "en", false, "unchecked")).status).toBe("claimed");
+      expect((await triggers.doc("successful").get()).get("attempts")).toEqual([]);
+      expect((await claimPendingAIMeal(successfulMeal, "success-lease", "en", false, "unchecked")).status).toBe("premium-required");
+      expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(true);
+
+      expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toBe(true);
+      expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toBe(false);
+      expect((await triggers.doc("failed").get()).get("attempts")).toHaveLength(1);
+      expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(true);
+
+      expect((await claimPendingAIMeal(successfulMeal, "success-lease", "en", false, "unchecked")).status).toBe("claimed");
+      expect(await finalizePendingAIMeal(successfulMeal, "success-lease", {isLoading: false}, "successful")).toBe(true);
+      const successful = await triggers.doc("successful").get();
+      expect(successful.get("attempts")).toHaveLength(1);
+      expect(successful.get("pending")).toEqual([]);
+      expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      await firestore.recursiveDelete(user);
+    }
+  });
+
+  /** Releases the slot for an interrupted generation and records its failure once */
+  it("records abandoned leased requests as failures", async () => {
+    const user = firestore.collection("users").doc(randomUUID());
+    const meal = user.collection("meals").doc(randomUUID());
+    const cutoff = Timestamp.fromMillis(Date.now() - 1000);
+
+    try {
+      await meal.set({
+        isLoading: true,
+        metadata: {methodOfCreation: "ai"},
+        originalText: "Chicken salad",
+        aiGenerationRequestedAt: cutoff,
+      });
+      expect((await claimPendingAIMeal(meal, "abandoned-lease", "en", false, "unchecked")).status).toBe("claimed");
+      const claim = getAIMealGenerationClaimReference(meal);
+      expect(await failExpiredAIMealRequest(meal, cutoff)).toBe(false);
+      await claim.update({expiresAt: cutoff});
+
+      expect(await failExpiredAIMealRequest(meal, cutoff)).toBe(true);
+      expect(await failExpiredAIMealRequest(meal, cutoff)).toBe(false);
+      expect((await claim.get()).exists).toBe(false);
+      expect((await claim.parent.doc("failed").get()).get("attempts")).toHaveLength(1);
+      expect((await claim.parent.doc("successful").get()).get("pending")).toEqual([]);
+    } finally {
+      await firestore.recursiveDelete(user);
+    }
   });
 });
 
@@ -212,6 +291,17 @@ it("recognizes pending AI meals with nested or legacy creation metadata", () => 
 
 /** Covers the quota boundaries used by the meal claim transaction */
 describe("AI meal quota", () => {
+  /** Keeps failed generation attempts in the rate limits and out of the free allowance */
+  it("counts only successful generations toward the weekly allowance", () => {
+    const now = Date.UTC(2026, 0, 8, 12);
+    const failed = [20_000, 10_000, 0].map((offset) => Timestamp.fromMillis(now - offset));
+    expect(getAIMealQuota([], now, failed)).toEqual({
+      retainedAttempts: [],
+      retryAtMillis: now + 40_000,
+      weeklyLimitReached: false,
+    });
+  });
+
   /** Applies a configured weekly limit to attempts already recorded this week */
   it("uses the configured free weekly allowance", () => {
     const now = Date.UTC(2026, 0, 8, 12);

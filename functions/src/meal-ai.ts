@@ -16,6 +16,7 @@ import { getApp } from "firebase-admin/app";
 import {
   type DocumentData,
   type DocumentReference,
+  type DocumentSnapshot,
   FieldValue,
   type Firestore,
   getFirestore,
@@ -194,8 +195,15 @@ export const AI_MEAL_FREE_WEEKLY_LIMIT = 3;
 export const AI_MEAL_ROLLING_WINDOW_MS = 60 * 1000;
 export const UTC_DAY_MILLIS = 24 * 60 * 60 * 1000;
 
-/** Shared quota state in the server-only claims collection, outside the UUID meal IDs */
-export const AI_MEAL_QUOTA_DOCUMENT_ID = "_quota";
+/** Server-only collection containing per-meal claims and the two outcome documents */
+export const AI_MEAL_TRIGGERS_COLLECTION = "aiMealTriggers";
+export const AI_MEAL_SUCCESSFUL_DOCUMENT_ID = "successful";
+export const AI_MEAL_FAILED_DOCUMENT_ID = "failed";
+export const LEGACY_AI_MEAL_CLAIMS_COLLECTION = "mealGenerationClaims";
+export const LEGACY_AI_MEAL_QUOTA_DOCUMENT_ID = "_quota";
+
+/** Holds a free slot while a request is running without consuming the allowance */
+export type AIMealReservation = {mealId: string; claimedAt: Timestamp};
 
 /** Maximum time before an interrupted callable request is marked failed */
 export const AI_MEAL_REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
@@ -621,6 +629,11 @@ export function parseInlineMealImage(data: Record<string, unknown>): InlineMealI
   };
 }
 
+/** Recognizes app-generated meal IDs and keeps outcome document IDs out of the claims path */
+export function isAIMealRequestId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
 /** Validates the authenticated callable payload */
 export function parseAIMealCallableInput(value: unknown): AIMealCallableInput {
   const data = asRecord(value);
@@ -633,8 +646,7 @@ export function parseAIMealCallableInput(value: unknown): AIMealCallableInput {
   const languageCode = data.languageCode;
 
   if (
-    typeof mealId !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mealId) ||
+    !isAIMealRequestId(mealId) ||
     (languageCode !== "en" && languageCode !== "hr")
   ) {
     throw new HttpsError("invalid-argument", "Invalid meal request");
@@ -678,7 +690,7 @@ export function getAIMealGenerationClaimReference(
     throw new Error("Meal does not belong to a user document");
   }
 
-  return userReference.collection("mealGenerationClaims").doc(mealReference.id);
+  return userReference.collection(AI_MEAL_TRIGGERS_COLLECTION).doc(mealReference.id);
 }
 
 /** Recognizes loading AI requests written by either version of the meal schema */
@@ -696,22 +708,42 @@ export function isAIMealFreeWeeklyLimitEnabled(): boolean {
   return enabled === "true";
 }
 
-/** Keeps weekly usage and calculates the separate minute and daily retry time */
-export function getAIMealQuota(attempts: Timestamp[], nowMillis: number): {
+/** Finds the Monday at midnight UTC for an attempt */
+export function getAIMealWeekStart(nowMillis: number): number {
+  const dayStart = nowMillis - nowMillis % UTC_DAY_MILLIS;
+  const daysSinceMonday = (new Date(dayStart).getUTCDay() + 6) % 7;
+  return dayStart - daysSinceMonday * UTC_DAY_MILLIS;
+}
+
+/** Retains the current week's timestamps and those still in the rolling minute */
+export function retainAIMealAttempts(attempts: Timestamp[], nowMillis: number): Timestamp[] {
+  const weekStart = getAIMealWeekStart(nowMillis);
+  const minuteCutoff = nowMillis - AI_MEAL_ROLLING_WINDOW_MS;
+  return attempts.filter((attempt) => attempt.toMillis() >= weekStart || attempt.toMillis() > minuteCutoff);
+}
+
+/** Counts completed successes or temporarily reserved slots against the weekly allowance */
+export function isAIMealWeeklyLimitReached(attempts: Timestamp[], nowMillis: number): boolean {
+  if (!isAIMealFreeWeeklyLimitEnabled()) {
+    return false;
+  }
+  const weekStart = getAIMealWeekStart(nowMillis);
+  const weeklyLimit = getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT);
+  return attempts.filter((attempt) => attempt.toMillis() >= weekStart).length >= weeklyLimit;
+}
+
+/** Uses successes for the weekly allowance and all submitted attempts for rate limits */
+export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAttempts: Timestamp[] = []): {
   retainedAttempts: Timestamp[];
   retryAtMillis: number | null;
   weeklyLimitReached: boolean;
 } {
   const dayStart = nowMillis - nowMillis % UTC_DAY_MILLIS;
-  const daysSinceMonday = (new Date(dayStart).getUTCDay() + 6) % 7;
-  const weekStart = dayStart - daysSinceMonday * UTC_DAY_MILLIS;
   const minuteCutoff = nowMillis - AI_MEAL_ROLLING_WINDOW_MS;
-  const retainedAttempts = attempts.filter((attempt) => {
-    const attemptMillis = attempt.toMillis();
-    return attemptMillis >= weekStart || attemptMillis > minuteCutoff;
-  });
-  const dailyCount = retainedAttempts.filter((attempt) => attempt.toMillis() >= dayStart).length;
-  const recentAttemptMillis = retainedAttempts
+  const retainedAttempts = retainAIMealAttempts(attempts, nowMillis);
+  const rateAttempts = [...retainedAttempts, ...otherAttempts];
+  const dailyCount = rateAttempts.filter((attempt) => attempt.toMillis() >= dayStart).length;
+  const recentAttemptMillis = rateAttempts
     .map((attempt) => attempt.toMillis())
     .filter((attempt) => attempt > minuteCutoff)
     .sort((first, second) => first - second);
@@ -722,14 +754,10 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number): {
   const minuteLimitAttempt = recentAttemptMillis.at(-minuteLimit);
   const minuteRetry = minuteLimitAttempt === undefined ?
     0 : minuteLimitAttempt + AI_MEAL_ROLLING_WINDOW_MS;
-  const weeklyLimitReached = isAIMealFreeWeeklyLimitEnabled() &&
-    retainedAttempts.filter((attempt) => attempt.toMillis() >= weekStart).length >=
-      getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT);
-
   return {
     retainedAttempts,
     retryAtMillis: Math.max(dailyRetry, minuteRetry) || null,
-    weeklyLimitReached,
+    weeklyLimitReached: isAIMealWeeklyLimitReached(retainedAttempts, nowMillis),
   };
 }
 
@@ -739,12 +767,12 @@ export async function hasFreeAIMealAttempt(firestore: Firestore, userId: string)
     return true;
   }
 
-  const quota = await firestore.collection("users").doc(userId)
-    .collection("mealGenerationClaims").doc(AI_MEAL_QUOTA_DOCUMENT_ID).get();
-  return !getAIMealQuota(quota.data()?.attempts ?? [], quota.readTime.toMillis()).weeklyLimitReached;
+  const successful = await firestore.collection("users").doc(userId)
+    .collection(AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID).get();
+  return !isAIMealWeeklyLimitReached(successful.data()?.attempts ?? [], successful.readTime.toMillis());
 }
 
-/** Claims one meal and records an attempt against the user's quota */
+/** Claims one meal and reserves capacity until its outcome is known */
 export async function claimPendingAIMeal(
   mealReference: DocumentReference<DocumentData>,
   leaseId: string,
@@ -754,7 +782,10 @@ export async function claimPendingAIMeal(
 ): Promise<AIMealGenerationClaim> {
   const claimReference = getAIMealGenerationClaimReference(mealReference);
   const userReference = claimReference.parent.parent!;
-  const quotaReference = claimReference.parent.doc(AI_MEAL_QUOTA_DOCUMENT_ID);
+  const successfulReference = claimReference.parent.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
+  const failedReference = claimReference.parent.doc(AI_MEAL_FAILED_DOCUMENT_ID);
+  const legacyClaims = userReference.collection(LEGACY_AI_MEAL_CLAIMS_COLLECTION);
+  const legacyClaimReference = legacyClaims.doc(mealReference.id);
   const deletionReference = mealReference.firestore.collection(ACCOUNT_DELETION_JOBS).doc(userReference.id);
 
   return mealReference.firestore.runTransaction<AIMealGenerationClaim>(async (transaction) => {
@@ -771,12 +802,16 @@ export async function claimPendingAIMeal(
       };
     }
 
-    const claimSnapshot = await transaction.get(claimReference);
+    const [claimSnapshot, legacyClaimSnapshot] = await Promise.all([
+      transaction.get(claimReference),
+      transaction.get(legacyClaimReference),
+    ]);
     const existingExpiration = claimSnapshot.data()?.expiresAt;
+    const legacyExpiration = legacyClaimSnapshot.data()?.expiresAt;
 
     if (
-      existingExpiration instanceof Timestamp &&
-      existingExpiration.toMillis() > claimSnapshot.readTime.toMillis()
+      [existingExpiration, legacyExpiration].some((expiresAt) =>
+        expiresAt instanceof Timestamp && expiresAt.toMillis() > claimSnapshot.readTime.toMillis())
     ) {
       return {
         status: "busy",
@@ -790,56 +825,89 @@ export async function claimPendingAIMeal(
         `Use at most ${descriptionLimit} characters to describe your meal` :
         `Za opis obroka upotrijebi najviše ${descriptionLimit} znakova`;
 
-      rejectPendingAIMeal(transaction, mealReference, claimSnapshot.exists ? claimReference : null, message);
+      await finishExpiredAIMealClaim(transaction, claimSnapshot);
+      rejectPendingAIMeal(transaction, mealReference, message);
       return { status: "invalid-input" };
     }
 
     if (text.length === 0 && !hasImage) {
+      await finishExpiredAIMealClaim(transaction, claimSnapshot);
       rejectPendingAIMeal(
         transaction,
         mealReference,
-        claimSnapshot.exists ? claimReference : null,
         getMealGenerationError(languageCode),
       );
       return { status: "invalid-input" };
     }
 
-    const quotaSnapshot = await transaction.get(quotaReference);
-    const nowMillis = quotaSnapshot.readTime.toMillis();
-    const quota = getAIMealQuota(quotaSnapshot.data()?.attempts ?? [], nowMillis);
+    const [successful, failed, legacyQuota] = await Promise.all([
+      transaction.get(successfulReference),
+      transaction.get(failedReference),
+      transaction.get(legacyClaims.doc(LEGACY_AI_MEAL_QUOTA_DOCUMENT_ID)),
+    ]);
+    const claimedAt = successful.readTime;
+    const nowMillis = claimedAt.toMillis();
+    const pending: AIMealReservation[] = successful.data()?.pending ?? [];
+    const pendingCutoff = Math.min(getAIMealWeekStart(nowMillis), nowMillis - AI_MEAL_ROLLING_WINDOW_MS);
+    const recentPending = pending.filter((entry) => entry.claimedAt.toMillis() >= pendingCutoff);
+    const pendingAttempts = recentPending.map((entry) => entry.claimedAt);
+    // Legacy timestamps have no outcome, so they apply only to the short rate limits
+    const quota = getAIMealQuota(successful.data()?.attempts ?? [], nowMillis, [
+      ...(failed.data()?.attempts ?? []),
+      ...(legacyQuota.data()?.attempts ?? []),
+      ...pendingAttempts,
+    ]);
 
     if (quota.weeklyLimitReached && premiumAccess !== "premium") {
       // Leave the request pending during verification and remove it if access is denied
       if (premiumAccess !== "unchecked") {
+        await finishExpiredAIMealClaim(transaction, claimSnapshot);
         transaction.delete(mealReference);
-        if (claimSnapshot.exists) {
-          transaction.delete(claimReference);
-        }
       }
       return {status: premiumAccess === "unavailable" ? "subscription-unavailable" : "premium-required"};
     }
 
-    if (quota.retryAtMillis !== null) {
+    const activeReservations = recentPending.filter((entry) =>
+      entry.claimedAt.toMillis() + AI_MEAL_GENERATION_LEASE_DURATION_MS > nowMillis);
+    const weeklySlotsReserved = premiumAccess !== "premium" && isAIMealWeeklyLimitReached([
+      ...quota.retainedAttempts,
+      ...activeReservations.map((entry) => entry.claimedAt),
+    ], nowMillis);
+    if (quota.retryAtMillis === null && weeklySlotsReserved && premiumAccess === "unchecked") {
+      // Premium can proceed while free slots are reserved by requests still running
+      return {status: "premium-required"};
+    }
+
+    if (quota.retryAtMillis !== null || weeklySlotsReserved) {
       const message = languageCode === "en" ?
         "Meal limit reached, try later" :
         "Dosegnuto je ograničenje obroka, pokušaj kasnije";
 
-      rejectPendingAIMeal(transaction, mealReference, claimSnapshot.exists ? claimReference : null, message);
+      await finishExpiredAIMealClaim(transaction, claimSnapshot);
+      rejectPendingAIMeal(transaction, mealReference, message);
 
       return {
         status: "rate-limited",
-        retryAtMillis: quota.retryAtMillis,
+        retryAtMillis: quota.retryAtMillis ?? nowMillis + AI_MEAL_ROLLING_WINDOW_MS,
         message,
       };
     }
 
-    transaction.set(quotaReference, {
-      attempts: [...quota.retainedAttempts, quotaSnapshot.readTime],
+    const previousClaimedAt = claimSnapshot.data()?.claimedAt;
+    if (previousClaimedAt instanceof Timestamp) {
+      transaction.set(failedReference, {
+        attempts: retainAIMealAttempts([...(failed.data()?.attempts ?? []), previousClaimedAt], nowMillis),
+      });
+    }
+    // A shared write makes concurrent claims reserve capacity against the same snapshot
+    transaction.set(successfulReference, {
+      attempts: quota.retainedAttempts,
+      pending: [...recentPending.filter((entry) => entry.mealId !== mealReference.id), {mealId: mealReference.id, claimedAt}],
     });
 
     transaction.set(claimReference, {
       leaseId,
-      claimedAt: quotaSnapshot.readTime,
+      claimedAt,
       expiresAt: Timestamp.fromMillis(
         nowMillis + AI_MEAL_GENERATION_LEASE_DURATION_MS,
       ),
@@ -852,11 +920,10 @@ export async function claimPendingAIMeal(
   });
 }
 
-/** Finishes a rejected meal and clears any expired claim within the same transaction */
+/** Marks a rejected request without treating it as a new generation attempt */
 export function rejectPendingAIMeal(
   transaction: Transaction,
   mealReference: DocumentReference<DocumentData>,
-  expiredClaimReference: DocumentReference<DocumentData> | null,
   message: string,
 ): void {
   transaction.update(mealReference, {
@@ -867,24 +934,67 @@ export function rejectPendingAIMeal(
     aiGenerationLanguage: FieldValue.delete(),
     aiGenerationRequestedAt: FieldValue.delete(),
   });
+}
 
-  if (expiredClaimReference !== null) {
-    transaction.delete(expiredClaimReference);
+/** Moves a claimed attempt to its outcome and releases the reservation in the same transaction */
+export async function recordAIMealOutcome(
+  transaction: Transaction,
+  claimReference: DocumentReference<DocumentData>,
+  claimedAt: Timestamp,
+  outcome: "successful" | "failed",
+): Promise<void> {
+  const successfulReference = claimReference.parent.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
+  const successful = await transaction.get(successfulReference);
+  const nowMillis = successful.readTime.toMillis();
+  const attempts: Timestamp[] = successful.data()?.attempts ?? [];
+  const pending: AIMealReservation[] = successful.data()?.pending ?? [];
+
+  if (outcome === "failed") {
+    const failedReference = claimReference.parent.doc(AI_MEAL_FAILED_DOCUMENT_ID);
+    const failed = await transaction.get(failedReference);
+    transaction.set(failedReference, {
+      attempts: retainAIMealAttempts([...(failed.data()?.attempts ?? []), claimedAt], nowMillis),
+    });
+  }
+
+  transaction.set(successfulReference, {
+    attempts: retainAIMealAttempts(outcome === "successful" ? [...attempts, claimedAt] : attempts, nowMillis),
+    pending: pending.filter((entry) => entry.mealId !== claimReference.id),
+  });
+  transaction.delete(claimReference);
+}
+
+/** Records a previously started request that expired before a retry or cleanup */
+export async function finishExpiredAIMealClaim(
+  transaction: Transaction,
+  claim: DocumentSnapshot<DocumentData>,
+): Promise<void> {
+  const claimedAt = claim.data()?.claimedAt;
+  if (claimedAt instanceof Timestamp) {
+    await recordAIMealOutcome(transaction, claim.ref, claimedAt, "failed");
+  } else if (claim.exists) {
+    transaction.delete(claim.ref);
   }
 }
 
-/** Writes a terminal meal state only when the caller still owns its lease */
+/** Persists the terminal meal and records the outcome while the caller owns its lease */
 export async function finalizePendingAIMeal(
   mealReference: DocumentReference<DocumentData>,
   leaseId: string,
   updates: DocumentData,
+  outcome: "successful" | "failed",
 ): Promise<boolean> {
   const claimReference = getAIMealGenerationClaimReference(mealReference);
+  const deletionReference = mealReference.firestore.collection(ACCOUNT_DELETION_JOBS).doc(claimReference.parent.parent!.id);
 
   return mealReference.firestore.runTransaction<boolean>(async (transaction) => {
-    const claimSnapshot = await transaction.get(claimReference);
-
-    if (claimSnapshot.data()?.leaseId !== leaseId) {
+    const [claimSnapshot, deletion] = await Promise.all([
+      transaction.get(claimReference),
+      transaction.get(deletionReference),
+    ]);
+    const claim = claimSnapshot.data();
+    if (deletion.exists || claim?.leaseId !== leaseId || !(claim.claimedAt instanceof Timestamp) ||
+      !(claim.expiresAt instanceof Timestamp) || claim.expiresAt.toMillis() <= claimSnapshot.readTime.toMillis()) {
       return false;
     }
 
@@ -892,6 +1002,7 @@ export async function finalizePendingAIMeal(
     const mealData = mealSnapshot.data();
 
     const isPending = isPendingAIMeal(mealData);
+    await recordAIMealOutcome(transaction, claimReference, claim.claimedAt, isPending ? outcome : "failed");
     if (isPending) {
       transaction.update(mealReference, {
         ...updates,
@@ -899,7 +1010,6 @@ export async function finalizePendingAIMeal(
       });
     }
 
-    transaction.delete(claimReference);
     return isPending;
   });
 }
@@ -965,13 +1075,19 @@ export async function failExpiredAIMealRequest(
   cutoff: Timestamp,
 ): Promise<boolean> {
   const claimReference = getAIMealGenerationClaimReference(mealReference);
+  const userReference = claimReference.parent.parent!;
+  const deletionReference = mealReference.firestore.collection(ACCOUNT_DELETION_JOBS).doc(userReference.id);
 
   return mealReference.firestore.runTransaction<boolean>(async (transaction) => {
-    const mealSnapshot = await transaction.get(mealReference);
+    const [mealSnapshot, deletion] = await Promise.all([
+      transaction.get(mealReference),
+      transaction.get(deletionReference),
+    ]);
     const mealData = mealSnapshot.data();
     const requestedAt = mealData?.aiGenerationRequestedAt;
 
     if (
+      deletion.exists ||
       !isPendingAIMeal(mealData) ||
       !(requestedAt instanceof Timestamp) ||
       requestedAt.toMillis() > cutoff.toMillis()
@@ -979,17 +1095,22 @@ export async function failExpiredAIMealRequest(
       return false;
     }
 
-    transaction.update(mealReference, {
-      isLoading: false,
-      errors: [getMealGenerationError(mealData.aiGenerationLanguage === "hr" ? "hr" : "en")],
-      metadata: { methodOfCreation: "ai" },
-      methodOfCreation: FieldValue.delete(),
-      aiGenerationLanguage: FieldValue.delete(),
-      aiGenerationRequestedAt: FieldValue.delete(),
-    });
-    if (claimReference.id !== AI_MEAL_QUOTA_DOCUMENT_ID) {
-      transaction.delete(claimReference);
+    if (isAIMealRequestId(mealReference.id)) {
+      const [claim, legacyClaim] = await Promise.all([
+        transaction.get(claimReference),
+        transaction.get(userReference.collection(LEGACY_AI_MEAL_CLAIMS_COLLECTION).doc(mealReference.id)),
+      ]);
+      if ([claim.data()?.expiresAt, legacyClaim.data()?.expiresAt].some((expiresAt) =>
+        expiresAt instanceof Timestamp && expiresAt.toMillis() > mealSnapshot.readTime.toMillis())) {
+        return false;
+      }
+      await finishExpiredAIMealClaim(transaction, claim);
+      if (legacyClaim.exists) {
+        transaction.delete(legacyClaim.ref);
+      }
     }
+
+    rejectPendingAIMeal(transaction, mealReference, getMealGenerationError(mealData.aiGenerationLanguage === "hr" ? "hr" : "en"));
     return true;
   });
 }
@@ -1135,7 +1256,7 @@ export async function processCallableAIMeal(
       metadata: { methodOfCreation: "ai", duration },
       aiGenerationLanguage: FieldValue.delete(),
       aiGenerationRequestedAt: FieldValue.delete(),
-    });
+    }, "failed");
 
     return { success: false };
   }
@@ -1169,7 +1290,7 @@ export async function processCallableAIMeal(
     errors: imageUploadFailed ? [getMealImageUploadError(input.languageCode)] : null,
     aiGenerationLanguage: FieldValue.delete(),
     aiGenerationRequestedAt: FieldValue.delete(),
-  });
+  }, imageUploadFailed ? "failed" : "successful");
 
   if (!finalized && uploadedImage !== null) {
     await deleteAIMealImage(uploadedImage.storagePath);
