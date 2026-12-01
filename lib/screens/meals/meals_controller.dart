@@ -215,7 +215,9 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     BuildContext context, {
     required String languageCode,
   }) async {
+    // TODO: Return this chech once subscriptions are implemented
     final uid = firebase.auth.currentUser?.uid;
+
     if (uid == null || !await canOpenAIMeal(context) || !context.mounted) {
       return;
     }
@@ -338,6 +340,8 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
   /// Checks server access and opens the paywall once the free weekly allowance is used
   Future<bool> canOpenAIMeal(BuildContext context) async {
+    return true;
+
     if (isCheckingAIMealAccess) {
       return false;
     }
@@ -359,7 +363,9 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
       final upgraded = await showBlurredModalBottomSheet<bool>(
         context: context,
-        builder: (_) => const PaywallSheet(showAIMealWeeklyLimit: true),
+        builder: (_) => const PaywallSheet(
+          showAIMealWeeklyLimit: true,
+        ),
       );
 
       if (upgraded != true || !context.mounted || uid != firebase.auth.currentUser?.uid) {

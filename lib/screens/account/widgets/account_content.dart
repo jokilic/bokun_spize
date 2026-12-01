@@ -316,7 +316,9 @@ class AccountContent extends WatchingWidget {
                   animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
                   onPressed: () => showBlurredModalBottomSheet(
                     context: context,
-                    builder: (_) => PaywallSheet(),
+                    builder: (_) => const PaywallSheet(
+                      showAIMealWeeklyLimit: false,
+                    ),
                   ),
                   icon: PhosphorIconsBold.star,
                   iconBackgroundColor: context.colors.account,
