@@ -11,11 +11,11 @@ import '../util/crashlytics.dart';
 
 /// Checkout outcomes the paywall can handle directly
 enum SubscriptionPurchaseResult {
-  /// The returned customer info includes an active `Premium` entitlement
-  premiumActive,
+  /// The returned customer info includes an active subscription entitlement
+  subscriptionActive,
 
-  /// The returned customer info shows no `Premium` access
-  premiumInactive,
+  /// The returned customer info shows no subscription access
+  subscriptionInactive,
 
   /// The user closed checkout without completing the purchase
   cancelled,
@@ -24,16 +24,16 @@ enum SubscriptionPurchaseResult {
   pending,
 }
 
-/// Shared `Premium` access state for the signed-in account
+/// Shared subscription access state for the signed-in account
 enum SubscriptionStatus {
   /// Waiting for the first entitlement check after an account change
   unknown,
 
-  /// The account's customer info shows no active `Premium` entitlement
+  /// The account's customer info shows no active subscription entitlement
   free,
 
-  /// The account's customer info shows an active `Premium` entitlement
-  premium,
+  /// The account's customer info shows an active subscription entitlement
+  subscribed,
 
   /// Access cannot be determined because billing is unavailable, the user signed out, or a refresh failed
   unavailable,
@@ -96,11 +96,11 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     }
   }
 
-  /// Rechecks `Premium` when the app returns to the foreground, including after a trip to the store
+  /// Rechecks subscription access when the app returns to the foreground, including after a trip to the store
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && activeUid != null) {
-      logSubscription('App resumed. Refreshing Premium access');
+      logSubscription('App resumed. Refreshing subscription access');
       refreshStatus();
     }
   }
@@ -129,7 +129,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   static const androidApiKey = '';
 
   final testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
-  final premiumEntitlementId = 'premium';
+
+  /// RevenueCat lookup key shared with the backend
+  final subscriptionEntitlementId = 'premium';
 
   /// Indicates whether the [RevenueCat] SDK was configured successfully
   var isAvailable = false;
@@ -197,7 +199,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
 
     final revision = accountRevision;
     try {
-      await hasPremiumAccess();
+      await hasSubscriptionAccess();
     } catch (error, stackTrace) {
       if (revision == accountRevision) {
         value = SubscriptionStatus.unavailable;
@@ -212,21 +214,21 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     return value;
   }
 
-  /// Reads the latest customer info available to the SDK and publishes Premium access
-  Future<bool> hasPremiumAccess() async {
-    logSubscription('Checking Premium access');
+  /// Reads the latest customer info available to the SDK and publishes subscription access
+  Future<bool> hasSubscriptionAccess() async {
+    logSubscription('Checking subscription access');
     final customerInfo = await forCurrentAccount(Purchases.getCustomerInfo, onResult: updateStatus);
-    return hasPremiumEntitlement(customerInfo);
+    return hasSubscriptionEntitlement(customerInfo);
   }
 
-  /// Restores purchases from the current store account and publishes the resulting Premium status
+  /// Restores purchases from the current store account and publishes the resulting subscription status
   Future<bool> restorePurchases() async {
     logSubscription('Restoring purchases');
     try {
       final customerInfo = await forCurrentAccount(Purchases.restorePurchases, onResult: updateStatus);
-      final hasPremium = hasPremiumEntitlement(customerInfo);
-      logSubscription('Restore completed. Premium active: $hasPremium');
-      return hasPremium;
+      final hasAccess = hasSubscriptionEntitlement(customerInfo);
+      logSubscription('Restore completed. Subscription active: $hasAccess');
+      return hasAccess;
     } catch (error) {
       logSubscription('Restore failed', error: error);
       rethrow;
@@ -235,14 +237,16 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
 
   /// Updates listeners with the entitlement returned by a successful check, purchase, or restore
   void updateStatus(CustomerInfo customerInfo) {
-    value = hasPremiumEntitlement(customerInfo) ? SubscriptionStatus.premium : SubscriptionStatus.free;
-    final sandbox = customerInfo.entitlements.active[premiumEntitlementId]?.isSandbox;
-    logSubscription('Premium status: ${value.name}. Active sandbox entitlement: ${sandbox == true}');
+    value = hasSubscriptionEntitlement(customerInfo) ? SubscriptionStatus.subscribed : SubscriptionStatus.free;
+    final sandbox = customerInfo.entitlements.active[subscriptionEntitlementId]?.isSandbox;
+    logSubscription(
+      'Subscription status: ${value.name}. Active sandbox entitlement: ${sandbox == true}',
+    );
   }
 
-  /// Checks the active Premium entitlement and accepts sandbox access only in debug builds
-  bool hasPremiumEntitlement(CustomerInfo customerInfo) {
-    final entitlement = customerInfo.entitlements.active[premiumEntitlementId];
+  /// Checks the active subscription entitlement and accepts sandbox access only in debug builds
+  bool hasSubscriptionEntitlement(CustomerInfo customerInfo) {
+    final entitlement = customerInfo.entitlements.active[subscriptionEntitlementId];
     return entitlement != null && (kDebugMode || !entitlement.isSandbox);
   }
 
@@ -280,7 +284,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
         ),
       );
 
-      final outcome = hasPremiumEntitlement(result.customerInfo) ? SubscriptionPurchaseResult.premiumActive : SubscriptionPurchaseResult.premiumInactive;
+      final outcome = hasSubscriptionEntitlement(result.customerInfo) ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive;
       logSubscription('Checkout completed. Result: ${outcome.name}');
       return outcome;
     } on PlatformException catch (error) {

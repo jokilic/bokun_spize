@@ -1,4 +1,4 @@
-/** Keeps a short-lived, server-owned copy of production Premium access */
+/** Keeps a short-lived, server-owned copy of production subscription access */
 
 import {createHash, timingSafeEqual} from "node:crypto";
 import {type Firestore, Timestamp} from "firebase-admin/firestore";
@@ -17,7 +17,8 @@ export type RevenueCatSubscription = {
 };
 
 export const REVENUECAT_API_ORIGIN = "https://api.revenuecat.com";
-export const PREMIUM_CACHE_MS = 60_000;
+export const SUBSCRIPTION_ACCESS_CACHE_MS = 60_000;
+export const REVENUECAT_SUBSCRIPTION_LOOKUP_KEY = "premium";
 
 /** Authenticates the webhook against the complete configured Authorization header */
 export function isRevenueCatWebhookAuthenticated(header: string | undefined, secret: string): boolean {
@@ -80,14 +81,14 @@ export async function fetchRevenueCatPage<T>(
   return page;
 }
 
-/** Finds the Premium entitlement on a production subscription reporting active access */
-export async function lookupProductionPremium(userId: string, config: RevenueCatConfig): Promise<SubscriptionAccess> {
+/** Finds the subscription entitlement on a production subscription reporting active access */
+export async function lookupProductionSubscriptionAccess(userId: string, config: RevenueCatConfig): Promise<SubscriptionAccess> {
   if (!config.apiKey || !config.projectId) {
     throw new Error("RevenueCat server configuration is missing");
   }
 
   const checkedAt = Timestamp.now();
-  const maxCacheUntil = checkedAt.toMillis() + PREMIUM_CACHE_MS;
+  const maxCacheUntil = checkedAt.toMillis() + SUBSCRIPTION_ACCESS_CACHE_MS;
   const signal = AbortSignal.timeout(5000);
   let pagePath: string | null = `/v2/projects/${encodeURIComponent(config.projectId)}/customers/${encodeURIComponent(userId)}/subscriptions?environment=production&limit=100`;
   while (pagePath !== null) {
@@ -99,7 +100,7 @@ export async function lookupProductionPremium(userId: string, config: RevenueCat
 
       let entitlements: RevenueCatPage<RevenueCatEntitlement> | null = subscription.entitlements;
       while (entitlements !== null) {
-        if (entitlements.items.some((entitlement) => entitlement.lookup_key === "premium")) {
+        if (entitlements.items.some((entitlement) => entitlement.lookup_key === REVENUECAT_SUBSCRIPTION_LOOKUP_KEY)) {
           const cacheUntil = Math.min(maxCacheUntil, subscription.current_period_ends_at ?? maxCacheUntil);
           return {active: true, checkedAt, cacheUntil: Timestamp.fromMillis(cacheUntil)};
         }
@@ -114,6 +115,7 @@ export async function lookupProductionPremium(userId: string, config: RevenueCat
 
 /** Locates the server-owned entitlement record in the account's deletion subtree */
 export function subscriptionAccessDocument(firestore: Firestore, userId: string) {
+  // Keep the existing document path shared with Firestore rules
   return firestore.collection("users").doc(userId).collection("subscriptionAccess").doc("premium");
 }
 
@@ -131,7 +133,7 @@ export async function syncSubscriptionAccess(
     return false;
   }
 
-  const access = await lookupProductionPremium(userId, config);
+  const access = await lookupProductionSubscriptionAccess(userId, config);
   return firestore.runTransaction(async (transaction) => {
     const [userSnapshot, deletionSnapshot, existing] = await transaction.getAll(user, deletion, reference);
     if (!userSnapshot?.exists || deletionSnapshot?.exists) {
@@ -149,7 +151,7 @@ export async function syncSubscriptionAccess(
 }
 
 /** Reuses fresh positive access and verifies missing, expired, or inactive records with RevenueCat */
-export async function hasProductionPremium(firestore: Firestore, userId: string, config: RevenueCatConfig): Promise<boolean> {
+export async function hasProductionSubscriptionAccess(firestore: Firestore, userId: string, config: RevenueCatConfig): Promise<boolean> {
   const [record, deletion] = await firestore.getAll(
     subscriptionAccessDocument(firestore, userId),
     firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId),

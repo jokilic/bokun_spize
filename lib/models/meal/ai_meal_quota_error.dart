@@ -1,5 +1,5 @@
 enum AIMealAccessError implements Exception {
-  premiumRequired,
+  subscriptionRequired,
   unavailable,
 }
 

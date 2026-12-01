@@ -121,19 +121,19 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
     try {
       await Promise.all([failedMeal.set(loadingMeal), successfulMeal.set(loadingMeal)]);
       expect((await claimPendingAIMeal(failedMeal, "failed-lease", "en", false, "unchecked")).status).toBe("claimed");
-      expect((await triggers.doc("successful").get()).get("attempts")).toEqual([]);
-      expect((await claimPendingAIMeal(successfulMeal, "success-lease", "en", false, "unchecked")).status).toBe("premium-required");
+      expect((await triggers.doc("successful").get()).get("done")).toEqual([]);
+      expect((await claimPendingAIMeal(successfulMeal, "success-lease", "en", false, "unchecked")).status).toBe("subscription-required");
       expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(true);
 
       expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toBe(true);
       expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toBe(false);
-      expect((await triggers.doc("failed").get()).get("attempts")).toHaveLength(1);
+      expect((await triggers.doc("failed").get()).get("done")).toHaveLength(1);
       expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(true);
 
       expect((await claimPendingAIMeal(successfulMeal, "success-lease", "en", false, "unchecked")).status).toBe("claimed");
       expect(await finalizePendingAIMeal(successfulMeal, "success-lease", {isLoading: false}, "successful")).toBe(true);
       const successful = await triggers.doc("successful").get();
-      expect(successful.get("attempts")).toHaveLength(1);
+      expect(successful.get("done")).toHaveLength(1);
       expect(successful.get("pending")).toEqual([]);
       expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(false);
     } finally {
@@ -163,7 +163,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
       expect(await failExpiredAIMealRequest(meal, cutoff)).toBe(true);
       expect(await failExpiredAIMealRequest(meal, cutoff)).toBe(false);
       expect((await claim.get()).exists).toBe(false);
-      expect((await claim.parent.doc("failed").get()).get("attempts")).toHaveLength(1);
+      expect((await claim.parent.doc("failed").get()).get("done")).toHaveLength(1);
       expect((await claim.parent.doc("successful").get()).get("pending")).toEqual([]);
     } finally {
       await firestore.recursiveDelete(user);
@@ -279,12 +279,12 @@ describe("AI meal generation cost controls", () => {
   });
 });
 
-/** Keeps AI claims and cleanup compatible with both meal schemas */
-it("recognizes pending AI meals with nested or legacy creation metadata", () => {
+/** Requires AI creation metadata before a loading meal can be claimed or cleaned up */
+it("recognizes pending AI meals by nested creation metadata", () => {
   const aiMetadata = {methodOfCreation: "ai"};
 
   expect(isPendingAIMeal({isLoading: true, metadata: aiMetadata})).toBe(true);
-  expect(isPendingAIMeal({isLoading: true, ...aiMetadata})).toBe(true);
+  expect(isPendingAIMeal({isLoading: true, ...aiMetadata})).toBe(false);
   expect(isPendingAIMeal({isLoading: false, metadata: aiMetadata})).toBe(false);
   expect(isPendingAIMeal({isLoading: true, metadata: {methodOfCreation: "manual"}})).toBe(false);
 });

@@ -293,7 +293,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
           return;
         }
 
-        if (error == AIMealAccessError.premiumRequired && attempt == 0) {
+        if (error == AIMealAccessError.subscriptionRequired && attempt == 0) {
           final canOpen = await canOpenAIMeal(context);
           if (canOpen && context.mounted && uid == firebase.auth.currentUser?.uid) {
             continue;
@@ -380,7 +380,9 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       if (!hasAccessAfterUpgrade) {
         showSnackbar(
           context,
-          text: 'paywallPurchaseInactive'.tr(),
+          text: 'paywallPurchaseInactive'.tr(
+            args: ['appName'.tr()],
+          ),
           icon: PhosphorIconsBold.warningOctagon,
         );
       }

@@ -31,7 +31,7 @@ import {
   processCallableAIMeal,
 } from "./meal-ai";
 import {
-  hasProductionPremium,
+  hasProductionSubscriptionAccess,
   isRevenueCatWebhookAuthenticated,
   revenueCatWebhookUserIds,
   syncSubscriptionAccess,
@@ -44,8 +44,7 @@ export const revenueCatWebhookSecret = defineSecret("REVENUECAT_WEBHOOK_SECRET")
 // Use Application Default Credentials supplied by the Cloud Functions runtime
 initializeApp();
 
-/** Queues cleanup for older clients and accounts deleted outside the app */
-// Firebase Auth deletion is first generation and requires a first-generation region
+/** Queues cleanup when a Firebase Auth account is deleted directly */
 export const cleanupDeletedUser = region("europe-west1")
   .runWith({
     timeoutSeconds: 540,
@@ -141,14 +140,14 @@ export const syncRevenueCatSubscription = onRequest(
   },
 );
 
-/** Checks production Premium after the free weekly allowance is exhausted */
-export async function verifyAIMealPremium(userId: string): Promise<"premium" | "free" | "unavailable"> {
+/** Checks production subscription access after the free weekly allowance is exhausted */
+export async function verifyAIMealSubscriptionAccess(userId: string): Promise<"subscribed" | "free" | "unavailable"> {
   try {
-    const hasPremium = await hasProductionPremium(getFirestore(), userId, {
+    const hasAccess = await hasProductionSubscriptionAccess(getFirestore(), userId, {
       apiKey: revenueCatApiKey.value(),
       projectId: revenueCatProjectId.value(),
     });
-    return hasPremium ? "premium" : "free";
+    return hasAccess ? "subscribed" : "free";
   } catch (error) {
     logger.error("AI meal subscription check failed", {error});
     return "unavailable";
@@ -168,15 +167,15 @@ export const checkAIMealAccess = onCall(
       return true;
     }
 
-    const premiumAccess = await verifyAIMealPremium(userId);
-    if (premiumAccess === "unavailable") {
-      throw new HttpsError("unavailable", "Could not verify Premium access");
+    const subscriptionAccess = await verifyAIMealSubscriptionAccess(userId);
+    if (subscriptionAccess === "unavailable") {
+      throw new HttpsError("unavailable", "Could not verify subscription access");
     }
-    return premiumAccess === "premium";
+    return subscriptionAccess === "subscribed";
   },
 );
 
-/** Generates an authenticated meal within the free allowance or with Premium */
+/** Generates an authenticated meal within the free allowance or with an active subscription */
 export const generateAIMeal = onCall(
   {
     region: "europe-west8",
@@ -195,7 +194,7 @@ export const generateAIMeal = onCall(
     return processCallableAIMeal(
       userId,
       request.data,
-      () => verifyAIMealPremium(userId),
+      () => verifyAIMealSubscriptionAccess(userId),
     );
   },
 );

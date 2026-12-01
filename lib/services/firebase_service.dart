@@ -1440,7 +1440,7 @@ class FirebaseService {
     }
   }
 
-  /// Asks the backend whether the user has a free attempt or active `Premium`
+  /// Asks the backend whether the user has a free attempt or an active subscription
   Future<bool> checkAIMealAccess() async {
     final response = await functions.httpsCallable('checkAIMealAccess').call();
     return response.data as bool;
@@ -1550,8 +1550,8 @@ class FirebaseService {
         metrics: null,
       );
     } on FirebaseFunctionsException catch (error, stackTrace) {
-      if (error.details case {'reason': 'premium-required'} when error.code == 'permission-denied') {
-        throw AIMealAccessError.premiumRequired;
+      if (error.details case {'reason': 'subscription-required'} when error.code == 'permission-denied') {
+        throw AIMealAccessError.subscriptionRequired;
       }
 
       if (error.details case {'reason': 'subscription-unavailable'} when error.code == 'unavailable') {
@@ -1657,7 +1657,6 @@ class FirebaseService {
           ...meal.metadata.toMap(),
           'lastEditedAt': FieldValue.serverTimestamp(),
         },
-        'methodOfCreation': FieldValue.delete(),
       });
 
       return true;

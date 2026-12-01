@@ -129,12 +129,12 @@ export type AIMealGenerationClaim =
   | { status: "busy" }
   | { status: "not-ready" }
   | { status: "invalid-input" }
-  | { status: "premium-required" }
+  | { status: "subscription-required" }
   | { status: "subscription-unavailable" }
   | { status: "rate-limited"; retryAtMillis: number; message: string };
 
-/** Premium is checked only when a request reaches the weekly limit */
-export type AIMealPremiumAccess = "unchecked" | "premium" | "free" | "unavailable";
+/** Subscription access is checked only when a request reaches the weekly limit */
+export type AIMealSubscriptionAccess = "unchecked" | "subscribed" | "free" | "unavailable";
 
 /** Uploaded image information persisted with a generated meal */
 export interface UploadedMealImage {
@@ -199,8 +199,6 @@ export const UTC_DAY_MILLIS = 24 * 60 * 60 * 1000;
 export const AI_MEAL_TRIGGERS_COLLECTION = "aiMealTriggers";
 export const AI_MEAL_SUCCESSFUL_DOCUMENT_ID = "successful";
 export const AI_MEAL_FAILED_DOCUMENT_ID = "failed";
-export const LEGACY_AI_MEAL_CLAIMS_COLLECTION = "mealGenerationClaims";
-export const LEGACY_AI_MEAL_QUOTA_DOCUMENT_ID = "_quota";
 
 /** Holds a free slot while a request is running without consuming the allowance */
 export type AIMealReservation = {mealId: string; claimedAt: Timestamp};
@@ -693,10 +691,9 @@ export function getAIMealGenerationClaimReference(
   return userReference.collection(AI_MEAL_TRIGGERS_COLLECTION).doc(mealReference.id);
 }
 
-/** Recognizes loading AI requests written by either version of the meal schema */
+/** Recognizes loading AI requests by their meal metadata */
 export function isPendingAIMeal(data: DocumentData | undefined): data is DocumentData {
-  return data?.isLoading === true &&
-    (data.metadata?.methodOfCreation ?? data.methodOfCreation) === "ai";
+  return data?.isLoading === true && data.metadata?.methodOfCreation === "ai";
 }
 
 /** Enables the weekly allowance unless explicitly disabled in the Functions environment */
@@ -769,7 +766,7 @@ export async function hasFreeAIMealAttempt(firestore: Firestore, userId: string)
 
   const successful = await firestore.collection("users").doc(userId)
     .collection(AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID).get();
-  return !isAIMealWeeklyLimitReached(successful.data()?.attempts ?? [], successful.readTime.toMillis());
+  return !isAIMealWeeklyLimitReached(successful.data()?.done ?? [], successful.readTime.toMillis());
 }
 
 /** Claims one meal and reserves capacity until its outcome is known */
@@ -778,14 +775,12 @@ export async function claimPendingAIMeal(
   leaseId: string,
   languageCode: AIMealCallableInput["languageCode"],
   hasImage: boolean,
-  premiumAccess: AIMealPremiumAccess,
+  subscriptionAccess: AIMealSubscriptionAccess,
 ): Promise<AIMealGenerationClaim> {
   const claimReference = getAIMealGenerationClaimReference(mealReference);
   const userReference = claimReference.parent.parent!;
   const successfulReference = claimReference.parent.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
   const failedReference = claimReference.parent.doc(AI_MEAL_FAILED_DOCUMENT_ID);
-  const legacyClaims = userReference.collection(LEGACY_AI_MEAL_CLAIMS_COLLECTION);
-  const legacyClaimReference = legacyClaims.doc(mealReference.id);
   const deletionReference = mealReference.firestore.collection(ACCOUNT_DELETION_JOBS).doc(userReference.id);
 
   return mealReference.firestore.runTransaction<AIMealGenerationClaim>(async (transaction) => {
@@ -802,17 +797,10 @@ export async function claimPendingAIMeal(
       };
     }
 
-    const [claimSnapshot, legacyClaimSnapshot] = await Promise.all([
-      transaction.get(claimReference),
-      transaction.get(legacyClaimReference),
-    ]);
+    const claimSnapshot = await transaction.get(claimReference);
     const existingExpiration = claimSnapshot.data()?.expiresAt;
-    const legacyExpiration = legacyClaimSnapshot.data()?.expiresAt;
 
-    if (
-      [existingExpiration, legacyExpiration].some((expiresAt) =>
-        expiresAt instanceof Timestamp && expiresAt.toMillis() > claimSnapshot.readTime.toMillis())
-    ) {
+    if (existingExpiration instanceof Timestamp && existingExpiration.toMillis() > claimSnapshot.readTime.toMillis()) {
       return {
         status: "busy",
       };
@@ -840,10 +828,9 @@ export async function claimPendingAIMeal(
       return { status: "invalid-input" };
     }
 
-    const [successful, failed, legacyQuota] = await Promise.all([
+    const [successful, failed] = await Promise.all([
       transaction.get(successfulReference),
       transaction.get(failedReference),
-      transaction.get(legacyClaims.doc(LEGACY_AI_MEAL_QUOTA_DOCUMENT_ID)),
     ]);
     const claimedAt = successful.readTime;
     const nowMillis = claimedAt.toMillis();
@@ -851,31 +838,30 @@ export async function claimPendingAIMeal(
     const pendingCutoff = Math.min(getAIMealWeekStart(nowMillis), nowMillis - AI_MEAL_ROLLING_WINDOW_MS);
     const recentPending = pending.filter((entry) => entry.claimedAt.toMillis() >= pendingCutoff);
     const pendingAttempts = recentPending.map((entry) => entry.claimedAt);
-    // Legacy timestamps have no outcome, so they apply only to the short rate limits
-    const quota = getAIMealQuota(successful.data()?.attempts ?? [], nowMillis, [
-      ...(failed.data()?.attempts ?? []),
-      ...(legacyQuota.data()?.attempts ?? []),
+    const failedDone: Timestamp[] = failed.data()?.done ?? [];
+    const quota = getAIMealQuota(successful.data()?.done ?? [], nowMillis, [
+      ...failedDone,
       ...pendingAttempts,
     ]);
 
-    if (quota.weeklyLimitReached && premiumAccess !== "premium") {
+    if (quota.weeklyLimitReached && subscriptionAccess !== "subscribed") {
       // Leave the request pending during verification and remove it if access is denied
-      if (premiumAccess !== "unchecked") {
+      if (subscriptionAccess !== "unchecked") {
         await finishExpiredAIMealClaim(transaction, claimSnapshot);
         transaction.delete(mealReference);
       }
-      return {status: premiumAccess === "unavailable" ? "subscription-unavailable" : "premium-required"};
+      return {status: subscriptionAccess === "unavailable" ? "subscription-unavailable" : "subscription-required"};
     }
 
     const activeReservations = recentPending.filter((entry) =>
       entry.claimedAt.toMillis() + AI_MEAL_GENERATION_LEASE_DURATION_MS > nowMillis);
-    const weeklySlotsReserved = premiumAccess !== "premium" && isAIMealWeeklyLimitReached([
+    const weeklySlotsReserved = subscriptionAccess !== "subscribed" && isAIMealWeeklyLimitReached([
       ...quota.retainedAttempts,
       ...activeReservations.map((entry) => entry.claimedAt),
     ], nowMillis);
-    if (quota.retryAtMillis === null && weeklySlotsReserved && premiumAccess === "unchecked") {
-      // Premium can proceed while free slots are reserved by requests still running
-      return {status: "premium-required"};
+    if (quota.retryAtMillis === null && weeklySlotsReserved && subscriptionAccess === "unchecked") {
+      // Subscribers can proceed while free slots are reserved by requests still running
+      return {status: "subscription-required"};
     }
 
     if (quota.retryAtMillis !== null || weeklySlotsReserved) {
@@ -896,12 +882,12 @@ export async function claimPendingAIMeal(
     const previousClaimedAt = claimSnapshot.data()?.claimedAt;
     if (previousClaimedAt instanceof Timestamp) {
       transaction.set(failedReference, {
-        attempts: retainAIMealAttempts([...(failed.data()?.attempts ?? []), previousClaimedAt], nowMillis),
+        done: retainAIMealAttempts([...failedDone, previousClaimedAt], nowMillis),
       });
     }
     // A shared write makes concurrent claims reserve capacity against the same snapshot
     transaction.set(successfulReference, {
-      attempts: quota.retainedAttempts,
+      done: quota.retainedAttempts,
       pending: [...recentPending.filter((entry) => entry.mealId !== mealReference.id), {mealId: mealReference.id, claimedAt}],
     });
 
@@ -930,7 +916,6 @@ export function rejectPendingAIMeal(
     isLoading: false,
     errors: [message],
     metadata: { methodOfCreation: "ai" },
-    methodOfCreation: FieldValue.delete(),
     aiGenerationLanguage: FieldValue.delete(),
     aiGenerationRequestedAt: FieldValue.delete(),
   });
@@ -946,19 +931,19 @@ export async function recordAIMealOutcome(
   const successfulReference = claimReference.parent.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
   const successful = await transaction.get(successfulReference);
   const nowMillis = successful.readTime.toMillis();
-  const attempts: Timestamp[] = successful.data()?.attempts ?? [];
+  const done: Timestamp[] = successful.data()?.done ?? [];
   const pending: AIMealReservation[] = successful.data()?.pending ?? [];
 
   if (outcome === "failed") {
     const failedReference = claimReference.parent.doc(AI_MEAL_FAILED_DOCUMENT_ID);
     const failed = await transaction.get(failedReference);
     transaction.set(failedReference, {
-      attempts: retainAIMealAttempts([...(failed.data()?.attempts ?? []), claimedAt], nowMillis),
+      done: retainAIMealAttempts([...(failed.data()?.done ?? []), claimedAt], nowMillis),
     });
   }
 
   transaction.set(successfulReference, {
-    attempts: retainAIMealAttempts(outcome === "successful" ? [...attempts, claimedAt] : attempts, nowMillis),
+    done: retainAIMealAttempts(outcome === "successful" ? [...done, claimedAt] : done, nowMillis),
     pending: pending.filter((entry) => entry.mealId !== claimReference.id),
   });
   transaction.delete(claimReference);
@@ -1004,10 +989,7 @@ export async function finalizePendingAIMeal(
     const isPending = isPendingAIMeal(mealData);
     await recordAIMealOutcome(transaction, claimReference, claim.claimedAt, isPending ? outcome : "failed");
     if (isPending) {
-      transaction.update(mealReference, {
-        ...updates,
-        methodOfCreation: FieldValue.delete(),
-      });
+      transaction.update(mealReference, updates);
     }
 
     return isPending;
@@ -1028,7 +1010,7 @@ export async function uploadAIMealImage(
     metadata: {
       contentType: image.contentType,
       metadata: {
-        // Preserve compatibility with Firebase Storage getDownloadURL on mobile
+        // The app resolves this image through Firebase Storage getDownloadURL
         firebaseStorageDownloadTokens: randomUUID(),
         mealId,
         userId,
@@ -1096,18 +1078,12 @@ export async function failExpiredAIMealRequest(
     }
 
     if (isAIMealRequestId(mealReference.id)) {
-      const [claim, legacyClaim] = await Promise.all([
-        transaction.get(claimReference),
-        transaction.get(userReference.collection(LEGACY_AI_MEAL_CLAIMS_COLLECTION).doc(mealReference.id)),
-      ]);
-      if ([claim.data()?.expiresAt, legacyClaim.data()?.expiresAt].some((expiresAt) =>
-        expiresAt instanceof Timestamp && expiresAt.toMillis() > mealSnapshot.readTime.toMillis())) {
+      const claim = await transaction.get(claimReference);
+      const expiresAt = claim.data()?.expiresAt;
+      if (expiresAt instanceof Timestamp && expiresAt.toMillis() > mealSnapshot.readTime.toMillis()) {
         return false;
       }
       await finishExpiredAIMealClaim(transaction, claim);
-      if (legacyClaim.exists) {
-        transaction.delete(legacyClaim.ref);
-      }
     }
 
     rejectPendingAIMeal(transaction, mealReference, getMealGenerationError(mealData.aiGenerationLanguage === "hr" ? "hr" : "en"));
@@ -1150,7 +1126,7 @@ export async function cleanupExpiredAIMealRequests(
 export async function processCallableAIMeal(
   userId: string,
   value: unknown,
-  verifyPremium: () => Promise<Exclude<AIMealPremiumAccess, "unchecked">>,
+  verifySubscriptionAccess: () => Promise<Exclude<AIMealSubscriptionAccess, "unchecked">>,
 ): Promise<AIMealCallableResult> {
   const backendStartedAt = performance.now();
   const input = parseAIMealCallableInput(value);
@@ -1168,14 +1144,14 @@ export async function processCallableAIMeal(
     "unchecked",
   );
 
-  if (claim.status === "premium-required") {
-    const premiumAccess = await verifyPremium();
+  if (claim.status === "subscription-required") {
+    const subscriptionAccess = await verifySubscriptionAccess();
     claim = await claimPendingAIMeal(
       mealReference,
       leaseId,
       input.languageCode,
       input.image !== null,
-      premiumAccess,
+      subscriptionAccess,
     );
   }
 
@@ -1187,14 +1163,14 @@ export async function processCallableAIMeal(
     throw new HttpsError("failed-precondition", "Meal is not ready for generation");
   }
 
-  if (claim.status === "premium-required") {
+  if (claim.status === "subscription-required") {
     throw new HttpsError("permission-denied", "Weekly free AI meal limit reached", {
       reason: claim.status,
     });
   }
 
   if (claim.status === "subscription-unavailable") {
-    throw new HttpsError("unavailable", "Could not verify Premium access", {
+    throw new HttpsError("unavailable", "Could not verify subscription access", {
       reason: claim.status,
     });
   }

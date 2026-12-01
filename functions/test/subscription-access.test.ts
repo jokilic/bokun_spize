@@ -1,7 +1,7 @@
 import {afterEach, expect, it, vi} from "vitest";
 import {
   isRevenueCatWebhookAuthenticated,
-  lookupProductionPremium,
+  lookupProductionSubscriptionAccess,
   revenueCatWebhookUserIds,
 } from "../src/subscription-access";
 
@@ -10,7 +10,7 @@ const config = {apiKey: "test-api-key", projectId: "proj123"};
 afterEach(() => vi.unstubAllGlobals());
 
 /** Verifies that test purchases cannot populate the production access cache */
-it("accepts Premium only on a production subscription that gives access", async () => {
+it("accepts paid access only on a production subscription that gives access", async () => {
   const subscription = {
     environment: "sandbox",
     gives_access: true,
@@ -27,8 +27,8 @@ it("accepts Premium only on a production subscription that gives access", async 
     ], next_page: null}));
   vi.stubGlobal("fetch", fetch);
 
-  await expect(lookupProductionPremium("firebaseUid", config)).resolves.toMatchObject({active: false});
-  const access = await lookupProductionPremium("firebaseUid", config);
+  await expect(lookupProductionSubscriptionAccess("firebaseUid", config)).resolves.toMatchObject({active: false});
+  const access = await lookupProductionSubscriptionAccess("firebaseUid", config);
   expect(access.active).toBe(true);
   expect(access.cacheUntil.toMillis()).toBe(subscription.current_period_ends_at);
   expect(fetch.mock.calls[0]?.[0].searchParams.get("environment")).toBe("production");
@@ -40,8 +40,8 @@ it("treats a missing customer as free and propagates an API outage", async () =>
     .mockResolvedValueOnce(new Response(null, {status: 404}))
     .mockResolvedValueOnce(new Response(null, {status: 503})));
 
-  await expect(lookupProductionPremium("firebaseUid", config)).resolves.toMatchObject({active: false});
-  await expect(lookupProductionPremium("firebaseUid", config)).rejects.toThrow("503");
+  await expect(lookupProductionSubscriptionAccess("firebaseUid", config)).resolves.toMatchObject({active: false});
+  await expect(lookupProductionSubscriptionAccess("firebaseUid", config)).rejects.toThrow("503");
 });
 
 /** Counts both sides of a transfer while ignoring anonymous IDs and sandbox purchase events */

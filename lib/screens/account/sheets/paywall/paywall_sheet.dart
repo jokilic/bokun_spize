@@ -30,7 +30,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
   String? feedbackKey;
   bool isBilling = false;
 
-  /// Runs checkout or restore once and closes the sheet when Premium is active
+  /// Runs checkout or restore once and closes the sheet when the subscription is active
   Future<void> runBillingAction(
     Future<SubscriptionPurchaseResult> Function() action, {
     required String inactiveKey,
@@ -51,15 +51,15 @@ class _PaywallSheetState extends State<PaywallSheet> {
         return;
       }
 
-      if (result == SubscriptionPurchaseResult.premiumActive && ModalRoute.of(context)?.isCurrent == true) {
+      if (result == SubscriptionPurchaseResult.subscriptionActive && ModalRoute.of(context)?.isCurrent == true) {
         Navigator.of(context).pop(true);
         return;
       }
 
       setState(() {
         feedbackKey = switch (result) {
-          SubscriptionPurchaseResult.premiumActive => null,
-          SubscriptionPurchaseResult.premiumInactive => inactiveKey,
+          SubscriptionPurchaseResult.subscriptionActive => null,
+          SubscriptionPurchaseResult.subscriptionInactive => inactiveKey,
           SubscriptionPurchaseResult.cancelled => null,
           SubscriptionPurchaseResult.pending => 'paywallPurchasePending',
         };
@@ -250,7 +250,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     ///
                     Expanded(
                       child: Text(
-                        'Premium',
+                        '${'appName'.tr()}+',
                         style: context.textStyles.sheetTitle,
                         textAlign: TextAlign.center,
                       ),
@@ -311,9 +311,11 @@ class _PaywallSheetState extends State<PaywallSheet> {
                         style: context.textStyles.sheetSubtitle,
                         textAlign: TextAlign.center,
                       ),
-                    if (watchIt<SubscriptionsService>().value == SubscriptionStatus.premium)
+                    if (watchIt<SubscriptionsService>().value == SubscriptionStatus.subscribed)
                       Text(
-                        'accountSubscriptionActive'.tr(),
+                        'accountSubscriptionActive'.tr(
+                          args: ['appName'.tr()],
+                        ),
                         style: context.textStyles.sheetSubtitle,
                         textAlign: TextAlign.center,
                       )
@@ -326,7 +328,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                       onPressed: isBilling
                           ? null
                           : () => runBillingAction(
-                              () async => await subscriptions.restorePurchases() ? SubscriptionPurchaseResult.premiumActive : SubscriptionPurchaseResult.premiumInactive,
+                              () async => await subscriptions.restorePurchases() ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive,
                               inactiveKey: 'paywallNoPurchasesToRestore',
                               failureKey: 'paywallRestoreFailed',
                             ),
@@ -350,7 +352,9 @@ class _PaywallSheetState extends State<PaywallSheet> {
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          key.tr(),
+                          key.tr(
+                            args: ['appName'.tr()],
+                          ),
                           style: context.textStyles.sheetSubtitle,
                           textAlign: TextAlign.center,
                         ),

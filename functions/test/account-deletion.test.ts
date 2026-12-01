@@ -42,8 +42,8 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
     const unrelated = firestore.collection("contactMessages").doc(randomUUID());
     await Promise.all([
       nested.set({leaseId: "test"}),
-      successful.set({attempts: []}),
-      failed.set({attempts: []}),
+      successful.set({done: []}),
+      failed.set({done: []}),
       contact.set({userUid: userId}),
       unrelated.set({userUid: "another-user"}),
     ]);

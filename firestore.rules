@@ -141,7 +141,6 @@ service cloud.firestore {
         'imageStoragePath',
         'imageBlurHash',
         'metadata',
-        'methodOfCreation',
         'aiGenerationLanguage',
         'aiGenerationRequestedAt',
       ];
@@ -162,6 +161,7 @@ service cloud.firestore {
           'isLoading',
           'errors',
           'imageStoragePath',
+          'metadata',
         ])
         && data.keys().hasOnly(fields)
         && data.id is string
@@ -175,11 +175,7 @@ service cloud.firestore {
         // Firestore Rules cannot validate every element type in an arbitrary list
         && (data.foods == null || (data.foods is list && data.foods.size() <= 200))
         && isOptionalString(data.originalText, 50000)
-        && (
-          'metadata' in data
-            ? !('methodOfCreation' in data) && isValidMealMetadata(data.metadata)
-            : isOptionalString(data.get('methodOfCreation', null), 200)
-        )
+        && isValidMealMetadata(data.metadata)
         && isOptionalString(data.get('imageBlurHash', null), 100)
         && data.isLoading is bool
         && (data.errors == null || (data.errors is list && data.errors.size() <= 100))
@@ -190,7 +186,7 @@ service cloud.firestore {
             && data.aiGenerationLanguage is string
             && data.aiGenerationLanguage in ['en', 'hr']
             && data.aiGenerationRequestedAt is timestamp
-            && data.get('metadata', data).get('methodOfCreation', null) == 'ai'
+            && data.metadata.methodOfCreation == 'ai'
             && data.isLoading == true
           )
         )

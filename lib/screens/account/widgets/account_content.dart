@@ -323,7 +323,7 @@ class AccountContent extends WatchingWidget {
                   icon: PhosphorIconsBold.star,
                   iconBackgroundColor: context.colors.account,
                   title: 'accountSubscriptionTitle'.tr(),
-                  subtitle: subscriptionStatus == SubscriptionStatus.premium
+                  subtitle: subscriptionStatus == SubscriptionStatus.subscribed
                       ? 'accountSubscriptionActive'.tr(
                           args: ['appName'.tr()],
                         )
