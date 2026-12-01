@@ -142,10 +142,14 @@ class AccountAppBar extends StatelessWidget {
     flexibleSpace: FlexibleSpaceBar(
       centerTitle: false,
       titlePadding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-      title: FadingFlexibleTitle(
-        email: email,
-        name: name,
-        userPhoto: userPhoto,
+      title: Align(
+        heightFactor: 1,
+        widthFactor: 1,
+        child: FadingFlexibleTitle(
+          email: email,
+          name: name,
+          userPhoto: userPhoto,
+        ),
       ),
     ),
   );

@@ -134,13 +134,17 @@ class WeightsAppBar extends StatelessWidget {
     flexibleSpace: FlexibleSpaceBar(
       centerTitle: false,
       titlePadding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-      title: FadingFlexibleTitle(
-        isLoading: isLoading,
-        isHistoryLoading: isHistoryLoading,
-        dayString: dayString,
-        currentWeight: currentWeight,
-        weightChange: weightChange,
-        weightChangeWithinDays: weightChangeWithinDays,
+      title: Align(
+        heightFactor: 1,
+        widthFactor: 1,
+        child: FadingFlexibleTitle(
+          isLoading: isLoading,
+          isHistoryLoading: isHistoryLoading,
+          dayString: dayString,
+          currentWeight: currentWeight,
+          weightChange: weightChange,
+          weightChangeWithinDays: weightChangeWithinDays,
+        ),
       ),
     ),
   );

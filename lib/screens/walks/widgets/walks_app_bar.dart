@@ -342,6 +342,8 @@ class FadingFlexibleTitle extends StatelessWidget {
               flex: 4,
               child: Align(
                 alignment: Alignment.topRight,
+                heightFactor: 1,
+                widthFactor: 1,
                 child: AnimatedSwitcher(
                   duration: BokunSpizeDurations.stateTransition,
                   switchInCurve: Curves.easeOut,
