@@ -215,7 +215,6 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     BuildContext context, {
     required String languageCode,
   }) async {
-    // TODO: Return this chech once subscriptions are implemented
     final uid = firebase.auth.currentUser?.uid;
 
     if (uid == null || !await canOpenAIMeal(context) || !context.mounted) {
