@@ -18,7 +18,7 @@ export type RevenueCatSubscription = {
 
 export const REVENUECAT_API_ORIGIN = "https://api.revenuecat.com";
 export const SUBSCRIPTION_ACCESS_CACHE_MS = 60_000;
-export const REVENUECAT_SUBSCRIPTION_LOOKUP_KEY = "premium";
+export const REVENUECAT_SUBSCRIPTION_LOOKUP_KEY = "plus";
 
 /** Authenticates the webhook against the complete configured Authorization header */
 export function isRevenueCatWebhookAuthenticated(header: string | undefined, secret: string): boolean {
@@ -115,8 +115,7 @@ export async function lookupProductionSubscriptionAccess(userId: string, config:
 
 /** Locates the server-owned entitlement record in the account's deletion subtree */
 export function subscriptionAccessDocument(firestore: Firestore, userId: string) {
-  // Keep the existing document path shared with Firestore rules
-  return firestore.collection("users").doc(userId).collection("subscriptionAccess").doc("premium");
+  return firestore.collection("users").doc(userId).collection("subscriptionAccess").doc("plus");
 }
 
 /** Refreshes from RevenueCat and prevents older lookups or deleted accounts from overwriting state */

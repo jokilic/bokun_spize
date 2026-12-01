@@ -9,18 +9,19 @@ const config = {apiKey: "test-api-key", projectId: "proj123"};
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** Verifies that test purchases cannot populate the production access cache */
-it("accepts paid access only on a production subscription that gives access", async () => {
+/** Verifies that production access requires the Plus entitlement on an active production subscription */
+it("accepts only Plus access on an active production subscription", async () => {
   const subscription = {
     environment: "sandbox",
     gives_access: true,
     current_period_ends_at: Date.now() + 20_000,
-    entitlements: {items: [{lookup_key: "premium"}], next_page: null},
+    entitlements: {items: [{lookup_key: "plus"}], next_page: null},
   };
   const fetch = vi.fn()
     .mockResolvedValueOnce(Response.json({items: [
       subscription,
       {...subscription, environment: "production", gives_access: false},
+      {...subscription, environment: "production", entitlements: {items: [{lookup_key: "other"}], next_page: null}},
     ], next_page: null}))
     .mockResolvedValueOnce(Response.json({items: [
       {...subscription, environment: "production"},

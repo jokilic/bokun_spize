@@ -356,7 +356,7 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
-      match /subscriptionAccess/premium {
+      match /subscriptionAccess/plus {
         allow get: if isOwner(userId);
         allow list, write: if false;
       }

@@ -131,7 +131,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   final testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
 
   /// RevenueCat lookup key shared with the backend
-  final subscriptionEntitlementId = 'premium';
+  final subscriptionEntitlementId = 'plus';
 
   /// Indicates whether the [RevenueCat] SDK was configured successfully
   var isAvailable = false;
