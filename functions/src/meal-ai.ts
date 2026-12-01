@@ -687,6 +687,15 @@ export function isPendingAIMeal(data: DocumentData | undefined): data is Documen
     (data.metadata?.methodOfCreation ?? data.methodOfCreation) === "ai";
 }
 
+/** Enables the weekly allowance unless explicitly disabled in the Functions environment */
+export function isAIMealFreeWeeklyLimitEnabled(): boolean {
+  const enabled = process.env.AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED ?? "true";
+  if (enabled !== "true" && enabled !== "false") {
+    throw new Error("AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED must be true or false");
+  }
+  return enabled === "true";
+}
+
 /** Keeps weekly usage and calculates the separate minute and daily retry time */
 export function getAIMealQuota(attempts: Timestamp[], nowMillis: number): {
   retainedAttempts: Timestamp[];
@@ -701,7 +710,6 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number): {
     const attemptMillis = attempt.toMillis();
     return attemptMillis >= weekStart || attemptMillis > minuteCutoff;
   });
-  const weeklyCount = retainedAttempts.filter((attempt) => attempt.toMillis() >= weekStart).length;
   const dailyCount = retainedAttempts.filter((attempt) => attempt.toMillis() >= dayStart).length;
   const recentAttemptMillis = retainedAttempts
     .map((attempt) => attempt.toMillis())
@@ -714,16 +722,23 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number): {
   const minuteLimitAttempt = recentAttemptMillis.at(-minuteLimit);
   const minuteRetry = minuteLimitAttempt === undefined ?
     0 : minuteLimitAttempt + AI_MEAL_ROLLING_WINDOW_MS;
+  const weeklyLimitReached = isAIMealFreeWeeklyLimitEnabled() &&
+    retainedAttempts.filter((attempt) => attempt.toMillis() >= weekStart).length >=
+      getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT);
 
   return {
     retainedAttempts,
     retryAtMillis: Math.max(dailyRetry, minuteRetry) || null,
-    weeklyLimitReached: weeklyCount >= AI_MEAL_FREE_WEEKLY_LIMIT,
+    weeklyLimitReached,
   };
 }
 
-/** Reads weekly usage for the form entry point without consuming an attempt */
+/** Checks the free allowance without consuming an attempt and skips Firestore when disabled */
 export async function hasFreeAIMealAttempt(firestore: Firestore, userId: string): Promise<boolean> {
+  if (!isAIMealFreeWeeklyLimitEnabled()) {
+    return true;
+  }
+
   const quota = await firestore.collection("users").doc(userId)
     .collection("mealGenerationClaims").doc(AI_MEAL_QUOTA_DOCUMENT_ID).get();
   return !getAIMealQuota(quota.data()?.attempts ?? [], quota.readTime.toMillis()).weeklyLimitReached;

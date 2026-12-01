@@ -1,11 +1,12 @@
 import {ApiError, type GenerateContentResponse} from "@google/genai";
-import {Timestamp} from "firebase-admin/firestore";
+import {type Firestore, Timestamp} from "firebase-admin/firestore";
 import {describe, expect, it, vi} from "vitest";
 
 import {
   buildMealContentParts,
   generateMeal,
   getAIMealQuota,
+  hasFreeAIMealAttempt,
   isPendingAIMeal,
   MAX_AI_MEAL_DESCRIPTION_LENGTH,
   MEAL_AI_PRIMARY_MODEL,
@@ -211,6 +212,45 @@ it("recognizes pending AI meals with nested or legacy creation metadata", () => 
 
 /** Covers the quota boundaries used by the meal claim transaction */
 describe("AI meal quota", () => {
+  /** Applies a configured weekly limit to attempts already recorded this week */
+  it("uses the configured free weekly allowance", () => {
+    const now = Date.UTC(2026, 0, 8, 12);
+    const attempts = [5, 6, 7, 8].map((day) => Timestamp.fromMillis(Date.UTC(2026, 0, day)));
+    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "4");
+
+    try {
+      expect(getAIMealQuota(attempts.slice(0, 3), now).weeklyLimitReached).toBe(false);
+      expect(getAIMealQuota(attempts, now).weeklyLimitReached).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  /** Bypasses the paywall check and preserves usage and the shorter rate limits */
+  it("disables only the weekly allowance", async () => {
+    const now = Date.UTC(2026, 0, 8, 12);
+    const attempts = [now - 20_000, now - 10_000, now].map((time) => Timestamp.fromMillis(time));
+    const dailyAttempts = Array.from({length: 25}, (_, index) => Timestamp.fromMillis(now - (index + 2) * 60_000));
+    const collection = vi.fn();
+    const firestore = {collection} as unknown as Firestore;
+    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED", "false");
+    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "1");
+
+    try {
+      expect(getAIMealQuota(attempts, now)).toEqual({
+        retainedAttempts: attempts,
+        retryAtMillis: now + 40_000,
+        weeklyLimitReached: false,
+      });
+      expect(getAIMealQuota(attempts, now + 60_000).weeklyLimitReached).toBe(false);
+      expect(getAIMealQuota(dailyAttempts, now).retryAtMillis).toBe(Date.UTC(2026, 0, 9));
+      await expect(hasFreeAIMealAttempt(firestore, "userId")).resolves.toBe(true);
+      expect(collection).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   /** Allows a fourth request exactly one minute after the oldest recent attempt */
   it("enforces a rolling minute without rounding to a clock minute", () => {
     const first = Date.UTC(2026, 0, 5, 14, 0, 30);
