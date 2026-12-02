@@ -6,10 +6,10 @@ import { ApiError, GoogleGenAI } from "@google/genai";
 import { getApp } from "firebase-admin/app";
 import * as logger from "firebase-functions/logger";
 
-import {getAIIntegerSetting} from "./ai-config";
+import { getAIIntegerSetting } from "./ai-config";
 
 /** Bounded label from a manual meal or a localized AI meal */
-export type DailySummaryLabel = string | {en?: string; hr?: string};
+export type DailySummaryLabel = string | { en?: string; hr?: string };
 
 /** Meal-level calories and macronutrients supplied to Gemini */
 export interface DailySummaryNutrition {
@@ -112,10 +112,10 @@ export function aggregateDailySummaryNutrition(meals: DailySummaryMeal[]): {
   mealsWithNutrition: number;
   nutritionTotals?: DailySummaryNutrition;
 } {
-  const nutritionTotals = {calories: 0, protein: 0, carbs: 0, fat: 0};
+  const nutritionTotals = { calories: 0, protein: 0, carbs: 0, fat: 0 };
   let mealsWithNutrition = 0;
 
-  for (const {nutrition} of meals) {
+  for (const { nutrition } of meals) {
     if (nutrition === undefined) {
       continue;
     }
@@ -155,7 +155,7 @@ export function buildDailySummaryPrompt(meals: DailySummaryMeal[]): {
     });
     const promptBytes = Buffer.byteLength(prompt);
     if (fixedBytes + promptBytes <= DAILY_SUMMARY_MAX_INPUT_BYTES) {
-      return {prompt, includedMealCount, promptBytes};
+      return { prompt, includedMealCount, promptBytes };
     }
   }
 
@@ -217,14 +217,14 @@ export async function generateDailySummaryBodies(
   if (meals.length === 0) {
     return {
       bodies: {
-        en: "There were no completed meals logged yesterday. Try logging your meals today so you can see a summary tomorrow.",
-        hr: "Jučer nije bilo dovršenih zapisa o obrocima. Zabilježi današnje obroke kako bi sutra mogao vidjeti sažetak.",
+        en: "Yesterday you logged no meals. Add your meals today so you can see a summary tomorrow.",
+        hr: "Jučer nisi zabilježio niti jedan obrok. Dodaj današnje obroke kako bi sutra mogao vidjeti sažetak.",
       },
       modelName: "template",
     };
   }
 
-  const {prompt, includedMealCount, promptBytes} = buildDailySummaryPrompt(meals);
+  const { prompt, includedMealCount, promptBytes } = buildDailySummaryPrompt(meals);
   logger.info("Daily summary AI input", {
     mealCount: meals.length,
     includedMealCount,
@@ -253,7 +253,7 @@ export async function generateDailySummaryBodies(
         model,
         contents: prompt,
         config: {
-          httpOptions: {retryOptions: {attempts: 1}},
+          httpOptions: { retryOptions: { attempts: 1 } },
           systemInstruction: DAILY_SUMMARY_SYSTEM_INSTRUCTION,
           responseMimeType: "application/json",
           responseJsonSchema: DAILY_SUMMARY_RESPONSE_SCHEMA,
