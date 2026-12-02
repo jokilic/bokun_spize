@@ -48,7 +48,6 @@ Map<String, dynamic>? getCompactLocalizedMealData(Map<String, dynamic> data) {
     'color': data['color'],
     'nutrition': data['nutrition'],
     'foods': data['foods'],
-    'mealSummary': Map<String, dynamic>.from(data['mealSummary'] as Map),
   };
 }
 

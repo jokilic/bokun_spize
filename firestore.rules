@@ -175,11 +175,7 @@ service cloud.firestore {
         && (data.nutrition == null || isValidNutrition(data.nutrition))
         // Firestore Rules cannot validate every element type in an arbitrary list
         && (data.foods == null || (data.foods is list && data.foods.size() <= 200))
-        && (
-          hasCompactLocalizedMealData
-            ? isValidLocalizedText(data.get('mealSummary', null), 500)
-            : !('mealSummary' in data)
-        )
+        && (!('mealSummary' in data) || isValidLocalizedText(data.mealSummary, 500))
         && isOptionalString(data.originalText, 50000)
         && isValidMealMetadata(data.metadata)
         && isOptionalString(data.get('imageBlurHash', null), 100)

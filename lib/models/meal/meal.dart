@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../../util/color.dart';
@@ -16,6 +17,7 @@ class Meal {
   final DateTime createdAt;
   final Nutrition? nutrition;
   final List<Food>? foods;
+  final ({String en, String hr})? mealSummary;
   final String? originalText;
   final bool isLoading;
   final List<String>? errors;
@@ -35,6 +37,7 @@ class Meal {
     this.color,
     this.nutrition,
     this.foods,
+    this.mealSummary,
     this.errors,
     this.imageStoragePath,
     this.imageBlurHash,
@@ -64,6 +67,7 @@ class Meal {
     createdAt: createdAt ?? this.createdAt,
     nutrition: nutrition ?? this.nutrition,
     foods: foods ?? this.foods,
+    mealSummary: mealSummary,
     originalText: originalText ?? this.originalText,
     isLoading: isLoading ?? this.isLoading,
     errors: errors ?? this.errors,
@@ -96,6 +100,10 @@ class Meal {
           )
         : null,
     foods: (map['foods'] as List?)?.map(parseFood).whereType<Food>().toList(),
+    mealSummary: switch (map['mealSummary']) {
+      {'en': final String en, 'hr': final String hr} => (en: en, hr: hr),
+      _ => null,
+    },
     originalText: originalText,
     isLoading: isLoading,
     errors: errors,
@@ -123,6 +131,7 @@ class Meal {
     'createdAt': Timestamp.fromDate(createdAt),
     'nutrition': nutrition?.toMap(),
     'foods': foods?.map((food) => food.toMap()).toList(),
+    if (mealSummary case final summary?) 'mealSummary': {'en': summary.en, 'hr': summary.hr},
     'originalText': originalText,
     'isLoading': isLoading,
     'errors': errors,
@@ -169,6 +178,27 @@ class Meal {
     };
   }
 
+  ({String en, String hr})? getEditedMealSummary({
+    required Nutrition? editedNutrition,
+    required List<Food>? editedFoods,
+  }) {
+    if (mealSummary == null || editedNutrition != nutrition) {
+      return null;
+    }
+
+    final previousFoods = (foods ?? const <Food>[]).map(getFoodComposition).toList();
+    final updatedFoods = (editedFoods ?? const <Food>[]).map(getFoodComposition).toList();
+
+    return listEquals(previousFoods, updatedFoods) ? mealSummary : null;
+  }
+
+  ({String name, double quantity, String unit, Nutrition nutrition}) getFoodComposition(Food food) => (
+    name: food.name.trim().toLowerCase(),
+    quantity: food.quantity,
+    unit: food.unit.trim(),
+    nutrition: food.nutrition,
+  );
+
   @override
   String toString() =>
       'Meal(id: $id, name: $name, emoji: $emoji, createdAt: $createdAt, nutrition: $nutrition, foods: $foods, originalText: $originalText, isLoading: $isLoading, errors: $errors, imageStoragePath: $imageStoragePath, imageBlurHash: $imageBlurHash, metadata: $metadata, localizedData: $localizedData)';
@@ -184,6 +214,7 @@ class Meal {
           createdAt == other.createdAt &&
           nutrition == other.nutrition &&
           foods == other.foods &&
+          mealSummary == other.mealSummary &&
           originalText == other.originalText &&
           isLoading == other.isLoading &&
           errors == other.errors &&
@@ -200,6 +231,7 @@ class Meal {
       createdAt.hashCode ^
       nutrition.hashCode ^
       foods.hashCode ^
+      mealSummary.hashCode ^
       originalText.hashCode ^
       isLoading.hashCode ^
       errors.hashCode ^
