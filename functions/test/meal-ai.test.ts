@@ -30,7 +30,7 @@ const nutrition = {
 };
 
 describe("localized AI meals", () => {
-  it("parses compact English and Croatian meal text with shared values", () => {
+  it.each(["highProtein", null])("parses bilingual meal text with meal type %s", (mealType) => {
     const meal = parseGeneratedMeal(JSON.stringify({
       status: "meal",
       meal: {
@@ -44,6 +44,7 @@ describe("localized AI meals", () => {
         mealSummary: {
           en: "The chicken provides protein. The vegetables add fiber.",
           hr: "Piletina je izvor proteina. Povrće obroku dodaje vlakna.",
+          mealType,
         },
         foods: [{
           name: {
@@ -67,6 +68,7 @@ describe("localized AI meals", () => {
     expect(meal.mealSummary).toEqual({
       en: "The chicken provides protein. The vegetables add fiber.",
       hr: "Piletina je izvor proteina. Povrće obroku dodaje vlakna.",
+      mealType,
     });
     expect(meal.foods[0].name.en).toBe("Chicken");
     expect(meal.foods[0].name.hr).toBe("Piletina");
@@ -222,6 +224,7 @@ describe("AI meal generation cost controls", () => {
         mealSummary: {
           en: "The chicken provides protein. The rice supplies most of the carbohydrates.",
           hr: "Piletina je izvor proteina. Riža daje većinu ugljikohidrata.",
+          mealType: "highProtein",
         },
       },
     });

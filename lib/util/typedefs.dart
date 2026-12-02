@@ -1,8 +1,11 @@
 import 'dart:io';
 
 import '../models/meal/food.dart';
+import '../models/meal/meal.dart';
 import '../models/meal/nutrition.dart';
 import '../screens/account/account_controller.dart';
+
+typedef MealSummary = ({String en, String hr, MealType? mealType});
 
 typedef AIMealResult = ({String? words, DateTime? dateTime, File? imageFile});
 

@@ -54,6 +54,21 @@ export interface GeneratedFood {
   nutrition: GeneratedNutrition;
 }
 
+/** Shared category values for generated meal summaries */
+export const MEAL_TYPES = [
+  "balanced",
+  "highProtein",
+  "sugary",
+  "highSodium",
+  "highSaturatedFat",
+  "lowFiber",
+  "mixed",
+  "alcoholicDrink",
+  "unsweetenedDrink",
+] as const;
+
+export type MealType = typeof MEAL_TYPES[number];
+
 /** Compact localized meal persisted directly in Firestore */
 export interface GeneratedMeal {
   name: GeneratedLocalizedText;
@@ -61,7 +76,7 @@ export interface GeneratedMeal {
   color: string;
   nutrition: GeneratedNutrition;
   foods: GeneratedFood[];
-  mealSummary: GeneratedLocalizedText;
+  mealSummary: GeneratedLocalizedText & { mealType: MealType | null };
 }
 
 /** Result of a successful model attempt */
@@ -232,6 +247,19 @@ Return English and Croatian for the localized name, unit, and mealSummary object
 
 Write 2-3 short sentences per language in mealSummary, with the same assessment in both languages and a maximum of 500 characters each.
 
+Regarding mealType, choose one category based on the most distinctive supported trait of the whole entry, or return null if there is too little information to classify it confidently:
+- balanced: a varied meal with a good mix of protein, fiber-rich foods, and other nutrients
+- highProtein: protein is the standout feature, including protein shakes
+- sugary: sweets or sweetened drinks dominate
+- highSodium: sodium is the standout concern based on the ingredients and portions
+- highSaturatedFat: saturated fat is the standout concern based on the ingredients and portions
+- lowFiber: the meal has few sources of fiber and that is its standout nutritional trait
+- mixed: enough information to assess the entry, but no single category stands out
+- alcoholicDrink: an entry consisting only of alcoholic beverages, including sweet cocktails
+- unsweetenedDrink: an entry consisting only of unsweetened beverages, such as water or plain tea or coffee
+
+Use drink-only categories only when the entry consists of drinks. Prefer alcoholicDrink for alcoholic cocktails and highProtein for protein shakes when they fit more than one category. Do not infer high saturated fat from total fat alone.
+
 Evaluate the meal as a whole based on its foods, portions, and estimated nutrition. Describe relevant nutritional strengths or trade-offs, such as protein, fiber, or the balance of carbohydrates and fats.
 
 Treat uncertain values as estimates and avoid unsupported health claims.
@@ -320,6 +348,18 @@ export const MEAL_RESPONSE_SCHEMA: Record<string, unknown> = {
     },
     mealSummary: {
       ...LOCALIZED_TEXT_RESPONSE_SCHEMA,
+      propertyOrdering: ["en", "hr", "mealType"],
+      required: ["en", "hr", "mealType"],
+      properties: {
+        en: { type: "string", description: "English assessment" },
+        hr: { type: "string", description: "Croatian assessment" },
+        mealType: {
+          anyOf: [
+            { type: "string", enum: MEAL_TYPES },
+            { type: "null" },
+          ],
+        },
+      },
       description: "Equivalent nutritional assessments in English and Croatian, each using 2-3 short sentences and at most 500 characters",
     },
   },
@@ -454,13 +494,21 @@ export function parseGeneratedMeal(text: string | undefined): GeneratedMeal {
     throw new MealResponseError("invalid_shape", "AI returned invalid meal data", "meal data");
   }
 
+  const summary = parseGeneratedLocalizedText(meal.mealSummary, "meal summary", 500);
+  const rawMealType = asRecord(meal.mealSummary)?.mealType;
+  const mealType = rawMealType === null ? null : MEAL_TYPES.find((type) => type === rawMealType);
+
+  if (mealType === undefined) {
+    throw new MealResponseError("invalid_field", "AI returned invalid meal type", "mealSummary.mealType");
+  }
+
   return {
     name: parseGeneratedLocalizedText(meal.name, "meal name", 500),
     emoji: parseGeneratedString(meal.emoji, "meal emoji", 32),
     color: parseGeneratedColor(meal.color, "meal color"),
     nutrition: parseGeneratedNutrition(meal.nutrition),
     foods: meal.foods.map(parseGeneratedFood),
-    mealSummary: parseGeneratedLocalizedText(meal.mealSummary, "meal summary", 500),
+    mealSummary: { ...summary, mealType },
   };
 }
 

@@ -5,9 +5,22 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../../util/color.dart';
+import '../../util/typedefs.dart';
 import 'food.dart';
 import 'meal_metadata.dart';
 import 'nutrition.dart';
+
+enum MealType {
+  balanced,
+  highProtein,
+  sugary,
+  highSodium,
+  highSaturatedFat,
+  lowFiber,
+  mixed,
+  alcoholicDrink,
+  unsweetenedDrink,
+}
 
 class Meal {
   final String id;
@@ -17,7 +30,7 @@ class Meal {
   final DateTime createdAt;
   final Nutrition? nutrition;
   final List<Food>? foods;
-  final ({String en, String hr})? mealSummary;
+  final MealSummary? mealSummary;
   final String? originalText;
   final bool isLoading;
   final List<String>? errors;
@@ -101,7 +114,11 @@ class Meal {
         : null,
     foods: (map['foods'] as List?)?.map(parseFood).whereType<Food>().toList(),
     mealSummary: switch (map['mealSummary']) {
-      {'en': final String en, 'hr': final String hr} => (en: en, hr: hr),
+      {'en': final String en, 'hr': final String hr, 'mealType': final mealType} => (
+        en: en,
+        hr: hr,
+        mealType: MealType.values.asNameMap()[mealType],
+      ),
       _ => null,
     },
     originalText: originalText,
@@ -131,7 +148,12 @@ class Meal {
     'createdAt': Timestamp.fromDate(createdAt),
     'nutrition': nutrition?.toMap(),
     'foods': foods?.map((food) => food.toMap()).toList(),
-    if (mealSummary case final summary?) 'mealSummary': {'en': summary.en, 'hr': summary.hr},
+    if (mealSummary case final summary?)
+      'mealSummary': {
+        'en': summary.en,
+        'hr': summary.hr,
+        'mealType': summary.mealType?.name,
+      },
     'originalText': originalText,
     'isLoading': isLoading,
     'errors': errors,
@@ -179,7 +201,7 @@ class Meal {
     };
   }
 
-  ({String en, String hr})? getEditedMealSummary({
+  MealSummary? getEditedMealSummary({
     required Nutrition? editedNutrition,
     required List<Food>? editedFoods,
   }) {
