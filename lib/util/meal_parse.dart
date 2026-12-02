@@ -26,7 +26,7 @@ Food? parseLocalizedFood(
     return Food.tryFromMap(value);
   }
 
-  final food = Map<String, dynamic>.from(value as Map);
+  final food = Map<String, dynamic>.from(value! as Map);
   return Food.tryFromMap(
     {
       ...food,
