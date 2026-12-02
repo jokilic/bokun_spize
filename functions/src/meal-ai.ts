@@ -195,8 +195,9 @@ export const AI_MEAL_FREE_WEEKLY_LIMIT = 3;
 export const AI_MEAL_ROLLING_WINDOW_MS = 60 * 1000;
 export const UTC_DAY_MILLIS = 24 * 60 * 60 * 1000;
 
-/** Server-only collection containing per-meal claims and the two outcome documents */
-export const AI_MEAL_TRIGGERS_COLLECTION = "aiMealTriggers";
+/** Server-only collection containing claims, pending reservations, and completed outcomes */
+export const WEEKLY_AI_MEAL_TRIGGERS_COLLECTION = "weeklyAIMealTriggers";
+export const AI_MEAL_PENDING_DOCUMENT_ID = "pending";
 export const AI_MEAL_SUCCESSFUL_DOCUMENT_ID = "successful";
 export const AI_MEAL_FAILED_DOCUMENT_ID = "failed";
 
@@ -688,7 +689,7 @@ export function getAIMealGenerationClaimReference(
     throw new Error("Meal does not belong to a user document");
   }
 
-  return userReference.collection(AI_MEAL_TRIGGERS_COLLECTION).doc(mealReference.id);
+  return userReference.collection(WEEKLY_AI_MEAL_TRIGGERS_COLLECTION).doc(mealReference.id);
 }
 
 /** Recognizes loading AI requests by their meal metadata */
@@ -765,7 +766,7 @@ export async function hasFreeAIMealAttempt(firestore: Firestore, userId: string)
   }
 
   const successful = await firestore.collection("users").doc(userId)
-    .collection(AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID).get();
+    .collection(WEEKLY_AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID).get();
   return !isAIMealWeeklyLimitReached(successful.data()?.done ?? [], successful.readTime.toMillis());
 }
 
@@ -781,6 +782,7 @@ export async function claimPendingAIMeal(
   const userReference = claimReference.parent.parent!;
   const successfulReference = claimReference.parent.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
   const failedReference = claimReference.parent.doc(AI_MEAL_FAILED_DOCUMENT_ID);
+  const pendingReference = claimReference.parent.doc(AI_MEAL_PENDING_DOCUMENT_ID);
   const deletionReference = mealReference.firestore.collection(ACCOUNT_DELETION_JOBS).doc(userReference.id);
 
   return mealReference.firestore.runTransaction<AIMealGenerationClaim>(async (transaction) => {
@@ -828,15 +830,16 @@ export async function claimPendingAIMeal(
       return { status: "invalid-input" };
     }
 
-    const [successful, failed] = await Promise.all([
+    const [successful, failed, pending] = await Promise.all([
       transaction.get(successfulReference),
       transaction.get(failedReference),
+      transaction.get(pendingReference),
     ]);
-    const claimedAt = successful.readTime;
+    const claimedAt = pending.readTime;
     const nowMillis = claimedAt.toMillis();
-    const pending: AIMealReservation[] = successful.data()?.pending ?? [];
+    const reservations: AIMealReservation[] = pending.data()?.reservations ?? [];
     const pendingCutoff = Math.min(getAIMealWeekStart(nowMillis), nowMillis - AI_MEAL_ROLLING_WINDOW_MS);
-    const recentPending = pending.filter((entry) => entry.claimedAt.toMillis() >= pendingCutoff);
+    const recentPending = reservations.filter((entry) => entry.claimedAt.toMillis() >= pendingCutoff);
     const pendingAttempts = recentPending.map((entry) => entry.claimedAt);
     const failedDone: Timestamp[] = failed.data()?.done ?? [];
     const quota = getAIMealQuota(successful.data()?.done ?? [], nowMillis, [
@@ -886,9 +889,8 @@ export async function claimPendingAIMeal(
       });
     }
     // A shared write makes concurrent claims reserve capacity against the same snapshot
-    transaction.set(successfulReference, {
-      done: quota.retainedAttempts,
-      pending: [...recentPending.filter((entry) => entry.mealId !== mealReference.id), {mealId: mealReference.id, claimedAt}],
+    transaction.set(pendingReference, {
+      reservations: [...recentPending.filter((entry) => entry.mealId !== mealReference.id), {mealId: mealReference.id, claimedAt}],
     });
 
     transaction.set(claimReference, {
@@ -928,23 +930,19 @@ export async function recordAIMealOutcome(
   claimedAt: Timestamp,
   outcome: "successful" | "failed",
 ): Promise<void> {
-  const successfulReference = claimReference.parent.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
-  const successful = await transaction.get(successfulReference);
-  const nowMillis = successful.readTime.toMillis();
-  const done: Timestamp[] = successful.data()?.done ?? [];
-  const pending: AIMealReservation[] = successful.data()?.pending ?? [];
+  const outcomeReference = claimReference.parent.doc(outcome);
+  const pendingReference = claimReference.parent.doc(AI_MEAL_PENDING_DOCUMENT_ID);
+  const [completed, pending] = await Promise.all([
+    transaction.get(outcomeReference),
+    transaction.get(pendingReference),
+  ]);
+  const reservations: AIMealReservation[] = pending.data()?.reservations ?? [];
 
-  if (outcome === "failed") {
-    const failedReference = claimReference.parent.doc(AI_MEAL_FAILED_DOCUMENT_ID);
-    const failed = await transaction.get(failedReference);
-    transaction.set(failedReference, {
-      done: retainAIMealAttempts([...(failed.data()?.done ?? []), claimedAt], nowMillis),
-    });
-  }
-
-  transaction.set(successfulReference, {
-    done: retainAIMealAttempts(outcome === "successful" ? [...done, claimedAt] : done, nowMillis),
-    pending: pending.filter((entry) => entry.mealId !== claimReference.id),
+  transaction.set(outcomeReference, {
+    done: retainAIMealAttempts([...(completed.data()?.done ?? []), claimedAt], completed.readTime.toMillis()),
+  });
+  transaction.set(pendingReference, {
+    reservations: reservations.filter((entry) => entry.mealId !== claimReference.id),
   });
   transaction.delete(claimReference);
 }

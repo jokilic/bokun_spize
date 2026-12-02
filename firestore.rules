@@ -352,7 +352,7 @@ service cloud.firestore {
           && isValidMeal(request.resource.data, userId, mealId);
       }
 
-      match /aiMealTriggers/{triggerId} {
+      match /weeklyAIMealTriggers/{triggerId} {
         allow read, write: if false;
       }
 
