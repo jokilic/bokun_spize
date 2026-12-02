@@ -243,6 +243,7 @@
     "searchErrorTitle": "Pogreška pri pretraživanju",
     "viewMealCopy": "Kopiraj",
     "viewMealDelete": "Izbriši",
+    "viewMealSummaryTitle": "Sažetak obroka",
     "viewMealOriginalTextTitle": "Izvorni tekst",
     "viewMealOriginalTextTextField": "Opis obroka",
     "walksErrorActivityPermissionNotGranted": "Dopuštenje za prepoznavanje aktivnosti nije odobreno",

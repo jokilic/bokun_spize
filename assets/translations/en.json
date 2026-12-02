@@ -243,6 +243,7 @@
     "searchErrorTitle": "Error in search",
     "viewMealCopy": "Copy",
     "viewMealDelete": "Delete",
+    "viewMealSummaryTitle": "Meal summary",
     "viewMealOriginalTextTitle": "Original text",
     "viewMealOriginalTextTextField": "Meal description",
     "walksErrorActivityPermissionNotGranted": "Activity recognition permission was not granted",

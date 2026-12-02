@@ -76,6 +76,8 @@ Future<void> initializeBeforeAppStart() async {
     );
   }
 
+  await initializeFirebaseAppCheck();
+
   /// Enable high refresh rate
   unawaited(
     setDisplayMode(),
@@ -92,8 +94,6 @@ Future<void> initializeBeforeAppStart() async {
       initializeLocalization(),
     ],
   );
-
-  await initializeFirebaseAppCheck();
 }
 
 /// Logs startup failures and reports them when Crashlytics is available

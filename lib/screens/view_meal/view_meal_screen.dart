@@ -19,6 +19,7 @@ import '../../widgets/animated_nutrition_bar.dart';
 import '../../widgets/meal_image.dart';
 import '../../widgets/text_field_widget.dart';
 import 'widgets/view_meal_food_list_tile.dart';
+import 'widgets/view_meal_summary_card.dart';
 
 class ViewMealScreen extends WatchingWidget {
   final Meal passedMeal;
@@ -742,6 +743,25 @@ class ViewMealScreen extends WatchingWidget {
                 ),
               ),
             ),
+
+            ///
+            /// MEAL SUMMARY
+            ///
+            if (passedMeal.mealSummary != null)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: marginHorizontal,
+                  vertical: 8,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: ViewMealSummaryCard(
+                    summary: passedMeal.mealSummary!,
+                    icon: PhosphorIconsBold.info,
+                    color: context.colors.text,
+                    title: 'viewMealSummaryTitle'.tr(),
+                  ),
+                ),
+              ),
 
             if (foods?.isNotEmpty ?? false) ...[
               const SliverToBoxAdapter(

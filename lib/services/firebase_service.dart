@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
@@ -1446,12 +1447,64 @@ class FirebaseService {
     return response.data as bool;
   }
 
+  /// Retries a rejected meal request once after refreshing both Firebase credentials
+  Future<HttpsCallableResult<dynamic>> callAIMealGeneration({
+    required User? user,
+    required Map<String, Object?> data,
+  }) async {
+    final callable = functions.httpsCallable('generateAIMeal');
+
+    if (user == null || auth.currentUser?.uid != user.uid) {
+      log('AI meal callable has no matching signed-in account');
+      throw StateError('The signed-in account changed before meal generation');
+    }
+
+    try {
+      return await callable.call(data);
+    } on FirebaseFunctionsException catch (error) {
+      if (error.code != 'unauthenticated' || auth.currentUser?.uid != user.uid) {
+        rethrow;
+      }
+
+      var credential = 'Firebase Auth';
+      try {
+        await user.getIdToken(true);
+        credential = 'Firebase App Check';
+        final appCheckToken = await FirebaseAppCheck.instance.getToken(true);
+        if (appCheckToken == null || appCheckToken.isEmpty) {
+          throw StateError('App Check returned no token');
+        }
+      } catch (refreshError) {
+        final errorCode = refreshError is FirebaseException ? refreshError.code : refreshError.runtimeType;
+        // Keep the HTTP status without logging the native response or credential
+        final httpStatus = refreshError is FirebaseException
+            ? RegExp(
+                r'HTTP status code:\s*([1-5]\d{2})',
+                caseSensitive: false,
+              ).firstMatch(refreshError.message ?? '')?.group(1)
+            : null;
+        log(
+          'AI meal credential refresh failed',
+          error: '$credential: $errorCode${httpStatus == null ? '' : ' (HTTP $httpStatus)'}',
+        );
+        rethrow;
+      }
+
+      if (auth.currentUser?.uid != user.uid) {
+        rethrow;
+      }
+
+      return callable.call(data);
+    }
+  }
+
   /// Sends the meal to the callable and reads metrics from a successful response
   Future<({bool pending, MealSaveFailure? failure, AIMealGenerationMetrics? metrics})> generateAIMeal({
     required String mealId,
     required String languageCode,
     required File? imageFile,
   }) async {
+    final user = auth.currentUser;
     String? imageBase64;
     String? imageBlurHash;
 
@@ -1493,13 +1546,16 @@ class FirebaseService {
     }
 
     try {
-      final response = await functions.httpsCallable('generateAIMeal').call({
-        'mealId': mealId,
-        'languageCode': languageCode,
-        'imageBase64': imageBase64,
-        'imageContentType': imageFile == null ? null : 'image/webp',
-        'imageBlurHash': imageBlurHash,
-      });
+      final response = await callAIMealGeneration(
+        user: user,
+        data: {
+          'mealId': mealId,
+          'languageCode': languageCode,
+          'imageBase64': imageBase64,
+          'imageContentType': imageFile == null ? null : 'image/webp',
+          'imageBlurHash': imageBlurHash,
+        },
+      );
       final data = response.data;
 
       if (data is! Map || data['success'] is! bool) {
