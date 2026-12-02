@@ -14,16 +14,19 @@ String? getLocalizedString(
   return localizedValue is String ? localizedValue : null;
 }
 
-/// Parses a food in the active language and keeps its original fields for editing
+/// Checks whether a food has a bilingual name or unit
+bool hasLocalizedFoodText(Object? food) => food is Map && (food['name'] is Map || food['unit'] is Map);
+
+/// Parses a food in the active language and keeps its translations for editing
 Food? parseLocalizedFood(
   Object? value, {
   required String languageCode,
 }) {
-  if (value is! Map) {
-    return null;
+  if (!hasLocalizedFoodText(value)) {
+    return Food.tryFromMap(value);
   }
 
-  final food = Map<String, dynamic>.from(value);
+  final food = Map<String, dynamic>.from(value as Map);
   return Food.tryFromMap(
     {
       ...food,
@@ -34,20 +37,23 @@ Food? parseLocalizedFood(
   );
 }
 
-/// Returns the original compact AI fields for copies and edits
+/// Keeps the stored fields for copies and edits when a meal or food has translations
 Map<String, dynamic>? getCompactLocalizedMealData(Map<String, dynamic> data) {
   final name = data['name'];
+  final foods = data['foods'];
+  final hasLocalizedMealName = name is Map && name['en'] is String && name['hr'] is String;
+  final hasLocalizedFoods = foods is List && foods.any(hasLocalizedFoodText);
 
-  if (name is! Map || name['en'] is! String || name['hr'] is! String) {
+  if (!hasLocalizedMealName && !hasLocalizedFoods) {
     return null;
   }
 
   return {
-    'name': Map<String, dynamic>.from(name),
+    'name': name is Map ? Map<String, dynamic>.from(name) : name,
     'emoji': data['emoji'],
     'color': data['color'],
     'nutrition': data['nutrition'],
-    'foods': data['foods'],
+    'foods': foods,
   };
 }
 
@@ -74,7 +80,7 @@ Meal? parseMealDocument(
       imageStoragePath: data['imageStoragePath'] as String?,
       imageBlurHash: data['imageBlurHash'] as String?,
       localizedData: getCompactLocalizedMealData(data),
-      parseFood: hasLocalizedName ? (food) => parseLocalizedFood(food, languageCode: languageCode) : Food.tryFromMap,
+      parseFood: (food) => parseLocalizedFood(food, languageCode: languageCode),
     );
   } catch (error) {
     log(

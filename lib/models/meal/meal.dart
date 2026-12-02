@@ -167,12 +167,13 @@ class Meal {
   }) {
     final original = localizedData;
 
-    if (original == null || editedName.trim() != (name?.trim() ?? '') || (editedFoods?.any((food) => food.hasNameChanged) ?? false)) {
+    if (original == null) {
       return null;
     }
 
     return {
       ...original,
+      'name': editedName.trim() == (name?.trim() ?? '') ? original['name'] : editedName,
       'nutrition': editedNutrition?.toMap(),
       'foods': editedFoods?.map((food) => food.toLocalizedMap()).toList(),
     };
