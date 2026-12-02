@@ -41,6 +41,10 @@ describe("localized AI meals", () => {
         emoji: "🥗",
         color: "#5F9E52",
         nutrition,
+        mealSummary: {
+          en: "The chicken provides protein. The vegetables add fiber.",
+          hr: "Piletina je izvor proteina. Povrće obroku dodaje vlakna.",
+        },
         foods: [{
           name: {
             en: "Chicken",
@@ -60,6 +64,10 @@ describe("localized AI meals", () => {
 
     expect(meal.name.en).toBe("Chicken salad");
     expect(meal.name.hr).toBe("Pileća salata");
+    expect(meal.mealSummary).toEqual({
+      en: "The chicken provides protein. The vegetables add fiber.",
+      hr: "Piletina je izvor proteina. Povrće obroku dodaje vlakna.",
+    });
     expect(meal.foods[0].name.en).toBe("Chicken");
     expect(meal.foods[0].name.hr).toBe("Piletina");
     expect(meal.foods[0].nutrition).toEqual(nutrition);
@@ -211,6 +219,10 @@ describe("AI meal generation cost controls", () => {
         color: "#C98B62",
         nutrition,
         foods: [],
+        mealSummary: {
+          en: "The chicken provides protein. The rice supplies most of the carbohydrates.",
+          hr: "Piletina je izvor proteina. Riža daje većinu ugljikohidrata.",
+        },
       },
     });
     const generateContent = vi.fn().mockResolvedValue({text} satisfies Pick<GenerateContentResponse, "text">);

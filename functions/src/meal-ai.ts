@@ -61,6 +61,7 @@ export interface GeneratedMeal {
   color: string;
   nutrition: GeneratedNutrition;
   foods: GeneratedFood[];
+  mealSummary: GeneratedLocalizedText;
 }
 
 /** Result of a successful model attempt */
@@ -87,18 +88,18 @@ export class MealResponseError extends Error {
 /** Reports stable failure details without including user input or provider payloads */
 export function getMealGenerationFailureDetails(error: unknown) {
   if (error instanceof MealResponseError) {
-    return {reason: error.reason, field: error.field};
+    return { reason: error.reason, field: error.field };
   }
   if (error instanceof ApiError) {
-    return {reason: "provider_request_failed", httpStatus: error.status};
+    return { reason: "provider_request_failed", httpStatus: error.status };
   }
   if (error instanceof SyntaxError) {
-    return {reason: "invalid_json"};
+    return { reason: "invalid_json" };
   }
   if (error instanceof NoFoodInImageError) {
-    return {reason: "no_food_in_image"};
+    return { reason: "no_food_in_image" };
   }
-  return {reason: "unexpected_error", errorType: error instanceof Error ? error.name : "unknown"};
+  return { reason: "unexpected_error", errorType: error instanceof Error ? error.name : "unknown" };
 }
 
 /** Optional inline image supplied by the callable client */
@@ -202,7 +203,7 @@ export const AI_MEAL_SUCCESSFUL_DOCUMENT_ID = "successful";
 export const AI_MEAL_FAILED_DOCUMENT_ID = "failed";
 
 /** Holds a free slot while a request is running without consuming the allowance */
-export type AIMealReservation = {mealId: string; claimedAt: Timestamp};
+export type AIMealReservation = { mealId: string; claimedAt: Timestamp };
 
 /** Maximum time before an interrupted callable request is marked failed */
 export const AI_MEAL_REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
@@ -227,7 +228,13 @@ If nutrition is unknown, estimate based on typical values.
 The user's text may be written in any language.
 Understand it in its original language.
 
-Return English and Croatian only for the localized name and unit objects.
+Return English and Croatian for the localized name, unit, and mealSummary objects.
+
+Write 2-3 short sentences per language in mealSummary, with the same assessment in both languages and a maximum of 500 characters each.
+
+Evaluate the meal as a whole based on its foods, portions, and estimated nutrition. Describe relevant nutritional strengths or trade-offs, such as protein, fiber, or the balance of carbohydrates and fats.
+
+Treat uncertain values as estimates and avoid unsupported health claims.
 
 All quantities, nutrition values, emojis, and colors must appear only once as shared values.
 
@@ -264,8 +271,8 @@ export const NUTRITION_RESPONSE_SCHEMA: Record<string, unknown> = {
 export const MEAL_RESPONSE_SCHEMA: Record<string, unknown> = {
   type: "object",
   title: "Meal",
-  propertyOrdering: ["name", "emoji", "color", "nutrition", "foods"],
-  required: ["name", "emoji", "color", "nutrition", "foods"],
+  propertyOrdering: ["name", "emoji", "color", "nutrition", "foods", "mealSummary"],
+  required: ["name", "emoji", "color", "nutrition", "foods", "mealSummary"],
   additionalProperties: false,
   properties: {
     name: {
@@ -310,6 +317,10 @@ export const MEAL_RESPONSE_SCHEMA: Record<string, unknown> = {
           nutrition: NUTRITION_RESPONSE_SCHEMA,
         },
       },
+    },
+    mealSummary: {
+      ...LOCALIZED_TEXT_RESPONSE_SCHEMA,
+      description: "Equivalent nutritional assessments in English and Croatian, each using 2-3 short sentences and at most 500 characters",
     },
   },
 };
@@ -449,6 +460,7 @@ export function parseGeneratedMeal(text: string | undefined): GeneratedMeal {
     color: parseGeneratedColor(meal.color, "meal color"),
     nutrition: parseGeneratedNutrition(meal.nutrition),
     foods: meal.foods.map(parseGeneratedFood),
+    mealSummary: parseGeneratedLocalizedText(meal.mealSummary, "meal summary", 500),
   };
 }
 
@@ -787,7 +799,7 @@ export async function claimPendingAIMeal(
 
   return mealReference.firestore.runTransaction<AIMealGenerationClaim>(async (transaction) => {
     if ((await transaction.get(deletionReference)).exists) {
-      return {status: "not-ready"};
+      return { status: "not-ready" };
     }
 
     const mealSnapshot = await transaction.get(mealReference);
@@ -853,7 +865,7 @@ export async function claimPendingAIMeal(
         await finishExpiredAIMealClaim(transaction, claimSnapshot);
         transaction.delete(mealReference);
       }
-      return {status: subscriptionAccess === "unavailable" ? "subscription-unavailable" : "subscription-required"};
+      return { status: subscriptionAccess === "unavailable" ? "subscription-unavailable" : "subscription-required" };
     }
 
     const activeReservations = recentPending.filter((entry) =>
@@ -864,7 +876,7 @@ export async function claimPendingAIMeal(
     ], nowMillis);
     if (quota.retryAtMillis === null && weeklySlotsReserved && subscriptionAccess === "unchecked") {
       // Subscribers can proceed while free slots are reserved by requests still running
-      return {status: "subscription-required"};
+      return { status: "subscription-required" };
     }
 
     if (quota.retryAtMillis !== null || weeklySlotsReserved) {
@@ -890,7 +902,7 @@ export async function claimPendingAIMeal(
     }
     // A shared write makes concurrent claims reserve capacity against the same snapshot
     transaction.set(pendingReference, {
-      reservations: [...recentPending.filter((entry) => entry.mealId !== mealReference.id), {mealId: mealReference.id, claimedAt}],
+      reservations: [...recentPending.filter((entry) => entry.mealId !== mealReference.id), { mealId: mealReference.id, claimedAt }],
     });
 
     transaction.set(claimReference, {
