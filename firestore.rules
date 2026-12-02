@@ -105,7 +105,7 @@ service cloud.firestore {
           'copiedFromMealId',
           'lastEditedAt',
         ])
-        && metadata.get('methodOfCreation', null) in ['ai', 'manual', 'copied', 'unknown']
+        && metadata.get('methodOfCreation', null) in ['ai', 'manual', 'copied']
         && (
           !metadata.keys().hasAny(['duration', 'model', 'attempt'])
           || (
@@ -175,7 +175,11 @@ service cloud.firestore {
         && (data.nutrition == null || isValidNutrition(data.nutrition))
         // Firestore Rules cannot validate every element type in an arbitrary list
         && (data.foods == null || (data.foods is list && data.foods.size() <= 200))
-        && (!('mealSummary' in data) || (hasCompactLocalizedMealData && isValidLocalizedText(data.mealSummary, 500)))
+        && (
+          hasCompactLocalizedMealData
+            ? isValidLocalizedText(data.get('mealSummary', null), 500)
+            : !('mealSummary' in data)
+        )
         && isOptionalString(data.originalText, 50000)
         && isValidMealMetadata(data.metadata)
         && isOptionalString(data.get('imageBlurHash', null), 100)

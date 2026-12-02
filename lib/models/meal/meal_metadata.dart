@@ -4,7 +4,6 @@ enum MealCreationMethod {
   ai,
   manual,
   copied,
-  unknown,
 }
 
 /// Records meal provenance with AI generation duration in milliseconds when available
@@ -30,42 +29,17 @@ MealMetadata createMealMetadata(
 );
 
 MealMetadata parseMealMetadata(Map<String, dynamic> meal) {
-  final metadata = meal['metadata'];
-
-  if (metadata is! Map) {
-    final legacyMethod = meal['methodOfCreation'];
-    return (
-      methodOfCreation: switch (legacyMethod) {
-        'manual' => MealCreationMethod.manual,
-        'ai' || String(isNotEmpty: true) => MealCreationMethod.ai,
-        _ => MealCreationMethod.unknown,
-      },
-      duration: null,
-      model: legacyMethod is String && legacyMethod.isNotEmpty && legacyMethod != 'ai' && legacyMethod != 'manual' ? legacyMethod : null,
-      attempt: null,
-      copiedFromMealId: null,
-      lastEditedAt: null,
-    );
-  }
-
-  final lastEditedAt = metadata['lastEditedAt'];
+  final metadata = meal['metadata'] as Map<String, dynamic>;
 
   return (
-    methodOfCreation: switch (metadata['methodOfCreation']) {
-      'ai' => MealCreationMethod.ai,
-      'manual' => MealCreationMethod.manual,
-      'copied' => MealCreationMethod.copied,
-      _ => MealCreationMethod.unknown,
-    },
+    methodOfCreation: MealCreationMethod.values.byName(
+      metadata['methodOfCreation'] as String,
+    ),
     duration: metadata['duration'] as int?,
     model: metadata['model'] as String?,
     attempt: metadata['attempt'] as int?,
     copiedFromMealId: metadata['copiedFromMealId'] as String?,
-    lastEditedAt: switch (lastEditedAt) {
-      Timestamp timestamp => timestamp.toDate(),
-      String timestamp => DateTime.tryParse(timestamp),
-      _ => null,
-    },
+    lastEditedAt: (metadata['lastEditedAt'] as Timestamp?)?.toDate(),
   );
 }
 

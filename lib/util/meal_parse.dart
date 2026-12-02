@@ -5,23 +5,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/meal/food.dart';
 import '../models/meal/meal.dart';
 
-/// Returns the requested localized string with the other supported language as fallback
+/// Reads a plain string or selects the requested language from a localized pair
 String? getLocalizedString(
   Object? value, {
   required String languageCode,
 }) {
-  if (value is! Map) {
-    return value is String ? value : null;
-  }
-
-  final localizedValue = value[languageCode];
-  final fallbackValue = value[languageCode == 'en' ? 'hr' : 'en'];
-
-  return localizedValue is String
-      ? localizedValue
-      : fallbackValue is String
-      ? fallbackValue
-      : null;
+  final localizedValue = value is Map ? value[languageCode] : value;
+  return localizedValue is String ? localizedValue : null;
 }
 
 /// Parses a food in the active language and keeps its original fields for editing
@@ -58,7 +48,7 @@ Map<String, dynamic>? getCompactLocalizedMealData(Map<String, dynamic> data) {
     'color': data['color'],
     'nutrition': data['nutrition'],
     'foods': data['foods'],
-    if (data.containsKey('mealSummary')) 'mealSummary': data['mealSummary'],
+    'mealSummary': Map<String, dynamic>.from(data['mealSummary'] as Map),
   };
 }
 
@@ -73,15 +63,14 @@ Meal? parseMealDocument(
       data['name'],
       languageCode: languageCode,
     );
-    final createdAt = data['createdAt'];
     final hasLocalizedName = data['name'] is Map && localizedName != null;
 
     return Meal.fromMap(
       hasLocalizedName ? {...data, 'name': localizedName} : data,
       id: document.id,
-      createdAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.parse(createdAt as String),
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
       originalText: data['originalText'] as String?,
-      isLoading: data['isLoading'] as bool? ?? false,
+      isLoading: data['isLoading'] as bool,
       errors: (data['errors'] as List?)?.whereType<String>().toList(),
       imageStoragePath: data['imageStoragePath'] as String?,
       imageBlurHash: data['imageBlurHash'] as String?,
