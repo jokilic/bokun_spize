@@ -1,5 +1,17 @@
 {
     "appName": "Bite",
+    "mealTypes": {
+        "balanced": "Balanced meal",
+        "highProtein": "High in protein",
+        "sugary": "High in sugar",
+        "highSodium": "High in sodium",
+        "highSaturatedFat": "High in saturated fat",
+        "lowFiber": "Low in fiber",
+        "mixed": "Mixed meal",
+        "alcoholicDrink": "Alcoholic drink",
+        "unsweetenedDrink": "Unsweetened drink",
+        "unknown": "Meal summary"
+    },
     "theme": "Theme",
     "language": "Language",
     "message": "Message",

@@ -16,6 +16,18 @@ class CodegenLoader extends AssetLoader{
 
   static const Map<String,dynamic> _en = {
   "appName": "Bite",
+  "mealTypes": {
+    "balanced": "Balanced meal",
+    "highProtein": "High in protein",
+    "sugary": "High in sugar",
+    "highSodium": "High in sodium",
+    "highSaturatedFat": "High in saturated fat",
+    "lowFiber": "Low in fiber",
+    "mixed": "Mixed meal",
+    "alcoholicDrink": "Alcoholic drink",
+    "unsweetenedDrink": "Unsweetened drink",
+    "unknown": "Meal summary"
+  },
   "theme": "Theme",
   "language": "Language",
   "message": "Message",
@@ -347,6 +359,18 @@ class CodegenLoader extends AssetLoader{
 };
 static const Map<String,dynamic> _hr = {
   "appName": "Bokun",
+  "mealTypes": {
+    "balanced": "Uravnotežen obrok",
+    "highProtein": "Visok udio proteina",
+    "sugary": "Visok udio šećera",
+    "highSodium": "Visok udio natrija",
+    "highSaturatedFat": "Visok udio zasićenih masti",
+    "lowFiber": "Nizak udio vlakana",
+    "mixed": "Mješoviti obrok",
+    "alcoholicDrink": "Alkoholno piće",
+    "unsweetenedDrink": "Nezaslađeno piće",
+    "unknown": "Sažetak obroka"
+  },
   "theme": "Tema",
   "language": "Jezik",
   "message": "Poruka",

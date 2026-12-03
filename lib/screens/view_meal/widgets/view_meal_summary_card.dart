@@ -57,6 +57,10 @@ class ViewMealSummaryCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
+                // TODO: For each end of sentence, can you add a newline?
+                // So, each '. ' (dot and space) should instead be a new line
+                // Actually, instead of a new line, can it be a new Text widget?
+                // So we have multiple Text widgets in this Column, one for each sentence
                 context.locale.languageCode == 'hr' ? summary.hr : summary.en,
                 style: context.textStyles.infoCardDescription,
               ),
