@@ -864,10 +864,7 @@ class ViewMealScreen extends WatchingWidget {
                     icon: getMealTypeIcon(
                       passedMeal.mealSummary!.mealType,
                     ),
-                    color: getMealTypeIconColor(
-                      passedMeal.mealSummary!.mealType,
-                      context: context,
-                    ),
+                    color: imageBackgroundColor,
                     title: getMealTypeTitle(
                       passedMeal.mealSummary!.mealType,
                     ),
