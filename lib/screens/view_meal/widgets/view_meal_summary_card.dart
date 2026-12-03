@@ -32,12 +32,19 @@ class ViewMealSummaryCard extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ///
+        /// ICON
+        ///
         PhosphorIcon(
           icon,
           color: color,
           size: listTileIconRadius / 2.5,
         ),
         const SizedBox(width: 12),
+
+        ///
+        /// TEXT
+        ///
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
