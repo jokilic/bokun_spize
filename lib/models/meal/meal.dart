@@ -20,6 +20,10 @@ enum MealType {
   mixed,
   alcoholicDrink,
   unsweetenedDrink,
+  highFiber,
+  sweetenedDrink,
+  fruitJuice,
+  caffeinatedDrink,
 }
 
 class Meal {

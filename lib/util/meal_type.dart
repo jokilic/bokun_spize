@@ -18,5 +18,9 @@ IconData getMealTypeIcon(MealType? mealType) => switch (mealType) {
   MealType.mixed => PhosphorIconsBold.forkKnife,
   MealType.alcoholicDrink => PhosphorIconsBold.wine,
   MealType.unsweetenedDrink => PhosphorIconsBold.drop,
+  MealType.highFiber => PhosphorIconsBold.grains,
+  MealType.sweetenedDrink => PhosphorIconsBold.pintGlass,
+  MealType.fruitJuice => PhosphorIconsBold.orangeSlice,
+  MealType.caffeinatedDrink => PhosphorIconsBold.lightning,
   null => PhosphorIconsBold.forkKnife,
 };

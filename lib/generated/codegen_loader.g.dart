@@ -26,6 +26,10 @@ class CodegenLoader extends AssetLoader{
     "mixed": "Mixed meal",
     "alcoholicDrink": "Alcoholic drink",
     "unsweetenedDrink": "Unsweetened drink",
+    "highFiber": "High in fiber",
+    "sweetenedDrink": "Sweetened drink",
+    "fruitJuice": "Fruit juice",
+    "caffeinatedDrink": "Caffeinated drink",
     "unknown": "Meal summary"
   },
   "theme": "Theme",
@@ -369,6 +373,10 @@ static const Map<String,dynamic> _hr = {
     "mixed": "Mješoviti obrok",
     "alcoholicDrink": "Alkoholno piće",
     "unsweetenedDrink": "Nezaslađeno piće",
+    "highFiber": "Visok udio vlakana",
+    "sweetenedDrink": "Zaslađeno piće",
+    "fruitJuice": "Voćni sok",
+    "caffeinatedDrink": "Piće s kofeinom",
     "unknown": "Sažetak obroka"
   },
   "theme": "Tema",

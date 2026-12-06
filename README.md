@@ -1,5 +1,9 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
+- [ ] Perhaps put meal summary at the top in `ViewMealScreen`
+- [ ] Update staggered animations in `ViewMealScreen`
+- [ ] Check and simplify AI instructions if possible
+- [ ] Add simplified info how calories are counted
 - [ ] Perhaps anonymous sign-in
 - [ ] App purchases - Research & initial implementation
     - [ ] Analytics for purchases

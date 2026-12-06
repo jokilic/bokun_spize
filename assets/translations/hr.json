@@ -10,6 +10,10 @@
         "mixed": "Mješoviti obrok",
         "alcoholicDrink": "Alkoholno piće",
         "unsweetenedDrink": "Nezaslađeno piće",
+        "highFiber": "Visok udio vlakana",
+        "sweetenedDrink": "Zaslađeno piće",
+        "fruitJuice": "Voćni sok",
+        "caffeinatedDrink": "Piće s kofeinom",
         "unknown": "Sažetak obroka"
     },
     "theme": "Tema",

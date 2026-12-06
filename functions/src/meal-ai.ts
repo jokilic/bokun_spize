@@ -65,6 +65,10 @@ export const MEAL_TYPES = [
   "mixed",
   "alcoholicDrink",
   "unsweetenedDrink",
+  "highFiber",
+  "sweetenedDrink",
+  "fruitJuice",
+  "caffeinatedDrink",
 ] as const;
 
 export type MealType = typeof MEAL_TYPES[number];
@@ -250,15 +254,19 @@ Write 2-3 short sentences per language in mealSummary, with the same assessment 
 Regarding mealType, choose one category based on the most distinctive supported trait of the whole entry, or return null if there is too little information to classify it confidently:
 - balanced: a varied meal with a good mix of protein, fiber-rich foods, and other nutrients
 - highProtein: protein is the standout feature, including protein shakes
-- sugary: sweets or sweetened drinks dominate
+- highFiber: the portions of fiber-rich foods make fiber the standout feature
+- sugary: sugar is the standout feature of an entry that includes food, such as when sweets dominate
 - highSodium: sodium is the standout concern based on the ingredients and portions
 - highSaturatedFat: saturated fat is the standout concern based on the ingredients and portions
 - lowFiber: the meal has few sources of fiber and that is its standout nutritional trait
 - mixed: enough information to assess the entry, but no single category stands out
 - alcoholicDrink: an entry consisting only of alcoholic beverages, including sweet cocktails
-- unsweetenedDrink: an entry consisting only of unsweetened beverages, such as water or plain tea or coffee
+- unsweetenedDrink: an entry consisting only of unsweetened beverages, such as water or herbal tea
+- sweetenedDrink: a drink-only entry where sweetening is the defining feature, such as soda, sweet tea, or a latte with flavored syrup
+- fruitJuice: a drink-only entry dominated by 100% fruit juice, such as orange or apple juice
+- caffeinatedDrink: a drink-only entry where caffeine is a defining feature, such as espresso or an energy drink
 
-Use drink-only categories only when the entry consists of drinks. Prefer alcoholicDrink for alcoholic cocktails and highProtein for protein shakes when they fit more than one category. Do not infer high saturated fat from total fat alone.
+Use drink-only categories only when the entry consists of drinks. Prefer alcoholicDrink for alcoholic cocktails and highProtein for protein shakes when they fit more than one category. Prefer fruitJuice for 100% fruit juice and caffeinatedDrink for espresso and energy drinks, including sweetened energy drinks. For other coffee and tea drinks, use sweetenedDrink when sweetening stands out, caffeinatedDrink when caffeine stands out, or unsweetenedDrink for plain drinks with no standout caffeine trait. Do not infer high saturated fat from total fat alone.
 
 Evaluate the meal as a whole based on its foods, portions, and estimated nutrition. Describe relevant nutritional strengths or trade-offs, such as protein, fiber, or the balance of carbohydrates and fats.
 
