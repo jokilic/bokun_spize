@@ -11,6 +11,9 @@ import '../../../../services/subscriptions_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
+import 'widgets/paywall_sheet_list_tile.dart';
+
+// TODO: Update staggered animations like in other screens / sheets
 
 class PaywallSheet extends WatchingStatefulWidget {
   final bool showAIMealWeeklyLimit;
@@ -283,10 +286,175 @@ class _PaywallSheetState extends State<PaywallSheet> {
           ),
 
           ///
-          /// SUBSCRIPTION ACTIONS
+          /// SUBTITLE
           ///
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger * 2,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 8),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: Text(
+                  // TODO
+                  'Oključaj dodatne mogućnosti',
+                  style: context.textStyles.sheetSubtitle,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 10),
+          ),
+
+          ///
+          /// UNLIMITED RICH MEALS
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger * 5,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 18),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  ScaleEffect(
+                    begin: Offset(0.98, 0.98),
+                    end: Offset(1, 1),
+                    alignment: Alignment.topCenter,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: PaywallSheetListTile(
+                  onPressed: () {},
+                  color: context.colors.protein,
+                  icon: PhosphorIconsBold.sparkle,
+                  // TODO
+                  title: 'Unlimited rich meals',
+                  // TODO
+                  subtitle: 'AI-powered meal logging, automatic ingredient breakdown & nutrition tracking',
+                ),
+              ),
+            ),
+          ),
+
+          ///
+          /// REVIEW PREVIOUS DAY
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger * 5,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 18),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  ScaleEffect(
+                    begin: Offset(0.98, 0.98),
+                    end: Offset(1, 1),
+                    alignment: Alignment.topCenter,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: PaywallSheetListTile(
+                  onPressed: () {},
+                  color: context.colors.carbs,
+                  icon: PhosphorIconsBold.chartLine,
+                  // TODO
+                  title: 'Overview of yesterday',
+                  // TODO
+                  subtitle: "Daily summary of yesterday's meals & nutrition, with a helpful advice for the next day",
+                ),
+              ),
+            ),
+          ),
+
+          ///
+          /// FULL WALKS DATA
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger * 5,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 18),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  ScaleEffect(
+                    begin: Offset(0.98, 0.98),
+                    end: Offset(1, 1),
+                    alignment: Alignment.topCenter,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: PaywallSheetListTile(
+                  onPressed: () {},
+                  color: context.colors.fat,
+                  icon: PhosphorIconsBold.footprints,
+                  // TODO
+                  title: 'Full step history',
+                  // TODO
+                  subtitle: 'Go beyond the 7-days, see all your recorded step history',
+                ),
+              ),
+            ),
+          ),
+
+          ///
+          /// SUBSCRIPTION ACTIONS
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
             sliver: SliverToBoxAdapter(
               child: Animate(
                 delay: BokunSpizeDurations.stateTransitionStagger * 2,

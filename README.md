@@ -1,5 +1,6 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
+- [ ] Number of free AI calls in `MealsScreen` FAB
 - [ ] Perhaps put meal summary at the top in `ViewMealScreen`
 - [ ] Update staggered animations in `ViewMealScreen`
 - [ ] Check and simplify AI instructions if possible
