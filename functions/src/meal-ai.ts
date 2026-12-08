@@ -779,16 +779,6 @@ export function getAIMealWeeklyLimit(): number {
   return getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT);
 }
 
-/** Publishes the configured weekly limit for the allowance listener */
-export async function publishAIMealAllowanceSettings(firestore: Firestore): Promise<void> {
-  const settings = firestore.collection("appSettings").doc("aiMealAllowance");
-  const weeklyLimit = getAIMealWeeklyLimit();
-  const snapshot = await settings.get();
-  if (snapshot.data()?.weeklyLimit !== weeklyLimit) {
-    await settings.set({weeklyLimit});
-  }
-}
-
 /** Finds the Monday at midnight UTC for an attempt */
 export function getAIMealWeekStart(nowMillis: number): number {
   const dayStart = nowMillis - nowMillis % UTC_DAY_MILLIS;

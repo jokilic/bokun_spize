@@ -27,9 +27,9 @@ import {synchronizeNotificationSchedule} from "./schedule-sync";
 import {
   cleanupExpiredAIMealRequests,
   APP_STORAGE_BUCKET,
+  getAIMealWeeklyLimit,
   hasFreeAIMealAttempt,
   processCallableAIMeal,
-  publishAIMealAllowanceSettings,
 } from "./meal-ai";
 import {
   hasProductionSubscriptionAccess,
@@ -155,6 +155,17 @@ export async function verifyAIMealSubscriptionAccess(userId: string): Promise<"s
   }
 }
 
+/** Returns the configured weekly limit for the signed-in app */
+export const getAIMealFreeWeeklyLimit = onCall(
+  {region: "europe-west8", enforceAppCheck: true},
+  (request) => {
+    if (request.auth === undefined) {
+      throw new HttpsError("unauthenticated", "Authentication is required");
+    }
+    return getAIMealWeeklyLimit();
+  },
+);
+
 /** Checks whether the signed-in user can open the AI meal form */
 export const checkAIMealAccess = onCall(
   {region: "europe-west8", enforceAppCheck: true, secrets: [revenueCatApiKey]},
@@ -200,7 +211,7 @@ export const generateAIMeal = onCall(
   },
 );
 
-/** Finishes interrupted AI requests and publishes the allowance settings */
+/** Finishes interrupted AI requests */
 export const cleanupAbandonedAIMeals = onSchedule(
   {
     schedule: "every 5 minutes",
@@ -213,11 +224,7 @@ export const cleanupAbandonedAIMeals = onSchedule(
     minBackoffSeconds: 30,
   },
   async () => {
-    const firestore = getFirestore();
-    await Promise.all([
-      cleanupExpiredAIMealRequests(firestore, new Date()),
-      publishAIMealAllowanceSettings(firestore),
-    ]);
+    await cleanupExpiredAIMealRequests(getFirestore(), new Date());
   },
 );
 

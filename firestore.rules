@@ -360,12 +360,6 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Let signed-in users read the shared server-managed allowance limit
-    match /appSettings/aiMealAllowance {
-      allow get: if request.auth != null && isActiveAccount(request.auth.uid);
-      allow list, write: if false;
-    }
-
     match /users/{userId} {
       allow read, delete: if isOwner(userId);
       allow create: if isOwner(userId)

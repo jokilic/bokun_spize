@@ -12,6 +12,7 @@ import {
   generateMeal,
   getAIMealGenerationClaimReference,
   getAIMealQuota,
+  getAIMealWeeklyLimit,
   hasFreeAIMealAttempt,
   isPendingAIMeal,
   MAX_AI_MEAL_DESCRIPTION_LENGTH,
@@ -20,7 +21,6 @@ import {
   NoFoodInImageError,
   parseAIMealCallableInput,
   parseGeneratedMeal,
-  publishAIMealAllowanceSettings,
 } from "../src/meal-ai";
 
 const nutrition = {
@@ -337,21 +337,13 @@ describe("AI meal quota", () => {
     }
   });
 
-  /** Replaces a previously published null limit while enforcement is disabled */
-  it("publishes the configured limit when weekly enforcement is disabled", async () => {
-    const get = vi.fn().mockResolvedValue({data: () => ({weeklyLimit: null})});
-    const set = vi.fn();
-    const doc = vi.fn().mockReturnValue({get, set});
-    const collection = vi.fn().mockReturnValue({doc});
-    const firestore = {collection} as unknown as Firestore;
+  /** Exposes the configured limit to the app when enforcement is disabled */
+  it("returns the configured limit when weekly enforcement is disabled", () => {
     vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED", "false");
     vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "4");
 
     try {
-      await publishAIMealAllowanceSettings(firestore);
-      expect(collection).toHaveBeenCalledWith("appSettings");
-      expect(doc).toHaveBeenCalledWith("aiMealAllowance");
-      expect(set).toHaveBeenCalledWith({weeklyLimit: 4});
+      expect(getAIMealWeeklyLimit()).toBe(4);
     } finally {
       vi.unstubAllEnvs();
     }

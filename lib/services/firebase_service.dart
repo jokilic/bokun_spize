@@ -1446,7 +1446,7 @@ class FirebaseService {
     return response.data as bool;
   }
 
-  /// Watches the configured limit and completed AI meals for the signed-in user
+  /// Fetches the weekly limit and watches completed AI meals for the signed-in user
   Stream<int?> listenToAIMealAllowance() async* {
     final uid = userUid;
 
@@ -1455,18 +1455,32 @@ class FirebaseService {
       return;
     }
 
+    final int weeklyLimit;
+    try {
+      final response = await functions
+          .httpsCallable('getAIMealFreeWeeklyLimit')
+          .call<int>();
+      weeklyLimit = response.data;
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'get_ai_meal_free_weekly_limit',
+      );
+      yield null;
+      return;
+    }
+
     final updates = StreamController<int?>();
-    int? weeklyLimit;
     List<Timestamp>? completed;
     Timer? weekReset;
 
-    /// Recalculates the allowance after a snapshot or at the next UTC Monday
+    /// Recalculates the allowance after a usage snapshot or at the next UTC Monday
     void updateAllowance() {
       weekReset?.cancel();
-      final limit = weeklyLimit;
       final attempts = completed;
 
-      if (limit == null || attempts == null) {
+      if (attempts == null) {
         updates.add(null);
         return;
       }
@@ -1488,7 +1502,7 @@ class FirebaseService {
           )
           .length;
       updates.add(
-        (limit - used).clamp(0, limit),
+        (weeklyLimit - used).clamp(0, weeklyLimit),
       );
       weekReset = Timer(
         weekStart.add(const Duration(days: 7)).difference(now),
@@ -1499,26 +1513,6 @@ class FirebaseService {
     final lifecycleListener = AppLifecycleListener(
       onResume: updateAllowance,
     );
-    final settingsSubscription = firestore
-        .collection('appSettings')
-        .doc('aiMealAllowance')
-        .snapshots()
-        .listen(
-          (snapshot) {
-            weeklyLimit = snapshot.data()?['weeklyLimit'] as int?;
-            updateAllowance();
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            weeklyLimit = null;
-            updateAllowance();
-            reportHandledError(
-              error: error,
-              stackTrace: stackTrace,
-              reason: 'listen_ai_meal_allowance_settings',
-            );
-          },
-        );
-
     final usageSubscription = firestore
         .collection('users')
         .doc(uid)
@@ -1547,10 +1541,7 @@ class FirebaseService {
     } finally {
       lifecycleListener.dispose();
       weekReset?.cancel();
-      await Future.wait([
-        settingsSubscription.cancel(),
-        usageSubscription.cancel(),
-      ]);
+      await usageSubscription.cancel();
       await updates.close();
     }
   }

@@ -66,7 +66,7 @@ class _MealsScreenState extends State<MealsScreen> {
     final state = watchIt<MealsController>().value;
     final subscriptionStatus = watchIt<SubscriptionsService>().value;
 
-    /// The weekly allowance comes from [Firestore] independently of [RevenueCat]
+    /// Tracks the remaining allowance from the configured limit and completed AI meals
     final remainingFreeAICalls = watchStream<FirebaseService, int?>(
       (firebaseService) => firebaseService.listenToAIMealAllowance(),
     ).data;
