@@ -150,6 +150,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   ///
 
   /// Writes debug billing diagnostics using fixed messages and safe error metadata
+  // TODO: Remove this when finished
   void logSubscription(String message, {Object? error}) {
     if (kDebugMode) {
       final errorCode = error is PlatformException ? int.tryParse(error.code) : null;

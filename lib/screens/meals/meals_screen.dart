@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,22 +66,13 @@ class _MealsScreenState extends State<MealsScreen> {
     final state = watchIt<MealsController>().value;
     final subscriptionStatus = watchIt<SubscriptionsService>().value;
 
-    /// A null status means the app has yet to confirm whether the user has `Plus`
-    final isPlus = switch (subscriptionStatus) {
-      SubscriptionStatus.subscribed => true,
-      SubscriptionStatus.free => false,
-      SubscriptionStatus.unknown || SubscriptionStatus.unavailable => null,
-    };
-
-    /// A numeric allowance is relevant only for confirmed free users
-    final allowance = watchStream<FirebaseService, int?>(
+    /// The weekly allowance comes from [Firestore] independently of [RevenueCat]
+    final remainingFreeAICalls = watchStream<FirebaseService, int?>(
       (firebaseService) => firebaseService.listenToAIMealAllowance(),
     ).data;
 
-    final remainingFreeAICalls = isPlus == false ? allowance : null;
-
-    print('[IS PLUS] -> $isPlus');
-    print('[REMAINING FREE AI CALLS] -> $remainingFreeAICalls');
+    debugPrint('[SUBSCRIPTION STATUS] -> ${subscriptionStatus.name}');
+    debugPrint('[REMAINING FREE AI CALLS] -> ${remainingFreeAICalls ?? 'unknown or disabled'} ');
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
