@@ -1446,6 +1446,115 @@ class FirebaseService {
     return response.data as bool;
   }
 
+  /// Watches the configured limit and completed AI meals for the signed-in user
+  Stream<int?> listenToAIMealAllowance() async* {
+    final uid = userUid;
+
+    if (uid == null) {
+      yield null;
+      return;
+    }
+
+    final updates = StreamController<int?>();
+    int? weeklyLimit;
+    List<Timestamp>? completed;
+    Timer? weekReset;
+
+    /// Recalculates the allowance after a snapshot or at the next UTC Monday
+    void updateAllowance() {
+      weekReset?.cancel();
+      final limit = weeklyLimit;
+      final attempts = completed;
+
+      if (limit == null || attempts == null) {
+        updates.add(null);
+        return;
+      }
+
+      final now = DateTime.now().toUtc();
+      final midnight = DateTime.utc(
+        now.year,
+        now.month,
+        now.day,
+      );
+      final weekStart = midnight.subtract(
+        Duration(
+          days: now.weekday - DateTime.monday,
+        ),
+      );
+      final used = attempts
+          .where(
+            (attempt) => !attempt.toDate().isBefore(weekStart),
+          )
+          .length;
+      updates.add(
+        (limit - used).clamp(0, limit),
+      );
+      weekReset = Timer(
+        weekStart.add(const Duration(days: 7)).difference(now),
+        updateAllowance,
+      );
+    }
+
+    final lifecycleListener = AppLifecycleListener(
+      onResume: updateAllowance,
+    );
+    final settingsSubscription = firestore
+        .collection('appSettings')
+        .doc('aiMealAllowance')
+        .snapshots()
+        .listen(
+          (snapshot) {
+            weeklyLimit = snapshot.data()?['weeklyLimit'] as int?;
+            updateAllowance();
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            weeklyLimit = null;
+            updateAllowance();
+            reportHandledError(
+              error: error,
+              stackTrace: stackTrace,
+              reason: 'listen_ai_meal_allowance_settings',
+            );
+          },
+        );
+
+    final usageSubscription = firestore
+        .collection('users')
+        .doc(uid)
+        .collection('weeklyAIMealTriggers')
+        .doc('successful')
+        .snapshots(includeMetadataChanges: true)
+        .listen(
+          (snapshot) {
+            // A missing cache entry does not confirm that the user has no completed meals
+            completed = !snapshot.exists && snapshot.metadata.isFromCache ? null : (snapshot.data()?['done'] as List<Object?>? ?? const []).whereType<Timestamp>().toList();
+            updateAllowance();
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            completed = null;
+            updateAllowance();
+            reportHandledError(
+              error: error,
+              stackTrace: stackTrace,
+              reason: 'listen_ai_meal_allowance_usage',
+            );
+          },
+        );
+
+    try {
+      yield* updates.stream.distinct();
+    } finally {
+      lifecycleListener.dispose();
+      weekReset?.cancel();
+      await Future.wait([
+        settingsSubscription.cancel(),
+        usageSubscription.cancel(),
+      ]);
+      await updates.close();
+    }
+  }
+
   /// Sends the meal to the callable and reads metrics from a successful response
   Future<({bool pending, MealSaveFailure? failure, AIMealGenerationMetrics? metrics})> generateAIMeal({
     required String mealId,

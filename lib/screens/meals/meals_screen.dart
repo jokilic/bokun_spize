@@ -12,6 +12,7 @@ import '../../models/user_metrics/user_metrics.dart';
 import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/analytics.dart';
 import '../../util/date_time.dart';
@@ -62,6 +63,24 @@ class _MealsScreenState extends State<MealsScreen> {
     final mealsController = getIt.get<MealsController>();
 
     final state = watchIt<MealsController>().value;
+    final subscriptionStatus = watchIt<SubscriptionsService>().value;
+
+    /// A null status means the app has yet to confirm whether the user has `Plus`
+    final isPlus = switch (subscriptionStatus) {
+      SubscriptionStatus.subscribed => true,
+      SubscriptionStatus.free => false,
+      SubscriptionStatus.unknown || SubscriptionStatus.unavailable => null,
+    };
+
+    /// A numeric allowance is relevant only for confirmed free users
+    final allowance = watchStream<FirebaseService, int?>(
+      (firebaseService) => firebaseService.listenToAIMealAllowance(),
+    ).data;
+
+    final remainingFreeAICalls = isPlus == false ? allowance : null;
+
+    print('[IS PLUS] -> $isPlus');
+    print('[REMAINING FREE AI CALLS] -> $remainingFreeAICalls');
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;

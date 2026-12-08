@@ -29,6 +29,7 @@ import {
   APP_STORAGE_BUCKET,
   hasFreeAIMealAttempt,
   processCallableAIMeal,
+  publishAIMealAllowanceSettings,
 } from "./meal-ai";
 import {
   hasProductionSubscriptionAccess,
@@ -199,7 +200,7 @@ export const generateAIMeal = onCall(
   },
 );
 
-/** Finishes callable AI requests interrupted before reaching a terminal state */
+/** Finishes interrupted AI requests and publishes the allowance settings */
 export const cleanupAbandonedAIMeals = onSchedule(
   {
     schedule: "every 5 minutes",
@@ -212,10 +213,11 @@ export const cleanupAbandonedAIMeals = onSchedule(
     minBackoffSeconds: 30,
   },
   async () => {
-    await cleanupExpiredAIMealRequests(
-      getFirestore(),
-      new Date(),
-    );
+    const firestore = getFirestore();
+    await Promise.all([
+      cleanupExpiredAIMealRequests(firestore, new Date()),
+      publishAIMealAllowanceSettings(firestore),
+    ]);
   },
 );
 

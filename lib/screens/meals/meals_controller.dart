@@ -68,7 +68,6 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
   @override
   Future<void> onDispose() async {
-    mealsListenerVersion++;
     await mealsSubscription?.cancel();
     super.dispose();
   }
@@ -77,7 +76,6 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
   /// VARIABLES
   ///
 
-  var mealsListenerVersion = 0;
   var isCheckingAIMealAccess = false;
 
   StreamSubscription<List<Meal>>? mealsSubscription;
@@ -101,14 +99,6 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
   /// Keeps the displayed day visible until meals from [date] arrive
   void listenToMeals({required DateTime date}) {
-    final listenerVersion = ++mealsListenerVersion;
-
-    updateState(
-      requestedDate: date,
-      isLoading: true,
-      error: null,
-    );
-
     mealsSubscription?.cancel();
 
     mealsSubscription = firebase
@@ -118,10 +108,6 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         )
         .listen(
           (meals) {
-            if (listenerVersion != mealsListenerVersion) {
-              return;
-            }
-
             updateState(
               currentlyVisibleDate: date,
               meals: meals,
@@ -130,10 +116,6 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
             );
           },
           onError: (error) {
-            if (listenerVersion != mealsListenerVersion) {
-              return;
-            }
-
             log(
               'Listening to meals failed',
               error: error,
@@ -147,6 +129,12 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
             );
           },
         );
+
+    updateState(
+      requestedDate: date,
+      isLoading: true,
+      error: null,
+    );
   }
 
   /// Restarts the listener after an error
