@@ -72,7 +72,7 @@ class _MealsScreenState extends State<MealsScreen> {
     ).data;
 
     debugPrint('[SUBSCRIPTION STATUS] -> ${subscriptionStatus.name}');
-    debugPrint('[REMAINING FREE AI CALLS] -> ${remainingFreeAICalls ?? 'unknown or disabled'} ');
+    debugPrint('[REMAINING FREE AI CALLS] -> ${remainingFreeAICalls ?? 'unknown'}');
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;

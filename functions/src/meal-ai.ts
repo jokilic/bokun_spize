@@ -774,13 +774,12 @@ export function isAIMealFreeWeeklyLimitEnabled(): boolean {
   return enabled === "true";
 }
 
-/** Returns the configured weekly limit, or null when it is disabled */
-export function getAIMealWeeklyLimit(): number | null {
-  return isAIMealFreeWeeklyLimitEnabled() ?
-    getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT) : null;
+/** Returns the configured weekly limit independently of enforcement */
+export function getAIMealWeeklyLimit(): number {
+  return getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT);
 }
 
-/** Publishes the same limit used by server-side enforcement for the allowance listener */
+/** Publishes the configured weekly limit for the allowance listener */
 export async function publishAIMealAllowanceSettings(firestore: Firestore): Promise<void> {
   const settings = firestore.collection("appSettings").doc("aiMealAllowance");
   const weeklyLimit = getAIMealWeeklyLimit();
@@ -804,12 +803,12 @@ export function retainAIMealAttempts(attempts: Timestamp[], nowMillis: number): 
   return attempts.filter((attempt) => attempt.toMillis() >= weekStart || attempt.toMillis() > minuteCutoff);
 }
 
-/** Returns the remaining weekly slots, or null when the allowance is disabled */
+/** Returns the remaining weekly slots for enforcement, or null when enforcement is disabled */
 export function getRemainingAIMealSlots(attempts: Timestamp[], nowMillis: number): number | null {
-  const weeklyLimit = getAIMealWeeklyLimit();
-  if (weeklyLimit === null) {
+  if (!isAIMealFreeWeeklyLimitEnabled()) {
     return null;
   }
+  const weeklyLimit = getAIMealWeeklyLimit();
   const weekStart = getAIMealWeekStart(nowMillis);
   const usedSlots = attempts.filter((attempt) => attempt.toMillis() >= weekStart).length;
   return Math.max(0, weeklyLimit - usedSlots);
