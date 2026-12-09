@@ -242,7 +242,7 @@ class _MealsScreenState extends State<MealsScreen> {
                               duration: BokunSpizeDurations.animation,
                               curve: Curves.easeIn,
                               child: Container(
-                                padding: const EdgeInsets.all(10),
+                                padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: useRedAllowanceBadge ? BokunSpizeColors.red : context.colors.protein,
                                   shape: BoxShape.circle,
@@ -250,7 +250,7 @@ class _MealsScreenState extends State<MealsScreen> {
                                 child: showUnlimitedAIMeals
                                     ? PhosphorIcon(
                                         PhosphorIconsBold.infinity,
-                                        color: context.colors.listTileBackground,
+                                        color: context.colors.buttonText,
                                         size: 16,
                                       )
                                     : Text(

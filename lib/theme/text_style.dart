@@ -832,7 +832,7 @@ BokunSpizeTextThemesExtension getTextThemesExtension({
     color: colorsExtension.text.withValues(alpha: 0.7),
   );
   styles[BokunSpizeTextStyleToken.fabText] = BokunSpizeTextStyleToken.fabText.style.copyWith(
-    color: colorsExtension.listTileBackground,
+    color: colorsExtension.buttonText,
   );
 
   return BokunSpizeTextThemesExtension(styles: styles);
