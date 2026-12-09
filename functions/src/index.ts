@@ -247,10 +247,10 @@ export const syncNotificationSchedule = onDocumentWritten(
   },
 );
 
-/** Finds and sends due notifications every five minutes */
+/** Finds and sends due notifications every ten minutes */
 export const dispatchScheduledNotifications = onSchedule(
   {
-    schedule: "every 5 minutes",
+    schedule: "every 10 minutes",
 
     // User-local timing is handled per document rather than by the scheduler timezone
     timeZone: "Etc/UTC",
