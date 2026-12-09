@@ -220,8 +220,8 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
 
           return scoreOrder != 0
               ? scoreOrder
-              : b.meal.createdAt.compareTo(
-                  a.meal.createdAt,
+              : b.meal.mealDateTime.compareTo(
+                  a.meal.mealDateTime,
                 );
         },
       );

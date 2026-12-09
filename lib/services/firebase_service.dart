@@ -1319,7 +1319,7 @@ class FirebaseService {
 
     return switch (meal.metadata.methodOfCreation) {
       MealCreationMethod.manual => true,
-      MealCreationMethod.ai => meal.aiGenerationRequestedAt?.isBefore(cutoff) ?? false,
+      MealCreationMethod.ai => meal.createdAt?.isBefore(cutoff) ?? false,
       MealCreationMethod.copied => false,
     };
   }
@@ -1335,7 +1335,7 @@ class FirebaseService {
 
       Query<Map<String, dynamic>> query = firestore.collection('users').doc(user.uid).collection('meals');
 
-      query = query.orderBy('createdAt', descending: true);
+      query = query.orderBy('mealDateTime', descending: true);
 
       final snapshot = await query.get();
 
@@ -1375,14 +1375,14 @@ class FirebaseService {
 
     query = query
         .where(
-          'createdAt',
+          'mealDateTime',
           isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
         )
         .where(
-          'createdAt',
+          'mealDateTime',
           isLessThan: Timestamp.fromDate(startOfNextDay),
         )
-        .orderBy('createdAt', descending: true);
+        .orderBy('mealDateTime', descending: true);
 
     await for (final snapshot in query.snapshots()) {
       yield snapshot.docs
@@ -1413,7 +1413,10 @@ class FirebaseService {
 
       final mealData = preserveLocalizedData && newMeal.localizedData != null ? newMeal.toLocalizedMap() : newMeal.toMap();
 
-      await collection.doc(newMeal.id).set(mealData);
+      await collection.doc(newMeal.id).set({
+        ...mealData,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
 
       return true;
     } catch (error, stackTrace) {
@@ -1443,7 +1446,7 @@ class FirebaseService {
       await document.set({
         ...newMeal.toMap(),
         'aiGenerationLanguage': languageCode,
-        'aiGenerationRequestedAt': FieldValue.serverTimestamp(),
+        'createdAt': FieldValue.serverTimestamp(),
       });
 
       return true;
@@ -1732,7 +1735,10 @@ class FirebaseService {
 
       final collection = firestore.collection('users').doc(user.uid).collection('meals');
 
-      final data = newMeal.toLocalizedMap();
+      final data = newMeal.toLocalizedMap()
+        ..remove('createdAt')
+        ..putIfAbsent('mealSummary', FieldValue.delete);
+      data['aiGenerationLanguage'] = FieldValue.delete();
       if (isEdit) {
         data['metadata'] = {
           ...newMeal.metadata.toMap(),
@@ -1740,7 +1746,7 @@ class FirebaseService {
         };
       }
 
-      await collection.doc(newMeal.id).set(data);
+      await collection.doc(newMeal.id).update(data);
 
       return true;
     } catch (error, stackTrace) {
@@ -1756,7 +1762,7 @@ class FirebaseService {
   /// Updates a meal's date and edit metadata while preserving its other fields
   Future<bool> updateMealDateTime({
     required Meal meal,
-    required DateTime createdAt,
+    required DateTime mealDateTime,
   }) async {
     try {
       final user = auth.currentUser;
@@ -1768,7 +1774,7 @@ class FirebaseService {
       final document = firestore.collection('users').doc(user.uid).collection('meals').doc(meal.id);
 
       await document.update({
-        'createdAt': Timestamp.fromDate(createdAt),
+        'mealDateTime': Timestamp.fromDate(mealDateTime),
         'metadata': {
           ...meal.metadata.toMap(),
           'lastEditedAt': FieldValue.serverTimestamp(),

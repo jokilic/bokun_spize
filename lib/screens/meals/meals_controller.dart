@@ -418,7 +418,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     /// Create `loading meal`
     final loadingMeal = Meal(
       id: newMealId,
-      createdAt: result.dateTime!,
+      mealDateTime: result.dateTime!,
       originalText: words == null || words.isEmpty ? null : words,
       metadata: createMealMetadata(MealCreationMethod.ai),
       isLoading: true,
@@ -427,7 +427,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     try {
       /// Show the selected date before the latency-compensated Firestore write
       updateDate(
-        loadingMeal.createdAt,
+        loadingMeal.mealDateTime,
       );
 
       /// Create the list item before invoking backend generation
@@ -626,7 +626,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         final mealWritten = await firebase.writeMeal(
           newMeal: passedMeal.copyWith(
             id: newMealId,
-            createdAt: dateTime,
+            mealDateTime: dateTime,
             metadata: createMealMetadata(
               MealCreationMethod.copied,
               copiedFromMealId: passedMeal.id,
@@ -646,7 +646,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       /// Save `loading meal` so it appears while the image uploads
       final loadingMeal = Meal(
         id: newMealId,
-        createdAt: dateTime,
+        mealDateTime: dateTime,
         metadata: createMealMetadata(MealCreationMethod.manual),
         isLoading: true,
       );
@@ -665,7 +665,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
       /// Show the date where the new `meal` belongs
       updateDate(
-        loadingMeal.createdAt,
+        loadingMeal.mealDateTime,
       );
 
       /// Upload the image and prepare the completed manual `meal`
@@ -733,7 +733,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       if (hasOnlyDateTimeChanges) {
         final mealUpdated = await firebase.updateMealDateTime(
           meal: passedMeal,
-          createdAt: dateTime,
+          mealDateTime: dateTime,
         );
 
         if (mealUpdated) {
@@ -770,7 +770,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
           ),
         );
         updateDate(
-          outcome.meal.createdAt,
+          outcome.meal.mealDateTime,
         );
 
         /// Clean up removed or replaced images only after the edited meal is saved
@@ -821,7 +821,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     return (
       meal: Meal(
         id: loadingMeal.id,
-        createdAt: result.dateTime ?? loadingMeal.createdAt,
+        mealDateTime: result.dateTime ?? loadingMeal.mealDateTime,
         emoji: loadingMeal.emoji,
         color: loadingMeal.color,
         originalText: loadingMeal.originalText,

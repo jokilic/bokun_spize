@@ -154,6 +154,7 @@ service cloud.firestore {
         'emoji',
         'color',
         'createdAt',
+        'mealDateTime',
         'nutrition',
         'foods',
         'mealSummary',
@@ -164,7 +165,6 @@ service cloud.firestore {
         'imageBlurHash',
         'metadata',
         'aiGenerationLanguage',
-        'aiGenerationRequestedAt',
       ];
 
       let hasManualMealData = data.name == null || data.name is string;
@@ -177,6 +177,7 @@ service cloud.firestore {
           'emoji',
           'color',
           'createdAt',
+          'mealDateTime',
           'nutrition',
           'foods',
           'originalText',
@@ -189,6 +190,7 @@ service cloud.firestore {
         && data.id is string
         && data.id == mealId
         && data.createdAt is timestamp
+        && data.mealDateTime is timestamp
         && (hasManualMealData || hasCompactLocalizedMealData)
         && (hasCompactLocalizedMealData || isOptionalString(data.name, 500))
         && isOptionalString(data.emoji, 32)
@@ -203,12 +205,10 @@ service cloud.firestore {
         && data.isLoading is bool
         && (data.errors == null || (data.errors is list && data.errors.size() <= 100))
         && (
-          !data.keys().hasAny(['aiGenerationLanguage', 'aiGenerationRequestedAt'])
+          !('aiGenerationLanguage' in data)
           || (
-            data.keys().hasAll(['aiGenerationLanguage', 'aiGenerationRequestedAt'])
-            && data.aiGenerationLanguage is string
+            data.aiGenerationLanguage is string
             && data.aiGenerationLanguage in ['en', 'hr']
-            && data.aiGenerationRequestedAt is timestamp
             && data.metadata.methodOfCreation == 'ai'
             && data.isLoading == true
           )
@@ -371,7 +371,11 @@ service cloud.firestore {
 
       match /meals/{mealId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId)
+        allow create: if isOwner(userId)
+          && request.resource.data.createdAt == request.time
+          && isValidMeal(request.resource.data, userId, mealId);
+        allow update: if isOwner(userId)
+          && request.resource.data.createdAt == resource.data.createdAt
           && isValidMeal(request.resource.data, userId, mealId);
       }
 

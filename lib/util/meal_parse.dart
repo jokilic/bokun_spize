@@ -77,7 +77,7 @@ Meal? parseMealDocument(
     return Meal.fromMap(
       hasLocalizedName ? {...data, 'name': localizedName} : data,
       id: document.id,
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      mealDateTime: (data['mealDateTime'] as Timestamp).toDate(),
       originalText: data['originalText'] as String?,
       isLoading: data['isLoading'] as bool,
       errors: (data['errors'] as List?)?.whereType<String>().toList(),

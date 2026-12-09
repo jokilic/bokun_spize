@@ -31,13 +31,13 @@ class Meal {
   final String? name;
   final String? emoji;
   final Color? color;
-  final DateTime createdAt;
+  final DateTime mealDateTime;
   final Nutrition? nutrition;
   final List<Food>? foods;
   final MealSummary? mealSummary;
   final String? originalText;
   final bool isLoading;
-  final DateTime? aiGenerationRequestedAt;
+  final DateTime? createdAt;
   final List<String>? errors;
   final String? imageStoragePath;
   final String? imageBlurHash;
@@ -46,10 +46,10 @@ class Meal {
 
   Meal({
     required this.id,
-    required this.createdAt,
+    required this.mealDateTime,
     required this.isLoading,
     required this.metadata,
-    this.aiGenerationRequestedAt,
+    this.createdAt,
     this.originalText,
     this.name,
     this.emoji,
@@ -68,7 +68,7 @@ class Meal {
     String? name,
     String? emoji,
     Color? color,
-    DateTime? createdAt,
+    DateTime? mealDateTime,
     Nutrition? nutrition,
     List<Food>? foods,
     String? originalText,
@@ -83,13 +83,13 @@ class Meal {
     name: name ?? this.name,
     emoji: emoji ?? this.emoji,
     color: color ?? this.color,
-    createdAt: createdAt ?? this.createdAt,
+    mealDateTime: mealDateTime ?? this.mealDateTime,
     nutrition: nutrition ?? this.nutrition,
     foods: foods ?? this.foods,
     mealSummary: mealSummary,
     originalText: originalText ?? this.originalText,
     isLoading: isLoading ?? this.isLoading,
-    aiGenerationRequestedAt: aiGenerationRequestedAt,
+    createdAt: createdAt,
     errors: errors ?? this.errors,
     imageStoragePath: imageStoragePath ?? this.imageStoragePath,
     imageBlurHash: imageBlurHash ?? this.imageBlurHash,
@@ -100,7 +100,7 @@ class Meal {
   factory Meal.fromMap(
     Map<String, dynamic> map, {
     required String id,
-    required DateTime createdAt,
+    required DateTime mealDateTime,
     required String? originalText,
     required bool isLoading,
     required List<String>? errors,
@@ -113,7 +113,7 @@ class Meal {
     name: map['name'],
     emoji: map['emoji'],
     color: map['color'] != null ? colorFromHex(map['color']) : null,
-    createdAt: createdAt,
+    mealDateTime: mealDateTime,
     nutrition: map['nutrition'] != null
         ? Nutrition.fromMap(
             map['nutrition'] as Map<String, dynamic>,
@@ -130,7 +130,7 @@ class Meal {
     },
     originalText: originalText,
     isLoading: isLoading,
-    aiGenerationRequestedAt: (map['aiGenerationRequestedAt'] as Timestamp?)?.toDate(),
+    createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
     errors: errors,
     imageStoragePath: imageStoragePath,
     imageBlurHash: imageBlurHash,
@@ -143,7 +143,8 @@ class Meal {
 
     return json.encode({
       ...data,
-      'createdAt': createdAt.toIso8601String(),
+      'mealDateTime': mealDateTime.toIso8601String(),
+      if (createdAt case final entryTime?) 'createdAt': entryTime.toIso8601String(),
       'metadata': metadata.toMap(forJson: true),
     });
   }
@@ -153,7 +154,8 @@ class Meal {
     'name': name,
     'emoji': emoji,
     'color': color != null ? colorToHex(color!) : null,
-    'createdAt': Timestamp.fromDate(createdAt),
+    'mealDateTime': Timestamp.fromDate(mealDateTime),
+    if (createdAt case final entryTime?) 'createdAt': Timestamp.fromDate(entryTime),
     'nutrition': nutrition?.toMap(),
     'foods': foods?.map((food) => food.toMap()).toList(),
     if (mealSummary case final summary?)
@@ -232,7 +234,7 @@ class Meal {
 
   @override
   String toString() =>
-      'Meal(id: $id, name: $name, emoji: $emoji, createdAt: $createdAt, nutrition: $nutrition, foods: $foods, originalText: $originalText, isLoading: $isLoading, aiGenerationRequestedAt: $aiGenerationRequestedAt, errors: $errors, imageStoragePath: $imageStoragePath, imageBlurHash: $imageBlurHash, metadata: $metadata, localizedData: $localizedData)';
+      'Meal(id: $id, name: $name, emoji: $emoji, mealDateTime: $mealDateTime, nutrition: $nutrition, foods: $foods, originalText: $originalText, isLoading: $isLoading, createdAt: $createdAt, errors: $errors, imageStoragePath: $imageStoragePath, imageBlurHash: $imageBlurHash, metadata: $metadata, localizedData: $localizedData)';
 
   @override
   bool operator ==(Object other) =>
@@ -242,13 +244,13 @@ class Meal {
           id == other.id &&
           name == other.name &&
           emoji == other.emoji &&
-          createdAt == other.createdAt &&
+          mealDateTime == other.mealDateTime &&
           nutrition == other.nutrition &&
           foods == other.foods &&
           mealSummary == other.mealSummary &&
           originalText == other.originalText &&
           isLoading == other.isLoading &&
-          aiGenerationRequestedAt == other.aiGenerationRequestedAt &&
+          createdAt == other.createdAt &&
           errors == other.errors &&
           imageStoragePath == other.imageStoragePath &&
           imageBlurHash == other.imageBlurHash &&
@@ -260,13 +262,13 @@ class Meal {
       id.hashCode ^
       name.hashCode ^
       emoji.hashCode ^
-      createdAt.hashCode ^
+      mealDateTime.hashCode ^
       nutrition.hashCode ^
       foods.hashCode ^
       mealSummary.hashCode ^
       originalText.hashCode ^
       isLoading.hashCode ^
-      aiGenerationRequestedAt.hashCode ^
+      createdAt.hashCode ^
       errors.hashCode ^
       imageStoragePath.hashCode ^
       imageBlurHash.hashCode ^

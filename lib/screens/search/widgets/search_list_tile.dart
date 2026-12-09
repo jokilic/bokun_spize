@@ -40,14 +40,14 @@ class SearchListTile extends StatelessWidget {
     final titleText = isLoading ? meal.originalText ?? '📷' : capitalizeFirstLetter(meal.name) ?? '📷';
 
     final date = getDateString(
-      date: meal.createdAt,
+      date: meal.mealDateTime,
       dateFormat: 'EEEE, dd MMM',
       languageCode: context.locale.languageCode,
       includeYearIfNotCurrentYear: true,
     );
 
     final time = getDateString(
-      date: meal.createdAt,
+      date: meal.mealDateTime,
       dateFormat: 'HH:mm',
       useTodayYesterdayTomorrow: false,
       languageCode: context.locale.languageCode,

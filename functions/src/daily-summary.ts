@@ -7,9 +7,9 @@ import {
   DocumentReference,
   Timestamp,
 } from "firebase-admin/firestore";
-import {DateTime} from "luxon";
+import { DateTime } from "luxon";
 
-import {ACCOUNT_DELETION_JOBS} from "./account-deletion";
+import { ACCOUNT_DELETION_JOBS } from "./account-deletion";
 import {
   DAILY_SUMMARY_MAX_FOODS_PER_MEAL,
   DAILY_SUMMARY_MAX_NAME_LENGTH,
@@ -21,8 +21,8 @@ import {
   GeneratedDailySummaryBodies,
   generateDailySummaryBodies,
 } from "./daily-summary-ai";
-import {SupportedLocale} from "./notification-config";
-import {getValidTimezone} from "./scheduling";
+import { SupportedLocale } from "./notification-config";
+import { getValidTimezone } from "./scheduling";
 
 /** Calendar-day interval used by the summary query */
 export interface DailySummaryPeriod {
@@ -53,13 +53,13 @@ export function isCompletedDailySummaryMeal(data: DocumentData): boolean {
     typeof data.name === "string" &&
     data.name.trim().length > 0
   ) || (
-    typeof localizedName === "object" &&
-    localizedName !== null &&
-    typeof localizedName.en === "string" &&
-    localizedName.en.trim().length > 0 &&
-    typeof localizedName.hr === "string" &&
-    localizedName.hr.trim().length > 0
-  );
+      typeof localizedName === "object" &&
+      localizedName !== null &&
+      typeof localizedName.en === "string" &&
+      localizedName.en.trim().length > 0 &&
+      typeof localizedName.hr === "string" &&
+      localizedName.hr.trim().length > 0
+    );
   const hasNoErrors = errors === null ||
     errors === undefined ||
     (Array.isArray(errors) && errors.length === 0);
@@ -91,7 +91,7 @@ export function readDailySummaryLabel(value: unknown, maximumLength: number): Da
   const localized = value as Record<string, unknown>;
   const en = normalizeDailySummaryLabel(localized.en, maximumLength);
   const hr = normalizeDailySummaryLabel(localized.hr, maximumLength);
-  return en === undefined && hr === undefined ? undefined : {en, hr};
+  return en === undefined && hr === undefined ? undefined : { en, hr };
 }
 
 /** Recognizes valid portion and nutrition values without coercing strings */
@@ -105,7 +105,7 @@ export function readDailySummaryNutrition(value: unknown): DailySummaryNutrition
     return undefined;
   }
 
-  const {calories, protein, carbs, fat} = value as Record<string, unknown>;
+  const { calories, protein, carbs, fat } = value as Record<string, unknown>;
   if (
     !isDailySummaryNumber(calories) ||
     !isDailySummaryNumber(protein) ||
@@ -115,7 +115,7 @@ export function readDailySummaryNutrition(value: unknown): DailySummaryNutrition
     return undefined;
   }
 
-  return {calories, protein, carbs, fat};
+  return { calories, protein, carbs, fat };
 }
 
 /** Keeps a named food and its valid portion fields */
@@ -161,7 +161,7 @@ export function readDailySummaryMeal(data: DocumentData): DailySummaryMeal | und
     }
   }
 
-  return {name, foods, nutrition: readDailySummaryNutrition(data.nutrition)};
+  return { name, foods, nutrition: readDailySummaryNutrition(data.nutrition) };
 }
 
 /** Resolves yesterday's exact local-day bounds for a summary occurrence */
@@ -170,14 +170,14 @@ export function getDailySummaryPeriod(
   timezone: string,
 ): DailySummaryPeriod {
   const zone = getValidTimezone(timezone);
-  const summaryOccurrence = DateTime.fromJSDate(scheduledAt, {zone: "utc"})
+  const summaryOccurrence = DateTime.fromJSDate(scheduledAt, { zone: "utc" })
     .setZone(zone);
-  const mealDay = summaryOccurrence.startOf("day").minus({days: 1});
+  const mealDay = summaryOccurrence.startOf("day").minus({ days: 1 });
 
   return {
     timezone: zone,
     start: mealDay.toUTC().toJSDate(),
-    end: mealDay.plus({days: 1}).toUTC().toJSDate(),
+    end: mealDay.plus({ days: 1 }).toUTC().toJSDate(),
     summaryAt: summaryOccurrence.toUTC().toJSDate(),
     summaryKey: summaryOccurrence.toFormat("yyyy-LL-dd_HH-mm"),
   };
@@ -202,9 +202,9 @@ export async function buildAndStoreDailySummary(
   const end = Timestamp.fromDate(period.end);
   const mealSnapshot = await userReference
     .collection("meals")
-    .where("createdAt", ">=", start)
-    .where("createdAt", "<", end)
-    .orderBy("createdAt", "asc")
+    .where("mealDateTime", ">=", start)
+    .where("mealDateTime", "<", end)
+    .orderBy("mealDateTime", "asc")
     .select("name", "foods", "nutrition", "isLoading", "errors")
     .get();
   const meals = mealSnapshot.docs.flatMap((document) => {

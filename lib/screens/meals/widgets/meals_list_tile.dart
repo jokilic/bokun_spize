@@ -43,7 +43,7 @@ class MealsListTile extends StatelessWidget {
         : capitalizeFirstLetter(meal.name) ?? '📷';
 
     final subtitleText = getDateString(
-      date: meal.createdAt,
+      date: meal.mealDateTime,
       dateFormat: 'HH:mm',
       useTodayYesterdayTomorrow: false,
       languageCode: context.locale.languageCode,

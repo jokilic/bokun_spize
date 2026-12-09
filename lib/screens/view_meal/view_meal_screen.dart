@@ -38,7 +38,7 @@ class ViewMealScreen extends WatchingWidget {
   @override
   Widget build(BuildContext context) {
     final mealName = passedMeal.name ?? passedMeal.originalText ?? '--';
-    final createdAt = passedMeal.createdAt;
+    final mealDateTime = passedMeal.mealDateTime;
 
     final emoji = passedMeal.emoji;
     final imageStoragePath = passedMeal.imageStoragePath;
@@ -61,14 +61,14 @@ class ViewMealScreen extends WatchingWidget {
     final hasError = passedMeal.errors?.isNotEmpty ?? false;
 
     final date = getDateString(
-      date: createdAt,
+      date: mealDateTime,
       dateFormat: 'EEEE, dd MMM',
       languageCode: context.locale.languageCode,
       includeYearIfNotCurrentYear: true,
     );
 
     final time = getDateString(
-      date: createdAt,
+      date: mealDateTime,
       dateFormat: 'HH:mm',
       useTodayYesterdayTomorrow: false,
       languageCode: context.locale.languageCode,

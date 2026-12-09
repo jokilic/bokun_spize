@@ -56,7 +56,7 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
   void init() {
     final meal = passedMeal;
     final mealTime = meal != null && !isCopyingMeal
-        ? meal.createdAt
+        ? meal.mealDateTime
         : roundUpToFiveMinuteInterval(
             DateTime.now(),
           );

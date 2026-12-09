@@ -999,7 +999,6 @@ export function rejectPendingAIMeal(
     errors: [message],
     metadata: { methodOfCreation: "ai" },
     aiGenerationLanguage: FieldValue.delete(),
-    aiGenerationRequestedAt: FieldValue.delete(),
   });
 }
 
@@ -1238,7 +1237,6 @@ export async function processCallableAIMeal(
       errors: [message],
       metadata: { methodOfCreation: "ai", duration },
       aiGenerationLanguage: FieldValue.delete(),
-      aiGenerationRequestedAt: FieldValue.delete(),
     }, "failed");
 
     return { success: false };
@@ -1272,7 +1270,6 @@ export async function processCallableAIMeal(
     isLoading: false,
     errors: imageUploadFailed ? [getMealImageUploadError(input.languageCode)] : null,
     aiGenerationLanguage: FieldValue.delete(),
-    aiGenerationRequestedAt: FieldValue.delete(),
   }, imageUploadFailed ? "failed" : "successful");
 
   if (!finalized && uploadedImage !== null) {
