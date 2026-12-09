@@ -447,7 +447,6 @@ class _UserMetricsSheetState extends State<UserMetricsSheet> {
                                           child: AnimatedDigitWidget(
                                             value: currentAge,
                                             loop: false,
-                                            duration: BokunSpizeDurations.animation,
                                             curve: Curves.easeIn,
                                             textStyle: context.textStyles.metricEditorValue,
                                           ),

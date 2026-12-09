@@ -974,7 +974,6 @@ class ViewMealScreen extends WatchingWidget {
       fractionDigits: decimalIndex < 0 ? 0 : formattedValue.length - decimalIndex - 1,
       suffix: 'gramUnit'.tr(),
       loop: false,
-      duration: BokunSpizeDurations.animation,
       curve: Curves.easeIn,
       textStyle: context.textStyles.expandedAppBarNutritionValue,
     );

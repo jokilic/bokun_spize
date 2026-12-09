@@ -196,22 +196,24 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     );
   }
 
-  /// Opens the AI meal form or paywall based on Plus status and the weekly allowance
+  /// Opens the AI meal form or paywall based on Plus status and the weekly limit settings
   Future<void> onAddAIMealPressed(
     BuildContext context, {
     required String languageCode,
     required bool isPlus,
+    required bool weeklyLimitDisabled,
     required int? remainingFreeAICalls,
   }) async {
     final uid = firebase.auth.currentUser?.uid;
+    final needsFreeMeal = !isPlus && !weeklyLimitDisabled;
 
-    /// Some values are missing, don't do anything
-    if (uid == null || !context.mounted || (!isPlus && remainingFreeAICalls == null)) {
+    /// Wait for the remaining count when the weekly limit applies to this user
+    if (uid == null || !context.mounted || (needsFreeMeal && remainingFreeAICalls == null)) {
       return;
     }
 
-    /// User is not `plus` and has no remaining free AI calls, open [PaywallSheet]
-    if (!isPlus && remainingFreeAICalls == 0) {
+    /// Open [PaywallSheet] when the user has exhausted their weekly allowance
+    if (needsFreeMeal && remainingFreeAICalls == 0) {
       await showBlurredModalBottomSheet<bool>(
         context: context,
         builder: (_) => const PaywallSheet(

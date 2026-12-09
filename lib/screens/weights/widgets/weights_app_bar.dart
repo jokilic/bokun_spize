@@ -279,7 +279,6 @@ class FadingFlexibleTitle extends StatelessWidget {
                           value: currentWeight,
                           fractionDigits: 1,
                           loop: false,
-                          duration: BokunSpizeDurations.animation,
                           curve: Curves.easeIn,
                           textStyle: context.textStyles.appBarPrimaryValue.copyWith(
                             color: context.colors.carbs,

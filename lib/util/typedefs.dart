@@ -9,6 +9,8 @@ typedef MealSummary = ({String en, String hr, MealType? mealType});
 
 typedef AIMealResult = ({String? words, DateTime? dateTime, File? imageFile});
 
+typedef AIMealAllowance = ({bool weeklyLimitEnabled, int? remainingFreeAICalls});
+
 typedef MealImageUploadResult = ({String imageStoragePath, String? imageBlurHash});
 
 typedef ManualMealResult = ({String name, DateTime? dateTime, Nutrition? nutrition, List<Food>? foods, File? imageFile, String? imageStoragePath});

@@ -1523,8 +1523,8 @@ class FirebaseService {
     return response.data as bool;
   }
 
-  /// Fetches the weekly limit and watches completed AI meals for the signed-in user
-  Stream<int?> listenToAIMealAllowance() async* {
+  /// Fetches the weekly limit settings and watches usage when the limit is enabled
+  Stream<AIMealAllowance?> listenToAIMealAllowance() async* {
     final uid = userUid;
 
     if (uid == null) {
@@ -1534,19 +1534,30 @@ class FirebaseService {
 
     final int weeklyLimit;
     try {
-      final response = await functions.httpsCallable('getAIMealFreeWeeklyLimit').call<int>();
-      weeklyLimit = response.data;
+      // TODO: Let's parse weeklyLimitEnabled and weeklyLimit into proper models instead of this
+      final response = await functions.httpsCallable('getAIMealFreeWeeklyConfig').call<Map<Object?, Object?>>();
+      final weeklyLimitEnabled = response.data['weeklyLimitEnabled'] as bool;
+
+      if (!weeklyLimitEnabled) {
+        yield (
+          weeklyLimitEnabled: false,
+          remainingFreeAICalls: null,
+        );
+        return;
+      }
+
+      weeklyLimit = response.data['weeklyLimit'] as int;
     } catch (error, stackTrace) {
       reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        reason: 'get_ai_meal_free_weekly_limit',
+        reason: 'get_ai_meal_free_weekly_config',
       );
       yield null;
       return;
     }
 
-    final updates = StreamController<int?>();
+    final updates = StreamController<AIMealAllowance>();
     List<Timestamp>? completed;
     Timer? weekReset;
 
@@ -1556,7 +1567,10 @@ class FirebaseService {
       final attempts = completed;
 
       if (attempts == null) {
-        updates.add(null);
+        updates.add((
+          weeklyLimitEnabled: true,
+          remainingFreeAICalls: null,
+        ));
         return;
       }
 
@@ -1580,7 +1594,10 @@ class FirebaseService {
           .length;
 
       updates.add(
-        (weeklyLimit - used).clamp(0, weeklyLimit),
+        (
+          weeklyLimitEnabled: true,
+          remainingFreeAICalls: (weeklyLimit - used).clamp(0, weeklyLimit),
+        ),
       );
 
       weekReset = Timer(

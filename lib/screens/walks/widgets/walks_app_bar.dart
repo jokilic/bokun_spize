@@ -281,7 +281,6 @@ class FadingFlexibleTitle extends StatelessWidget {
                         AnimatedDigitWidget(
                           value: currentSteps ?? 0,
                           loop: false,
-                          duration: BokunSpizeDurations.animation,
                           curve: Curves.easeIn,
                           textStyle: context.textStyles.appBarPrimaryValue.copyWith(
                             color: context.colors.fat,

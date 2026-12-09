@@ -396,7 +396,6 @@ class FadingFlexibleTitle extends StatelessWidget {
                   AnimatedDigitWidget(
                     value: currentCalories.round(),
                     loop: false,
-                    duration: BokunSpizeDurations.animation,
                     curve: Curves.easeIn,
                     textStyle: context.textStyles.appBarPrimaryValue.copyWith(
                       color: context.colors.protein,
@@ -733,7 +732,6 @@ class FadingFlexibleTitle extends StatelessWidget {
       value: num.parse(formattedValue),
       fractionDigits: decimalIndex < 0 ? 0 : formattedValue.length - decimalIndex - 1,
       loop: false,
-      duration: BokunSpizeDurations.animation,
       curve: Curves.easeIn,
       textStyle: context.textStyles.appBarNutritionValue,
     );

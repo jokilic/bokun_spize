@@ -18,6 +18,7 @@ import '../../util/analytics.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
+import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
 import '../search/search_screen.dart';
@@ -65,13 +66,15 @@ class _MealsScreenState extends State<MealsScreen> {
     final state = watchIt<MealsController>().value;
     final isPlus = watchIt<SubscriptionsService>().value == SubscriptionStatus.subscribed;
 
-    /// Tracks the remaining allowance from the configured limit and completed AI meals
-    final remainingFreeAICalls = watchStream<FirebaseService, int?>(
+    /// Tracks whether the backend enforces the weekly limit and how many free meals remain
+    final aiMealAllowance = watchStream<FirebaseService, AIMealAllowance?>(
       (firebaseService) => firebaseService.listenToAIMealAllowance(),
     ).data;
+    final remainingFreeAICalls = aiMealAllowance?.remainingFreeAICalls;
+    final weeklyLimitDisabled = aiMealAllowance?.weeklyLimitEnabled == false;
 
-    /// `Plus` users can press the AI meal button before the allowance loads
-    final canPressAIMealButton = isPlus || remainingFreeAICalls != null;
+    /// Plus users and users without a weekly limit can press the button without a remaining count
+    final canPressAIMealButton = isPlus || weeklyLimitDisabled || remainingFreeAICalls != null;
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
@@ -211,6 +214,7 @@ class _MealsScreenState extends State<MealsScreen> {
                                       context,
                                       languageCode: context.locale.languageCode,
                                       isPlus: isPlus,
+                                      weeklyLimitDisabled: weeklyLimitDisabled,
                                       remainingFreeAICalls: remainingFreeAICalls,
                                     );
                                   }
