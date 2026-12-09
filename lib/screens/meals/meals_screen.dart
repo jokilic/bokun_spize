@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,9 +69,6 @@ class _MealsScreenState extends State<MealsScreen> {
     final remainingFreeAICalls = watchStream<FirebaseService, int?>(
       (firebaseService) => firebaseService.listenToAIMealAllowance(),
     ).data;
-
-    debugPrint('[SUBSCRIPTION STATUS] -> ${subscriptionStatus.name}');
-    debugPrint('[REMAINING FREE AI CALLS] -> ${remainingFreeAICalls ?? 'unknown'}');
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
@@ -189,27 +185,57 @@ class _MealsScreenState extends State<MealsScreen> {
                   SizedBox(
                     height: 68,
                     width: 68,
-                    child: FloatingActionButton(
-                      heroTag: const ValueKey('meals-add-meal-fab'),
-                      elevation: 0,
-                      backgroundColor: context.colors.protein,
-                      foregroundColor: context.colors.listTileBackground,
-                      splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                      hoverColor: Colors.transparent,
-                      focusColor: Colors.transparent,
-                      shape: const CircleBorder(),
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        mealsController.onAddAIMealPressed(
-                          context,
-                          languageCode: context.locale.languageCode,
-                        );
-                      },
-                      child: PhosphorIcon(
-                        PhosphorIconsBold.sparkle,
-                        color: context.colors.buttonText,
-                        size: 32,
-                      ),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        ///
+                        /// BUTTON
+                        ///
+                        Positioned.fill(
+                          child: FloatingActionButton(
+                            heroTag: const ValueKey('meals-add-meal-fab'),
+                            elevation: 0,
+                            backgroundColor: context.colors.protein,
+                            foregroundColor: context.colors.listTileBackground,
+                            splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                            hoverColor: Colors.transparent,
+                            focusColor: Colors.transparent,
+                            shape: const CircleBorder(),
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              mealsController.onAddAIMealPressed(
+                                context,
+                                languageCode: context.locale.languageCode,
+                              );
+                            },
+                            child: PhosphorIcon(
+                              PhosphorIconsBold.sparkle,
+                              color: context.colors.buttonText,
+                              size: 32,
+                            ),
+                          ),
+                        ),
+
+                        ///
+                        /// FREE AI CALLS
+                        ///
+                        Positioned(
+                          top: -10,
+                          right: -4,
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: context.colors.protein,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '$remainingFreeAICalls',
+                              style: context.textStyles.fabText,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

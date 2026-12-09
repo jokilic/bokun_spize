@@ -204,6 +204,12 @@ class BokunSpizeTextStyles {
 
   static const TextStyle smallButton = dateTimeButton;
 
+  static const TextStyle fabText = TextStyle(
+    fontFamily: epilogueFontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w900,
+  );
+
   ///
   /// TEXT FIELDS
   ///
@@ -529,6 +535,7 @@ enum BokunSpizeTextStyleToken {
   imageSourceAction(BokunSpizeTextStyles.imageSourceAction),
   dateTimeButton(BokunSpizeTextStyles.dateTimeButton),
   smallButton(BokunSpizeTextStyles.smallButton),
+  fabText(BokunSpizeTextStyles.fabText),
   textFieldLabel(BokunSpizeTextStyles.textFieldLabel),
   textFieldText(BokunSpizeTextStyles.textFieldText),
   textFieldHint(BokunSpizeTextStyles.textFieldHint),
@@ -629,6 +636,7 @@ class BokunSpizeTextThemesExtension extends ThemeExtension<BokunSpizeTextThemesE
   TextStyle get imageSourceAction => resolve(BokunSpizeTextStyleToken.imageSourceAction);
   TextStyle get dateTimeButton => resolve(BokunSpizeTextStyleToken.dateTimeButton);
   TextStyle get smallButton => resolve(BokunSpizeTextStyleToken.smallButton);
+  TextStyle get fabText => resolve(BokunSpizeTextStyleToken.fabText);
   TextStyle get textFieldLabel => resolve(BokunSpizeTextStyleToken.textFieldLabel);
   TextStyle get textFieldText => resolve(BokunSpizeTextStyleToken.textFieldText);
   TextStyle get textFieldHint => resolve(BokunSpizeTextStyleToken.textFieldHint);
@@ -822,6 +830,9 @@ BokunSpizeTextThemesExtension getTextThemesExtension({
   );
   styles[BokunSpizeTextStyleToken.appVersion] = BokunSpizeTextStyleToken.appVersion.style.copyWith(
     color: colorsExtension.text.withValues(alpha: 0.7),
+  );
+  styles[BokunSpizeTextStyleToken.fabText] = BokunSpizeTextStyleToken.fabText.style.copyWith(
+    color: colorsExtension.listTileBackground,
   );
 
   return BokunSpizeTextThemesExtension(styles: styles);
