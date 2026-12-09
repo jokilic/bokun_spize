@@ -1,7 +1,5 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
-- [ ] Put all `Durations` from code into `durations.dart`
 - [ ] Implement anouncement notifications
 - [ ] Number of free AI calls in `MealsScreen` FAB
 - [ ] Perhaps put meal summary at the top in `ViewMealScreen`
@@ -16,6 +14,7 @@
 - [ ] Update `Readme.md`
 - [ ] Forgot password email
 - [ ] Check `.env` and `.env.bokun-spize`
+- [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database
 - [ ] Firebase App Check
     - [ ] Add the Play App Signing SHA-256

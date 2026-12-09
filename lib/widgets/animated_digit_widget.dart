@@ -16,6 +16,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../constants/durations.dart';
+
 /// The smallest possible value of an int within 64 bits.
 const int intMinValue = -9007199254740991;
 
@@ -249,7 +251,7 @@ class SingleDigitData {
       return null;
     }
 
-    final d = duration ?? const Duration(milliseconds: 300);
+    final d = duration ?? BokunSpizeDurations.animation;
     final c = curve ?? Curves.easeInOut;
 
     WidgetsBindingx.instance?.addPostFrameCallback((_) {
@@ -586,7 +588,7 @@ class AnimatedDigitWidget extends StatefulWidget {
     TextStyle? textStyle,
     this.controller,
     this.value,
-    this.duration = const Duration(milliseconds: 300),
+    this.duration = BokunSpizeDurations.animation,
     this.curve = Curves.easeInOut,
     this.boxDecoration,
     this.fractionDigits = 0,

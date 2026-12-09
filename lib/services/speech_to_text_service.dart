@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../constants/durations.dart';
 import '../util/analytics.dart';
 import 'analytics_service.dart';
 
@@ -130,8 +131,8 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
           );
         },
         listenOptions: SpeechListenOptions(
-          listenFor: const Duration(minutes: 5),
-          pauseFor: const Duration(seconds: 30),
+          listenFor: BokunSpizeDurations.speechListenFor,
+          pauseFor: BokunSpizeDurations.speechPauseFor,
           localeId: locale,
           listenMode: ListenMode.dictation,
         ),

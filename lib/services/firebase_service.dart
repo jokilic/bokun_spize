@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:uuid/uuid.dart';
 
+import '../constants/durations.dart';
 import '../models/contact_message/contact_message.dart';
 import '../models/meal/ai_meal_quota_error.dart';
 import '../models/meal/meal.dart';
@@ -1301,7 +1302,9 @@ class FirebaseService {
   Future<void> deleteAbandonedLoadingMeals() async {
     try {
       final user = await auth.authStateChanges().where((user) => user != null).cast<User>().first;
-      final cutoff = DateTime.now().subtract(const Duration(minutes: 5));
+      final cutoff = DateTime.now().subtract(
+        BokunSpizeDurations.loadingMealsCutoff,
+      );
 
       final snapshot = await firestore
           .collection('users')
@@ -1563,21 +1566,25 @@ class FirebaseService {
         now.month,
         now.day,
       );
+
       final weekStart = midnight.subtract(
         Duration(
           days: now.weekday - DateTime.monday,
         ),
       );
+
       final used = attempts
           .where(
             (attempt) => !attempt.toDate().isBefore(weekStart),
           )
           .length;
+
       updates.add(
         (weeklyLimit - used).clamp(0, weeklyLimit),
       );
+
       weekReset = Timer(
-        weekStart.add(const Duration(days: 7)).difference(now),
+        weekStart.add(BokunSpizeDurations.week).difference(now),
         updateAllowance,
       );
     }

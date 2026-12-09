@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 
+import '../constants/durations.dart';
 import '../models/notification/notification_device.dart';
 import '../models/notification/notification_payload.dart';
 import '../models/notification/notification_settings.dart';
@@ -98,7 +99,7 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   /// VARIABLES
   ///
 
-  bool isInitialized = false;
+  var isInitialized = false;
 
   StreamSubscription<RemoteMessage>? openedMessageSubscription;
 
@@ -117,18 +118,10 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   String? activeAnnouncementTopic;
   String? registrationLocale;
 
-  int registrationRetryAttempt = 0;
-  bool registrationFailureReported = false;
-  bool announcementTopicsReconciled = false;
-  bool announcementTopicLoaded = false;
-
-  static const registrationRetryDelays = <Duration>[
-    Duration(seconds: 15),
-    Duration(seconds: 30),
-    Duration(minutes: 1),
-    Duration(minutes: 2),
-    Duration(minutes: 5),
-  ];
+  var registrationRetryAttempt = 0;
+  var registrationFailureReported = false;
+  var announcementTopicsReconciled = false;
+  var announcementTopicLoaded = false;
 
   ///
   /// GETTERS
@@ -545,7 +538,7 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
         'Synchronizing the notification registration failed',
         error: notificationErrorCode(error),
       );
-      if (!registrationFailureReported && registrationRetryAttempt >= registrationRetryDelays.length) {
+      if (!registrationFailureReported && registrationRetryAttempt >= BokunSpizeDurations.notificationRegistrationRetryDelays.length) {
         registrationFailureReported = true;
         reportHandledError(
           error: error,
@@ -637,8 +630,10 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       return;
     }
 
-    final delayIndex = registrationRetryAttempt < registrationRetryDelays.length ? registrationRetryAttempt : registrationRetryDelays.length - 1;
-    final delay = registrationRetryDelays[delayIndex];
+    final delayIndex = registrationRetryAttempt < BokunSpizeDurations.notificationRegistrationRetryDelays.length
+        ? registrationRetryAttempt
+        : BokunSpizeDurations.notificationRegistrationRetryDelays.length - 1;
+    final delay = BokunSpizeDurations.notificationRegistrationRetryDelays[delayIndex];
 
     registrationRetryAttempt += 1;
     registrationRetryTimer = Timer(
