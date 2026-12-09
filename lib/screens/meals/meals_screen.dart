@@ -63,7 +63,7 @@ class _MealsScreenState extends State<MealsScreen> {
     final mealsController = getIt.get<MealsController>();
 
     final state = watchIt<MealsController>().value;
-    final subscriptionStatus = watchIt<SubscriptionsService>().value;
+    final isPlus = watchIt<SubscriptionsService>().value == SubscriptionStatus.subscribed;
 
     /// Tracks the remaining allowance from the configured limit and completed AI meals
     final remainingFreeAICalls = watchStream<FirebaseService, int?>(
@@ -71,7 +71,7 @@ class _MealsScreenState extends State<MealsScreen> {
     ).data;
 
     /// `Plus` users can press the AI meal button before the allowance loads
-    final canPressAIMealButton = subscriptionStatus == SubscriptionStatus.subscribed || remainingFreeAICalls != null;
+    final canPressAIMealButton = isPlus || remainingFreeAICalls != null;
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
@@ -210,6 +210,8 @@ class _MealsScreenState extends State<MealsScreen> {
                                     mealsController.onAddAIMealPressed(
                                       context,
                                       languageCode: context.locale.languageCode,
+                                      isPlus: isPlus,
+                                      remainingFreeAICalls: remainingFreeAICalls,
                                     );
                                   }
                                 : null,
