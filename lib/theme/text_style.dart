@@ -423,12 +423,16 @@ class BokunSpizeTextStyles {
     fontWeight: FontWeight.w500,
   );
 
-  static const TextStyle infoCardTitle = graphTooltipValue;
+  static const TextStyle infoCardTitle = TextStyle(
+    fontFamily: epilogueFontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w900,
+  );
 
   static const TextStyle infoCardDescription = TextStyle(
     fontFamily: plusJakartaSansFontFamily,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
   );
 
   static const TextStyle goalCalculationLabel = TextStyle(

@@ -513,7 +513,6 @@ class ViewMealScreen extends WatchingWidget {
                             AnimatedDigitWidget(
                               value: nutrition?.calories != null ? nutrition?.calories.round() : 0,
                               loop: false,
-                              duration: BokunSpizeDurations.animation,
                               curve: Curves.easeIn,
                               textStyle: context.textStyles.expandedAppBarPrimaryValue.copyWith(
                                 color: context.colors.protein,
@@ -745,6 +744,65 @@ class ViewMealScreen extends WatchingWidget {
               ),
             ),
 
+            if (passedMeal.mealSummary != null) ...[
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 16),
+              ),
+
+              ///
+              /// MEAL SUMMARY TITLE
+              ///
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: marginHorizontal,
+                  vertical: 8,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Animate(
+                    delay: BokunSpizeDurations.stateTransitionStagger * 6,
+                    effects: const [
+                      FadeEffect(
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOut,
+                      ),
+                      MoveEffect(
+                        begin: Offset(0, 8),
+                        end: Offset.zero,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ],
+                    child: Text(
+                      'viewMealSummaryTitle'.tr(),
+                      style: context.textStyles.sectionTitle,
+                    ),
+                  ),
+                ),
+              ),
+
+              ///
+              /// MEAL SUMMARY
+              ///
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: marginHorizontal,
+                  vertical: 8,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: ViewMealSummaryCard(
+                    summary: passedMeal.mealSummary!,
+                    icon: getMealTypeIcon(
+                      passedMeal.mealSummary!.mealType,
+                    ),
+                    color: imageBackgroundColor,
+                    title: getMealTypeTitle(
+                      passedMeal.mealSummary!.mealType,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+
             if (foods?.isNotEmpty ?? false) ...[
               const SliverToBoxAdapter(
                 child: SizedBox(height: 16),
@@ -809,65 +867,6 @@ class ViewMealScreen extends WatchingWidget {
                           ),
                         ),
                     ],
-                  ),
-                ),
-              ),
-            ],
-
-            if (passedMeal.mealSummary != null) ...[
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 16),
-              ),
-
-              ///
-              /// MEAL SUMMARY TITLE
-              ///
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: marginHorizontal,
-                  vertical: 8,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * 6,
-                    effects: const [
-                      FadeEffect(
-                        duration: BokunSpizeDurations.animation,
-                        curve: Curves.easeOut,
-                      ),
-                      MoveEffect(
-                        begin: Offset(0, 8),
-                        end: Offset.zero,
-                        duration: BokunSpizeDurations.animation,
-                        curve: Curves.easeOutCubic,
-                      ),
-                    ],
-                    child: Text(
-                      'viewMealSummaryTitle'.tr(),
-                      style: context.textStyles.sectionTitle,
-                    ),
-                  ),
-                ),
-              ),
-
-              ///
-              /// MEAL SUMMARY
-              ///
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: marginHorizontal,
-                  vertical: 8,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: ViewMealSummaryCard(
-                    summary: passedMeal.mealSummary!,
-                    icon: getMealTypeIcon(
-                      passedMeal.mealSummary!.mealType,
-                    ),
-                    color: imageBackgroundColor,
-                    title: getMealTypeTitle(
-                      passedMeal.mealSummary!.mealType,
-                    ),
                   ),
                 ),
               ),
