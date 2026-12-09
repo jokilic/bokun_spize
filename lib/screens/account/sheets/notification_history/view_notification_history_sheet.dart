@@ -76,7 +76,7 @@ Future<void> openDailySummarySheet(
   ),
 );
 
-/// Opens the same support reply detail whether reached from history or a push
+/// Opens a saved support reply from notification history
 Future<void> openSupportReplySheet(
   BuildContext context, {
   required SupportReply supportReply,

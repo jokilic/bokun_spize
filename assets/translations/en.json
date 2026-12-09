@@ -149,7 +149,6 @@
     "notificationHistoryEmptyTitle": "No notification history",
     "notificationHistoryEmptySubtitle": "Daily summaries and support replies will appear here",
     "notificationSupportReplyTitle": "Support reply",
-    "notificationSupportReplyUnavailable": "This support reply is unavailable.",
     "notificationSupportReplyDeleteFailure": "Couldn't delete the support reply.",
     "supportReplyText": "Reply",
     "supportReplyHint": "Write a reply to this message",

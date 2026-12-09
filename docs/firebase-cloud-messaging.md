@@ -47,7 +47,7 @@ At the scheduled time, the dispatcher queries complete meal documents from the p
 
 The admin-only `replyToContactMessage` callable records one reply per contact message. It stores the text and sending time at `users/{uid}/notificationSupportReplies/{contactMessageId}` and keeps the replying admin and push status on the original contact message. The reply is visible in notification history as soon as it is saved, including for users without active push registrations. Repeating the callable returns the saved reply without resending the push.
 
-FCM sends a generic alert to the account's active devices using the `support_replies` Android channel and APNs thread. The payload includes the contact message ID so the app can open the user's saved reply. FCM acceptance indicates that the provider accepted the push request.
+FCM sends a generic alert to the account's active devices using the `support_replies` Android channel and APNs thread. Tapping the alert opens Account. FCM acceptance indicates that the provider accepted the push request.
 
 Server-side generation uses Vertex AI with the Cloud Function's Application Default Credentials. Model fallback order, system instructions, and response schemas for meal generation and daily summaries are source-controlled in the backend. The Google Cloud project must have the Vertex AI API enabled, and the function runtime service account must have permission to generate model content.
 
@@ -101,9 +101,8 @@ Every actionable message uses these stable string fields in its FCM `data` paylo
 | `route` | Yes | `meals`, `weights`, `walks`, `account` |
 | `sentAt` | Yes | An ISO-8601 timestamp |
 | `idempotencyKey` | Scheduled notifications | A stable occurrence key `{type}_{localDay}_{HH-mm}` |
-| `messageId` | Support replies | The contact message ID used to open the saved reply |
 
-Unknown, missing or malformed values are ignored safely. Notification taps route to the matching primary application screen. Support reply notifications open the specific reply from Account.
+Unknown, missing or malformed values are ignored safely. Notification taps route to the matching primary application screen.
 
 ## Physical-device verification
 

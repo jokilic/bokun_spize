@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:developer';
 import 'dart:ui';
 
@@ -32,57 +31,19 @@ class _AccountScreenState extends State<AccountScreen> {
   var isDeletingAccount = false;
   var isConfirmingDeletion = false;
 
-  late final NotificationService notification;
-
   bool get isAccountOperationInProgress => isLoggingOut || isDeletingAccount;
 
   @override
   void initState() {
     super.initState();
 
-    notification = getIt.get<NotificationService>();
-
     registerIfNotInitialized<AccountController>(
       () => AccountController(
         firebase: getIt.get<FirebaseService>(),
-        notification: notification,
+        notification: getIt.get<NotificationService>(),
         theme: getIt.get<ThemeService>(),
       ),
     );
-
-    notification.pendingSupportReplyId.addListener(scheduleSupportReplyOpen);
-    scheduleSupportReplyOpen();
-  }
-
-  @override
-  void dispose() {
-    notification.pendingSupportReplyId.removeListener(scheduleSupportReplyOpen);
-    super.dispose();
-  }
-
-  /// Opens a tapped support reply after the Account screen has mounted
-  void scheduleSupportReplyOpen() {
-    if (notification.pendingSupportReplyId.value == null) {
-      return;
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) {
-        final messageId = notification.pendingSupportReplyId.value;
-        if (!mounted || messageId == null) {
-          return;
-        }
-
-        notification.pendingSupportReplyId.value = null;
-
-        getIt.get<AccountController>().openSupportReplyFromNotification(
-          context: context,
-          messageId: messageId,
-        );
-      },
-    );
-
-    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   /// Signs out and cancels user-specific listeners

@@ -398,23 +398,6 @@ class FirebaseService {
     }
   }
 
-  /// Loads a reply by the ID supplied in the notification payload
-  Future<SupportReply?> getSupportReply(String messageId) async {
-    final uid = userUid;
-    if (uid == null) {
-      return null;
-    }
-
-    try {
-      final document = await supportRepliesFor(uid).doc(messageId).get();
-      final data = document.data();
-      return data == null || uid != userUid ? null : SupportReply.fromMap(data, id: document.id);
-    } on FirebaseException catch (error) {
-      log('Loading the support reply failed', error: error.code);
-      return null;
-    }
-  }
-
   /// Removes a support reply from the current user's history
   Future<bool> deleteSupportReply({required SupportReply supportReply}) async {
     final uid = userUid;

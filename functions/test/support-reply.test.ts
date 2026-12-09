@@ -80,7 +80,7 @@ describe("support replies", () => {
     expect(sendEachForMulticast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       fids: ["sender-fid"],
       notification: {title: "Support reply", body: "You have a reply from support."},
-      data: {type: "supportReply", route: "account", sentAt: expect.any(String), messageId: "message"},
+      data: {type: "supportReply", route: "account", sentAt: expect.any(String)},
     }));
   });
 

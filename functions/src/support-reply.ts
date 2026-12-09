@@ -1,9 +1,9 @@
-import {DocumentReference, Firestore, Timestamp} from "firebase-admin/firestore";
-import {Messaging} from "firebase-admin/messaging";
+import { DocumentReference, Firestore, Timestamp } from "firebase-admin/firestore";
+import { Messaging } from "firebase-admin/messaging";
 import * as logger from "firebase-functions/logger";
-import {HttpsError} from "firebase-functions/v2/https";
+import { HttpsError } from "firebase-functions/v2/https";
 
-import {ACCOUNT_DELETION_JOBS} from "./account-deletion";
+import { ACCOUNT_DELETION_JOBS } from "./account-deletion";
 import {
   chunkDevices,
   DeviceRegistration,
@@ -14,8 +14,14 @@ import {
 export type SupportReplyPushStatus = "pending" | "accepted" | "partial" | "noDevices" | "failed";
 
 const supportReplyCopy = {
-  en: {title: "Support reply", body: "You have a reply from support."},
-  hr: {title: "Odgovor podrške", body: "Stigao vam je odgovor podrške."},
+  en: {
+    title: "Reply from support",
+    body: "View in your notifications",
+  },
+  hr: {
+    title: "Odgovor od podrške",
+    body: "Pogledaj u svojim obavijestima",
+  },
 };
 
 /** Saves the reply before contacting FCM and uses the contact document to enforce one reply */
@@ -23,8 +29,8 @@ export async function saveAndNotifySupportReply(
   firestore: Firestore,
   messaging: Messaging,
   adminUid: string,
-  data: {messageId?: unknown; text?: unknown} | null | undefined,
-): Promise<{text: string; pushStatus: SupportReplyPushStatus}> {
+  data: { messageId?: unknown; text?: unknown } | null | undefined,
+): Promise<{ text: string; pushStatus: SupportReplyPushStatus }> {
   const messageId = data?.messageId;
   const rawText = data?.text;
   if (typeof messageId !== "string" || messageId.length === 0 ||
@@ -51,7 +57,7 @@ export async function saveAndNotifySupportReply(
 
     const existing = contact.get("reply");
     if (existing !== undefined) {
-      return {existing: {text: existing.text as string, pushStatus: existing.pushStatus as SupportReplyPushStatus}};
+      return { existing: { text: existing.text as string, pushStatus: existing.pushStatus as SupportReplyPushStatus } };
     }
 
     const userUid = contact.get("userUid");
@@ -62,28 +68,28 @@ export async function saveAndNotifySupportReply(
 
     const user = users.doc(userUid);
     const sentAt = Timestamp.now();
-    const reply = {text, sentAt};
+    const reply = { text, sentAt };
     transaction.create(user.collection("notificationSupportReplies").doc(messageId), reply);
-    transaction.update(contactReference, {reply: {...reply, adminUid, pushStatus: "pending"}});
-    return {user, sentAt};
+    transaction.update(contactReference, { reply: { ...reply, adminUid, pushStatus: "pending" } });
+    return { user, sentAt };
   });
 
   if (reservation.existing !== undefined) {
     return reservation.existing;
   }
 
-  const {user, sentAt} = reservation;
+  const { user, sentAt } = reservation;
   const pushStatus = await notifySupportReply(messaging, user, messageId, sentAt.toDate());
   await firestore.runTransaction(async (transaction) => {
     const contact = await transaction.get(contactReference);
     // The admin may have deleted the contact message while FCM was processing the push
     const savedAt = contact.get("reply.sentAt");
     if (savedAt instanceof Timestamp && sentAt.isEqual(savedAt)) {
-      transaction.update(contactReference, {"reply.pushStatus": pushStatus});
+      transaction.update(contactReference, { "reply.pushStatus": pushStatus });
     }
   });
 
-  return {text, pushStatus};
+  return { text, pushStatus };
 }
 
 /** Sends localized alerts while keeping the reply text in the owner's Firestore history */
@@ -110,15 +116,14 @@ export async function notifySupportReply(
               type: "supportReply",
               route: "account",
               sentAt: sentAt.toISOString(),
-              messageId,
             },
             android: {
               priority: "high",
-              notification: {channelId: "support_replies", tag: messageId},
+              notification: { channelId: "support_replies", tag: messageId },
             },
             apns: {
-              headers: {"apns-push-type": "alert", "apns-priority": "10"},
-              payload: {aps: {threadId: "support_replies", sound: "default"}},
+              headers: { "apns-push-type": "alert", "apns-priority": "10" },
+              payload: { aps: { threadId: "support_replies", sound: "default" } },
             },
           });
           accepted += response.successCount;
@@ -130,7 +135,7 @@ export async function notifySupportReply(
             }
           }));
         } catch {
-          logger.warn("Support reply multicast request failed", {messageId, deviceCount: chunk.length});
+          logger.warn("Support reply multicast request failed", { messageId, deviceCount: chunk.length });
         }
       }
     }
@@ -140,7 +145,7 @@ export async function notifySupportReply(
     }
     return accepted > 0 ? "partial" : "failed";
   } catch {
-    logger.warn("Loading support reply notification devices failed", {messageId});
+    logger.warn("Loading support reply notification devices failed", { messageId });
     return "failed";
   }
 }
