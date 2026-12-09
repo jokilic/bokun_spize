@@ -1,20 +1,6 @@
 {
   "indexes": [
     {
-      "collectionGroup": "meals",
-      "queryScope": "COLLECTION_GROUP",
-      "fields": [
-        {
-          "fieldPath": "isLoading",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "aiGenerationRequestedAt",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "notificationSettings",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
@@ -46,6 +32,12 @@
   "fieldOverrides": [
     {
       "collectionGroup": "accountDeletionJobs",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "weeklyAIMealTriggers",
       "fieldPath": "expiresAt",
       "ttl": true,
       "indexes": []

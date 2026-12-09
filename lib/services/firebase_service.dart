@@ -68,8 +68,8 @@ class FirebaseService {
   /// INIT
   ///
 
-  /// Resolves abandoned loading meals from the manual image flow
-  void init() => deleteAbandonedManualMeals();
+  /// Starts loading meal cleanup for the first signed-in account after launch
+  void init() => deleteAbandonedLoadingMeals();
 
   ///
   /// GETTERS
@@ -1264,14 +1264,11 @@ class FirebaseService {
   /// MEALS
   ///
 
-  /// Deletes unfinished manual meals without touching backend AI jobs
-  Future<void> deleteAbandonedManualMeals() async {
+  /// Deletes unfinished manual meals and AI requests older than five minutes
+  Future<void> deleteAbandonedLoadingMeals() async {
     try {
-      final user = auth.currentUser;
-
-      if (user == null) {
-        return;
-      }
+      final user = await auth.authStateChanges().where((user) => user != null).cast<User>().first;
+      final cutoff = DateTime.now().subtract(const Duration(minutes: 5));
 
       final snapshot = await firestore
           .collection('users')
@@ -1286,25 +1283,61 @@ class FirebaseService {
               source: Source.server,
             ),
           );
-      final manualDocuments = snapshot.docs.where(
-        (document) => parseMealMetadata(document.data()).methodOfCreation == MealCreationMethod.manual,
-      );
+      final abandonedMeals = snapshot.docs.where((document) => isAbandonedLoadingMeal(document, cutoff));
 
-      for (var offset = 0; offset < manualDocuments.length; offset += 300) {
-        final batch = firestore.batch();
-
-        for (final document in manualDocuments.skip(offset).take(300)) {
-          batch.delete(document.reference);
+      for (final document in abandonedMeals) {
+        if (auth.currentUser?.uid != user.uid) {
+          return;
         }
 
-        await batch.commit();
+        /// Recheck the latest state so a meal completed since the query survives
+        await firestore.runTransaction((transaction) async {
+          final current = await transaction.get(
+            document.reference,
+          );
+          if (isAbandonedLoadingMeal(current, cutoff)) {
+            transaction.delete(
+              document.reference,
+            );
+          }
+        });
       }
     } catch (error) {
       log(
-        'Deleting abandoned manual meals failed',
+        'Deleting abandoned loading meals failed',
         error: error,
       );
     }
+  }
+
+  /// Checks the current loading state and uses the request time for AI meals
+  bool isAbandonedLoadingMeal(DocumentSnapshot<Map<String, dynamic>> document, DateTime cutoff) {
+    final data = document.data();
+    if (data == null || data['isLoading'] != true) {
+      return false;
+    }
+
+    return switch (data['metadata']) {
+      {'methodOfCreation': 'manual'} => true,
+      {'methodOfCreation': 'ai'} => switch (data['aiGenerationRequestedAt']) {
+        final Timestamp requestedAt => requestedAt.toDate().isBefore(cutoff),
+        _ => getLegacyMealRequestTime(document.id)?.isBefore(cutoff) ?? false,
+      },
+      _ => false,
+    };
+  }
+
+  /// Reads the UUID v1 creation time for older AI meals without a request timestamp
+  DateTime? getLegacyMealRequestTime(String mealId) {
+    final parts = RegExp(r'^([0-9a-f]{8})-([0-9a-f]{4})-1([0-9a-f]{3})-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').firstMatch(mealId);
+    if (parts == null) {
+      return null;
+    }
+
+    final uuidTicks = BigInt.parse('${parts[3]}${parts[2]}${parts[1]}', radix: 16);
+    final unixEpochTicks = BigInt.parse('01b21dd213814000', radix: 16);
+    final milliseconds = (uuidTicks - unixEpochTicks) ~/ BigInt.from(10000);
+    return DateTime.fromMillisecondsSinceEpoch(milliseconds.toInt(), isUtc: true);
   }
 
   /// Fetches `meals` from [Firebase]
@@ -1457,9 +1490,7 @@ class FirebaseService {
 
     final int weeklyLimit;
     try {
-      final response = await functions
-          .httpsCallable('getAIMealFreeWeeklyLimit')
-          .call<int>();
+      final response = await functions.httpsCallable('getAIMealFreeWeeklyLimit').call<int>();
       weeklyLimit = response.data;
     } catch (error, stackTrace) {
       reportHandledError(

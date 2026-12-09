@@ -25,7 +25,6 @@ import {
 import {dispatchDueNotifications} from "./dispatcher";
 import {synchronizeNotificationSchedule} from "./schedule-sync";
 import {
-  cleanupExpiredAIMealRequests,
   APP_STORAGE_BUCKET,
   getAIMealWeeklyLimit,
   hasFreeAIMealAttempt,
@@ -215,23 +214,6 @@ export const generateAIMeal = onCall(
       request.data,
       () => verifyAIMealSubscriptionAccess(userId),
     );
-  },
-);
-
-/** Finishes interrupted AI requests */
-export const cleanupAbandonedAIMeals = onSchedule(
-  {
-    schedule: "every 5 minutes",
-    timeZone: "Etc/UTC",
-    region: "europe-west8",
-    memory: "256MiB",
-    timeoutSeconds: 540,
-    maxInstances: 1,
-    retryCount: 3,
-    minBackoffSeconds: 30,
-  },
-  async () => {
-    await cleanupExpiredAIMealRequests(getFirestore(), new Date());
   },
 );
 

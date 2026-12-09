@@ -7,7 +7,6 @@ import {afterAll, describe, expect, it, vi} from "vitest";
 import {
   buildMealContentParts,
   claimPendingAIMeal,
-  failExpiredAIMealRequest,
   finalizePendingAIMeal,
   generateMeal,
   getAIMealGenerationClaimReference,
@@ -158,26 +157,22 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
     }
   });
 
-  /** Releases the slot for an interrupted generation and records its failure once */
-  it("records abandoned leased requests as failures", async () => {
+  /** Verifies that a callable cannot restore a loading meal removed by the app */
+  it("leaves a deleted meal absent when its generation finishes", async () => {
     const user = firestore.collection("users").doc(randomUUID());
     const meal = user.collection("meals").doc(randomUUID());
-    const cutoff = Timestamp.fromMillis(Date.now() - 1000);
 
     try {
       await meal.set({
         isLoading: true,
         metadata: {methodOfCreation: "ai"},
         originalText: "Chicken salad",
-        aiGenerationRequestedAt: cutoff,
       });
       expect((await claimPendingAIMeal(meal, "abandoned-lease", "en", false, "unchecked")).status).toBe("claimed");
       const claim = getAIMealGenerationClaimReference(meal);
-      expect(await failExpiredAIMealRequest(meal, cutoff)).toBe(false);
-      await claim.update({expiresAt: cutoff});
-
-      expect(await failExpiredAIMealRequest(meal, cutoff)).toBe(true);
-      expect(await failExpiredAIMealRequest(meal, cutoff)).toBe(false);
+      await meal.delete();
+      expect(await finalizePendingAIMeal(meal, "abandoned-lease", {isLoading: false}, "successful")).toBe(false);
+      expect((await meal.get()).exists).toBe(false);
       expect((await claim.get()).exists).toBe(false);
       expect((await claim.parent.doc("failed").get()).get("done")).toHaveLength(1);
       expect((await claim.parent.doc("pending").get()).get("reservations")).toEqual([]);

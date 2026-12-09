@@ -224,12 +224,6 @@ export const AI_MEAL_FAILED_DOCUMENT_ID = "failed";
 /** Holds a free slot while a request is running without consuming the allowance */
 export type AIMealReservation = { mealId: string; claimedAt: Timestamp };
 
-/** Maximum time before an interrupted callable request is marked failed */
-export const AI_MEAL_REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
-
-/** Maximum abandoned requests processed by one cleanup occurrence */
-export const AI_MEAL_CLEANUP_LIMIT = 200;
-
 /** Instructions preserve extraction while preventing duplicated shared values */
 export const MEAL_SYSTEM_INSTRUCTION = `
 You will receive text and / or an image describing what the user ate.
@@ -966,7 +960,9 @@ export async function claimPendingAIMeal(
       };
     }
 
-    const previousClaimedAt = claimSnapshot.data()?.claimedAt;
+    // Keep counting a previous attempt if Firestore TTL already removed its expired claim
+    const previousClaimedAt = claimSnapshot.data()?.claimedAt ??
+      recentPending.find((entry) => entry.mealId === mealReference.id)?.claimedAt;
     if (previousClaimedAt instanceof Timestamp) {
       transaction.set(failedReference, {
         done: retainAIMealAttempts([...failedDone, previousClaimedAt], nowMillis),
@@ -1031,7 +1027,7 @@ export async function recordAIMealOutcome(
   transaction.delete(claimReference);
 }
 
-/** Records a previously started request that expired before a retry or cleanup */
+/** Records a previously started request that expired before a retry */
 export async function finishExpiredAIMealClaim(
   transaction: Transaction,
   claim: DocumentSnapshot<DocumentData>,
@@ -1131,77 +1127,6 @@ export async function deleteAIMealImage(storagePath: string): Promise<void> {
       ...getMealImageStorageFailureDetails(error),
     });
   }
-}
-
-/** Finishes one expired callable request unless it already completed */
-export async function failExpiredAIMealRequest(
-  mealReference: DocumentReference<DocumentData>,
-  cutoff: Timestamp,
-): Promise<boolean> {
-  const claimReference = getAIMealGenerationClaimReference(mealReference);
-  const userReference = claimReference.parent.parent!;
-  const deletionReference = mealReference.firestore.collection(ACCOUNT_DELETION_JOBS).doc(userReference.id);
-
-  return mealReference.firestore.runTransaction<boolean>(async (transaction) => {
-    const [mealSnapshot, deletion] = await Promise.all([
-      transaction.get(mealReference),
-      transaction.get(deletionReference),
-    ]);
-    const mealData = mealSnapshot.data();
-    const requestedAt = mealData?.aiGenerationRequestedAt;
-
-    if (
-      deletion.exists ||
-      !isPendingAIMeal(mealData) ||
-      !(requestedAt instanceof Timestamp) ||
-      requestedAt.toMillis() > cutoff.toMillis()
-    ) {
-      return false;
-    }
-
-    if (isAIMealRequestId(mealReference.id)) {
-      const claim = await transaction.get(claimReference);
-      const expiresAt = claim.data()?.expiresAt;
-      if (expiresAt instanceof Timestamp && expiresAt.toMillis() > mealSnapshot.readTime.toMillis()) {
-        return false;
-      }
-      await finishExpiredAIMealClaim(transaction, claim);
-    }
-
-    rejectPendingAIMeal(transaction, mealReference, getMealGenerationError(mealData.aiGenerationLanguage === "hr" ? "hr" : "en"));
-    return true;
-  });
-}
-
-/** Finds and finishes callable requests that remained loading after interruption */
-export async function cleanupExpiredAIMealRequests(
-  firestore: Firestore,
-  now: Date,
-): Promise<number> {
-  const cutoff = Timestamp.fromMillis(
-    now.getTime() - AI_MEAL_REQUEST_TIMEOUT_MS,
-  );
-  const snapshot = await firestore
-    .collectionGroup("meals")
-    .where("isLoading", "==", true)
-    .where("aiGenerationRequestedAt", "<=", cutoff)
-    .limit(AI_MEAL_CLEANUP_LIMIT)
-    .get();
-  const results = await Promise.all(
-    snapshot.docs.map((document) => failExpiredAIMealRequest(
-      document.ref,
-      cutoff,
-    )),
-  );
-  const failedCount = results.filter(Boolean).length;
-
-  if (failedCount > 0) {
-    logger.info("Finished abandoned AI meal requests", {
-      failedCount,
-    });
-  }
-
-  return failedCount;
 }
 
 /** Generates, uploads, and persists one callable AI meal request */
