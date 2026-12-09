@@ -70,6 +70,9 @@ class _MealsScreenState extends State<MealsScreen> {
       (firebaseService) => firebaseService.listenToAIMealAllowance(),
     ).data;
 
+    /// `Plus` users can press the AI meal button before the allowance loads
+    final canPressAIMealButton = subscriptionStatus == SubscriptionStatus.subscribed || remainingFreeAICalls != null;
+
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
     final error = state.error;
@@ -201,13 +204,15 @@ class _MealsScreenState extends State<MealsScreen> {
                             hoverColor: Colors.transparent,
                             focusColor: Colors.transparent,
                             shape: const CircleBorder(),
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              mealsController.onAddAIMealPressed(
-                                context,
-                                languageCode: context.locale.languageCode,
-                              );
-                            },
+                            onPressed: canPressAIMealButton
+                                ? () {
+                                    HapticFeedback.lightImpact();
+                                    mealsController.onAddAIMealPressed(
+                                      context,
+                                      languageCode: context.locale.languageCode,
+                                    );
+                                  }
+                                : null,
                             child: PhosphorIcon(
                               PhosphorIconsBold.sparkle,
                               color: context.colors.buttonText,
@@ -222,16 +227,23 @@ class _MealsScreenState extends State<MealsScreen> {
                         Positioned(
                           top: -10,
                           right: -4,
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: context.colors.protein,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              '$remainingFreeAICalls',
-                              style: context.textStyles.fabText,
-                              textAlign: TextAlign.center,
+                          child: IgnorePointer(
+                            child: AnimatedOpacity(
+                              opacity: remainingFreeAICalls != null ? 1 : 0,
+                              duration: BokunSpizeDurations.animation,
+                              curve: Curves.easeIn,
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: context.colors.protein,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  remainingFreeAICalls?.toString() ?? '',
+                                  style: context.textStyles.fabText,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
                             ),
                           ),
                         ),
