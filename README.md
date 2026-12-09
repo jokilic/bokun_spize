@@ -1,8 +1,6 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
 - [ ] Implement anouncement notifications
-- [ ] Number of free AI calls in `MealsScreen` FAB
-- [ ] Check and simplify AI instructions if possible
 - [ ] Add simplified info how calories are counted
 - [ ] Perhaps anonymous sign-in
 - [ ] App purchases

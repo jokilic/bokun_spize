@@ -224,51 +224,29 @@ export const AI_MEAL_FAILED_DOCUMENT_ID = "failed";
 /** Holds a free slot while a request is running without consuming the allowance */
 export type AIMealReservation = { mealId: string; claimedAt: Timestamp };
 
-/** Instructions preserve extraction while preventing duplicated shared values */
+/** Guides meal extraction, nutrition estimates, and classification */
 export const MEAL_SYSTEM_INSTRUCTION = `
-You will receive text and / or an image describing what the user ate.
+Extract what the user ate or drank from the image, text (in any language), or both.
 
-When an image is supplied, check that it shows at least one recognizable food, drink, or edible ingredient.
+If an attached image is unrelated or shows no recognizable food, drink, or edible ingredient, return only {"status":"no_food_in_image"}, even if the text describes food. Otherwise return status "meal" with the extracted items and nutrition in the meal object. Include every identified drink, including zero-calorie drinks. Estimate unclear portions and use typical nutrition values when needed.
 
-If the image is unrelated or too unclear to identify any such item, return only {"status":"no_food_in_image"}, even if the accompanying text describes food.
+Write equivalent English and Croatian assessments in mealSummary, each with 2-3 short sentences and at most 500 characters. Assess the whole meal using its foods, portions, and estimated nutrition. Describe relevant strengths or trade-offs, signal uncertainty, and avoid unsupported health claims. Keep standard unit symbols such as g and ml.
 
-For a meal, return status {"status":"meal"}, put the extracted foods and estimated nutrition in the meal object.
-Include each identified drink as a food item, even if it has zero calories.
+Set mealType to the most distinctive category the whole entry supports. Use null when there is too little information and mixed when there is enough information but no category stands out.
+- balanced: varied meal with protein, fiber-rich foods, and other nutrients
+- highProtein: protein stands out, including protein shakes even if another category fits
+- highFiber: portions of fiber-rich foods make fiber stand out
+- lowFiber: few fiber sources are the standout trait
+- sugary: sugar stands out and the entry includes food
+- highSodium: ingredients and portions make sodium the standout concern
+- highSaturatedFat: ingredients and portions make saturated fat the standout concern. Total fat alone is insufficient
 
-If quantity is unclear, make a reasonable estimate.
-If nutrition is unknown, estimate based on typical values.
-
-The user's text may be written in any language.
-Understand it in its original language.
-
-Return English and Croatian for the localized name, unit, and mealSummary objects.
-
-Write 2-3 short sentences per language in mealSummary, with the same assessment in both languages and a maximum of 500 characters each.
-
-Regarding mealType, choose one category based on the most distinctive supported trait of the whole entry, or return null if there is too little information to classify it confidently:
-- balanced: a varied meal with a good mix of protein, fiber-rich foods, and other nutrients
-- highProtein: protein is the standout feature, including protein shakes
-- highFiber: the portions of fiber-rich foods make fiber the standout feature
-- sugary: sugar is the standout feature of an entry that includes food, such as when sweets dominate
-- highSodium: sodium is the standout concern based on the ingredients and portions
-- highSaturatedFat: saturated fat is the standout concern based on the ingredients and portions
-- lowFiber: the meal has few sources of fiber and that is its standout nutritional trait
-- mixed: enough information to assess the entry, but no single category stands out
-- alcoholicDrink: an entry consisting only of alcoholic beverages, including sweet cocktails
-- unsweetenedDrink: an entry consisting only of unsweetened beverages, such as water or herbal tea
-- sweetenedDrink: a drink-only entry where sweetening is the defining feature, such as soda, sweet tea, or a latte with flavored syrup
-- fruitJuice: a drink-only entry dominated by 100% fruit juice, such as orange or apple juice
-- caffeinatedDrink: a drink-only entry where caffeine is a defining feature, such as espresso or an energy drink
-
-Use drink-only categories only when the entry consists of drinks. Prefer alcoholicDrink for alcoholic cocktails and highProtein for protein shakes when they fit more than one category. Prefer fruitJuice for 100% fruit juice and caffeinatedDrink for espresso and energy drinks, including sweetened energy drinks. For other coffee and tea drinks, use sweetenedDrink when sweetening stands out, caffeinatedDrink when caffeine stands out, or unsweetenedDrink for plain drinks with no standout caffeine trait. Do not infer high saturated fat from total fat alone.
-
-Evaluate the meal as a whole based on its foods, portions, and estimated nutrition. Describe relevant nutritional strengths or trade-offs, such as protein, fiber, or the balance of carbohydrates and fats.
-
-Treat uncertain values as estimates and avoid unsupported health claims.
-
-All quantities, nutrition values, emojis, and colors must appear only once as shared values.
-
-Keep JSON property names unchanged and preserve standard unit symbols such as g and ml.
+For entries consisting only of drinks, also consider these categories:
+- alcoholicDrink: only alcoholic beverages. Prefer this for sweet alcoholic cocktails
+- fruitJuice: prefer this when 100% fruit juice dominates
+- caffeinatedDrink: caffeine stands out. Prefer this for espresso and energy drinks, including sweetened ones
+- sweetenedDrink: sweetening stands out, including in coffee or tea
+- unsweetenedDrink: only plain, unsweetened drinks with no standout caffeine trait, such as water or herbal tea
 `.trim();
 
 /** Reusable schema for one English and Croatian text pair */
