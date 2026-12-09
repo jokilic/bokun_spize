@@ -13,6 +13,7 @@ import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
+import '../../theme/colors.dart';
 import '../../theme/extensions.dart';
 import '../../util/analytics.dart';
 import '../../util/date_time.dart';
@@ -73,8 +74,10 @@ class _MealsScreenState extends State<MealsScreen> {
     final remainingFreeAICalls = aiMealAllowance?.remainingFreeAICalls;
     final weeklyLimitDisabled = aiMealAllowance?.weeklyLimitEnabled == false;
 
-    /// Plus users and users without a weekly limit can press the button without a remaining count
-    final canPressAIMealButton = isPlus || weeklyLimitDisabled || remainingFreeAICalls != null;
+    /// Show infinity when the weekly allowance does not apply to the user
+    final showUnlimitedAIMeals = isPlus || weeklyLimitDisabled;
+    final canPressAIMealButton = showUnlimitedAIMeals || remainingFreeAICalls != null;
+    final useRedAllowanceBadge = weeklyLimitDisabled || (!isPlus && remainingFreeAICalls == 0);
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
@@ -235,20 +238,26 @@ class _MealsScreenState extends State<MealsScreen> {
                           right: -4,
                           child: IgnorePointer(
                             child: AnimatedOpacity(
-                              opacity: remainingFreeAICalls != null ? 1 : 0,
+                              opacity: canPressAIMealButton ? 1 : 0,
                               duration: BokunSpizeDurations.animation,
                               curve: Curves.easeIn,
                               child: Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: context.colors.protein,
+                                  color: useRedAllowanceBadge ? BokunSpizeColors.red : context.colors.protein,
                                   shape: BoxShape.circle,
                                 ),
-                                child: Text(
-                                  remainingFreeAICalls?.toString() ?? '',
-                                  style: context.textStyles.fabText,
-                                  textAlign: TextAlign.center,
-                                ),
+                                child: showUnlimitedAIMeals
+                                    ? PhosphorIcon(
+                                        PhosphorIconsBold.infinity,
+                                        color: context.colors.listTileBackground,
+                                        size: 16,
+                                      )
+                                    : Text(
+                                        remainingFreeAICalls?.toString() ?? '',
+                                        style: context.textStyles.fabText,
+                                        textAlign: TextAlign.center,
+                                      ),
                               ),
                             ),
                           ),
