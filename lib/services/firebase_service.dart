@@ -416,14 +416,14 @@ class FirebaseService {
   }
 
   /// Removes a support reply from the current user's history
-  Future<bool> deleteSupportReply(SupportReply reply) async {
+  Future<bool> deleteSupportReply({required SupportReply supportReply}) async {
     final uid = userUid;
     if (uid == null) {
       return false;
     }
 
     try {
-      await supportRepliesFor(uid).doc(reply.id).delete();
+      await supportRepliesFor(uid).doc(supportReply.id).delete();
       return true;
     } on FirebaseException catch (error) {
       log('Deleting the support reply failed', error: error.code);

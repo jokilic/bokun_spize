@@ -12,10 +12,7 @@ import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
-import '../../../../util/dependencies.dart';
-import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
-import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import 'notification_history_empty.dart';
 import 'notification_history_list_tile.dart';
 import 'view_notification_history_sheet.dart';
@@ -26,46 +23,6 @@ class NotificationHistorySheet extends WatchingStatefulWidget {
 }
 
 class NotificationHistorySheetState extends State<NotificationHistorySheet> {
-  /// Deletes [dailySummary] from Firebase
-  Future<void> deleteDailySummary(
-    BuildContext context, {
-    required DailySummary dailySummary,
-  }) async {
-    final success = await getIt.get<FirebaseService>().deleteDailySummary(
-      dailySummary: dailySummary,
-    );
-
-    if (!success && context.mounted) {
-      showSnackbar(
-        context,
-        text: 'dailySummaryDeleteFailure'.tr(),
-        icon: PhosphorIconsBold.warningOctagon,
-      );
-    }
-  }
-
-  /// Opens the full daily summary with the original summary date
-  Future<void> openDailySummarySheet(
-    BuildContext context, {
-    required DailySummary dailySummary,
-    required String title,
-    required String body,
-  }) async => await showBlurredModalBottomSheet(
-    context: context,
-    builder: (sheetContext) => ViewNotificationHistorySheet(
-      title: title,
-      bodyTitle: 'notificationsDailySummaryTitle'.tr(),
-      body: body,
-      date: dailySummary.dayBeingSummarized,
-      sentAt: dailySummary.summaryAt,
-      onDeletePressed: () => deleteDailySummary(
-        context,
-        dailySummary: dailySummary,
-      ),
-    ),
-  );
-
-  /// Combines the user's replies and daily summaries in delivery order
   @override
   Widget build(BuildContext context) {
     final dailySummaries = watchStream<FirebaseService, List<DailySummary>>(
@@ -78,6 +35,8 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
     ).requireData;
 
     final languageCode = context.locale.languageCode;
+
+    // TODO: This looks so chaotic, what is going on here?
     final entries =
         [
           ...dailySummaries.map((summary) {
@@ -106,20 +65,19 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
             );
           }),
 
-          for (final reply in supportReplies)
+          for (final supportReply in supportReplies)
             (
-              key: ValueKey('supportReply/${reply.id}'),
+              key: ValueKey('supportReply/${supportReply.id}'),
               title: 'notificationSupportReplyTitle'.tr(),
-              body: reply.text,
+              body: supportReply.text,
               bodyMaxLines: 3,
-              date: reply.sentAt,
-              sentAt: reply.sentAt,
+              date: supportReply.sentAt,
+              sentAt: supportReply.sentAt,
               icon: PhosphorIconsBold.envelope,
               color: context.colors.account,
               onPressed: () => openSupportReplySheet(
                 context,
-                firebase: getIt.get<FirebaseService>(),
-                reply: reply,
+                supportReply: supportReply,
               ),
             ),
         ]..sort(

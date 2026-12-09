@@ -8,40 +8,91 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
+import '../../../../models/notification/daily_summary.dart';
 import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
+import '../../../../util/dependencies.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../../widgets/text_field_widget.dart';
 
+/// Deletes [dailySummary] from Firebase
+Future<void> deleteDailySummary(
+  BuildContext context, {
+  required DailySummary dailySummary,
+}) async {
+  final success = await getIt.get<FirebaseService>().deleteDailySummary(
+    dailySummary: dailySummary,
+  );
+
+  if (!success && context.mounted) {
+    showSnackbar(
+      context,
+      text: 'dailySummaryDeleteFailure'.tr(),
+      icon: PhosphorIconsBold.warningOctagon,
+    );
+  }
+}
+
+/// Deletes [supportReply] from Firebase
+Future<void> deleteSupportReply(
+  BuildContext context, {
+  required SupportReply supportReply,
+}) async {
+  final success = await getIt.get<FirebaseService>().deleteSupportReply(
+    supportReply: supportReply,
+  );
+
+  if (!success && context.mounted) {
+    showSnackbar(
+      context,
+      text: 'notificationSupportReplyDeleteFailure'.tr(),
+      icon: PhosphorIconsBold.warningOctagon,
+    );
+  }
+}
+
+/// Opens the full daily summary with the original summary date
+Future<void> openDailySummarySheet(
+  BuildContext context, {
+  required DailySummary dailySummary,
+  required String title,
+  required String body,
+}) async => await showBlurredModalBottomSheet(
+  context: context,
+  builder: (sheetContext) => ViewNotificationHistorySheet(
+    title: title,
+    bodyTitle: 'notificationsDailySummaryTitle'.tr(),
+    body: body,
+    date: dailySummary.dayBeingSummarized,
+    sentAt: dailySummary.summaryAt,
+    onDeletePressed: () => deleteDailySummary(
+      context,
+      dailySummary: dailySummary,
+    ),
+  ),
+);
+
 /// Opens the same support reply detail whether reached from history or a push
 Future<void> openSupportReplySheet(
   BuildContext context, {
-  required FirebaseService firebase,
-  required SupportReply reply,
+  required SupportReply supportReply,
 }) async {
   await showBlurredModalBottomSheet(
     context: context,
     builder: (_) => ViewNotificationHistorySheet(
       title: 'notificationSupportReplyTitle'.tr(),
       bodyTitle: 'supportReplyText'.tr(),
-      body: reply.text,
-      date: reply.sentAt,
-      sentAt: reply.sentAt,
-      onDeletePressed: () async {
-        final success = await firebase.deleteSupportReply(reply);
-
-        if (!success && context.mounted) {
-          showSnackbar(
-            context,
-            text: 'notificationSupportReplyDeleteFailure'.tr(),
-            icon: PhosphorIconsBold.warningOctagon,
-          );
-        }
-      },
+      body: supportReply.text,
+      date: supportReply.sentAt,
+      sentAt: supportReply.sentAt,
+      onDeletePressed: () => deleteSupportReply(
+        context,
+        supportReply: supportReply,
+      ),
     ),
   );
 }

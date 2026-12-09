@@ -334,12 +334,13 @@ class AccountController extends ValueNotifier<SettingsValues> {
     required BuildContext context,
     required String messageId,
   }) async {
-    final reply = await firebase.getSupportReply(messageId);
+    final supportReply = await firebase.getSupportReply(messageId);
+
     if (!context.mounted) {
       return;
     }
 
-    if (reply == null) {
+    if (supportReply == null) {
       showSnackbar(
         context,
         text: 'notificationSupportReplyUnavailable'.tr(),
@@ -350,8 +351,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
 
     await openSupportReplySheet(
       context,
-      firebase: firebase,
-      reply: reply,
+      supportReply: supportReply,
     );
   }
 

@@ -31,8 +31,6 @@ class ViewMessageSheet extends StatefulWidget {
 }
 
 class ViewMessageSheetState extends State<ViewMessageSheet> {
-  static const replyLengthLimit = 5000;
-
   late final TextEditingController messageController;
   late final TextEditingController replyController;
 
@@ -65,7 +63,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
   Future<void> sendReply() async {
     final text = replyController.text.trim();
 
-    if (reply != null || isSendingReply || text.isEmpty || text.length > replyLengthLimit) {
+    if (reply != null || isSendingReply || text.isEmpty) {
       return;
     }
 
@@ -94,7 +92,6 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
     final message = widget.message;
     final reply = this.reply;
     final draft = replyController.text.trim();
-    final isTooLong = draft.length > replyLengthLimit;
 
     final date = getDateString(
       date: message.createdAt,
@@ -424,7 +421,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: isSendingReply || draft.isEmpty || isTooLong ? null : sendReply,
+                      onPressed: isSendingReply || draft.isEmpty ? null : sendReply,
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
                         shape: const StadiumBorder(),
