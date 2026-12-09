@@ -45,8 +45,13 @@ class ViewMealScreen extends WatchingWidget {
 
     final nutrition = passedMeal.nutrition;
     final foods = passedMeal.foods;
+    final mealSummary = passedMeal.mealSummary;
+    final hasFoods = foods?.isNotEmpty ?? false;
 
     final originalText = passedMeal.originalText;
+
+    final foodsStaggerStep = mealSummary == null ? 6 : 8;
+    final originalTextStaggerStep = foodsStaggerStep + (hasFoods ? 2 : 0);
 
     final protein = nutrition?.protein ?? 0.0;
     final carbs = nutrition?.carbs ?? 0.0;
@@ -744,7 +749,7 @@ class ViewMealScreen extends WatchingWidget {
               ),
             ),
 
-            if (passedMeal.mealSummary != null) ...[
+            if (mealSummary != null) ...[
               const SliverToBoxAdapter(
                 child: SizedBox(height: 16),
               ),
@@ -789,21 +794,32 @@ class ViewMealScreen extends WatchingWidget {
                   vertical: 8,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: ViewMealSummaryCard(
-                    summary: passedMeal.mealSummary!,
-                    icon: getMealTypeIcon(
-                      passedMeal.mealSummary!.mealType,
-                    ),
-                    color: imageBackgroundColor,
-                    title: getMealTypeTitle(
-                      passedMeal.mealSummary!.mealType,
+                  child: Animate(
+                    delay: BokunSpizeDurations.stateTransitionStagger * 7,
+                    effects: const [
+                      FadeEffect(
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOut,
+                      ),
+                      MoveEffect(
+                        begin: Offset(0, 8),
+                        end: Offset.zero,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ],
+                    child: ViewMealSummaryCard(
+                      summary: mealSummary,
+                      icon: getMealTypeIcon(mealSummary.mealType),
+                      color: imageBackgroundColor,
+                      title: getMealTypeTitle(mealSummary.mealType),
                     ),
                   ),
                 ),
               ),
             ],
 
-            if (foods?.isNotEmpty ?? false) ...[
+            if (hasFoods) ...[
               const SliverToBoxAdapter(
                 child: SizedBox(height: 16),
               ),
@@ -818,7 +834,7 @@ class ViewMealScreen extends WatchingWidget {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * 6,
+                    delay: BokunSpizeDurations.stateTransitionStagger * foodsStaggerStep,
                     effects: const [
                       FadeEffect(
                         duration: BokunSpizeDurations.animation,
@@ -844,7 +860,7 @@ class ViewMealScreen extends WatchingWidget {
               ///
               SliverToBoxAdapter(
                 child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 7,
+                  delay: BokunSpizeDurations.stateTransitionStagger * (foodsStaggerStep + 1),
                   effects: const [
                     FadeEffect(
                       duration: BokunSpizeDurations.animation,
@@ -887,7 +903,7 @@ class ViewMealScreen extends WatchingWidget {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * 8,
+                    delay: BokunSpizeDurations.stateTransitionStagger * originalTextStaggerStep,
                     effects: const [
                       FadeEffect(
                         duration: BokunSpizeDurations.animation,
@@ -918,7 +934,7 @@ class ViewMealScreen extends WatchingWidget {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * 9,
+                    delay: BokunSpizeDurations.stateTransitionStagger * (originalTextStaggerStep + 1),
                     effects: const [
                       FadeEffect(
                         duration: BokunSpizeDurations.animation,

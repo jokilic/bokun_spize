@@ -2,7 +2,6 @@
 
 - [ ] Implement anouncement notifications
 - [ ] Number of free AI calls in `MealsScreen` FAB
-- [ ] Update staggered animations in `ViewMealScreen`
 - [ ] Check and simplify AI instructions if possible
 - [ ] Add simplified info how calories are counted
 - [ ] Perhaps anonymous sign-in
