@@ -17,6 +17,7 @@ import 'package:uuid/uuid.dart';
 import '../constants/durations.dart';
 import '../models/contact_message/contact_message.dart';
 import '../models/meal/ai_meal_quota_error.dart';
+import '../models/meal/ai_meal_weekly_config.dart';
 import '../models/meal/meal.dart';
 import '../models/meal/meal_metadata.dart';
 import '../models/notification/daily_summary.dart';
@@ -1532,21 +1533,10 @@ class FirebaseService {
       return;
     }
 
-    final int weeklyLimit;
+    final AIMealWeeklyConfig config;
     try {
-      // TODO: Let's parse weeklyLimitEnabled and weeklyLimit into proper models instead of this
       final response = await functions.httpsCallable('getAIMealFreeWeeklyConfig').call<Map<Object?, Object?>>();
-      final weeklyLimitEnabled = response.data['weeklyLimitEnabled'] as bool;
-
-      if (!weeklyLimitEnabled) {
-        yield (
-          weeklyLimitEnabled: false,
-          remainingFreeAICalls: null,
-        );
-        return;
-      }
-
-      weeklyLimit = response.data['weeklyLimit'] as int;
+      config = AIMealWeeklyConfig.fromMap(response.data);
     } catch (error, stackTrace) {
       reportHandledError(
         error: error,
@@ -1554,6 +1544,15 @@ class FirebaseService {
         reason: 'get_ai_meal_free_weekly_config',
       );
       yield null;
+      return;
+    }
+
+    final weeklyLimit = config.weeklyLimit;
+    if (weeklyLimit == null) {
+      yield (
+        weeklyLimitEnabled: config.weeklyLimitEnabled,
+        remainingFreeAICalls: null,
+      );
       return;
     }
 
