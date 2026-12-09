@@ -408,7 +408,12 @@ class FirebaseService {
         _ => 'firebaseErrorLoginError'.tr(),
       };
 
-      logFirebaseAuthFailure('Email sign in failed', error, stackTrace);
+      logFirebaseAuthFailure(
+        'Email sign in failed',
+        error,
+        stackTrace,
+      );
+
       return (
         user: null,
         error: errorMessage,
@@ -453,7 +458,12 @@ class FirebaseService {
         _ => 'firebaseErrorPasswordResetError'.tr(),
       };
 
-      logFirebaseAuthFailure('Password reset email failed', error, stackTrace);
+      logFirebaseAuthFailure(
+        'Password reset email failed',
+        error,
+        stackTrace,
+      );
+
       return (
         success: false,
         error: errorMessage,
@@ -546,8 +556,16 @@ class FirebaseService {
         _ => 'firebaseGoogleErrorLoginError'.tr(),
       };
 
-      logFirebaseAuthFailure('Google sign in failed', error, stackTrace);
-      return (user: null, error: errorMessage);
+      logFirebaseAuthFailure(
+        'Google sign in failed',
+        error,
+        stackTrace,
+      );
+
+      return (
+        user: null,
+        error: errorMessage,
+      );
     } catch (error, stackTrace) {
       logAndReportFirebaseFailure(
         error: error,
@@ -644,7 +662,12 @@ class FirebaseService {
         _ => 'firebaseAppleErrorLoginError'.tr(),
       };
 
-      logFirebaseAuthFailure('Apple sign in failed', error, stackTrace);
+      logFirebaseAuthFailure(
+        'Apple sign in failed',
+        error,
+        stackTrace,
+      );
+
       return (
         user: null,
         error: errorMessage,
@@ -687,7 +710,12 @@ class FirebaseService {
         _ => 'firebaseAnonymousErrorLoginError'.tr(),
       };
 
-      logFirebaseAuthFailure('Anonymous sign in failed', error, stackTrace);
+      logFirebaseAuthFailure(
+        'Anonymous sign in failed',
+        error,
+        stackTrace,
+      );
+
       return (
         user: null,
         error: errorMessage,
@@ -752,7 +780,12 @@ class FirebaseService {
         _ => 'firebaseErrorRegisterError'.tr(),
       };
 
-      logFirebaseAuthFailure('Email registration failed', error, stackTrace);
+      logFirebaseAuthFailure(
+        'Email registration failed',
+        error,
+        stackTrace,
+      );
+
       return (
         user: null,
         error: errorMessage,
@@ -1283,7 +1316,9 @@ class FirebaseService {
               source: Source.server,
             ),
           );
-      final abandonedMeals = snapshot.docs.where((document) => isAbandonedLoadingMeal(document, cutoff));
+      final abandonedMeals = snapshot.docs.where(
+        (document) => isAbandonedLoadingMeal(document, cutoff),
+      );
 
       for (final document in abandonedMeals) {
         if (auth.currentUser?.uid != user.uid) {
@@ -1291,16 +1326,18 @@ class FirebaseService {
         }
 
         /// Recheck the latest state so a meal completed since the query survives
-        await firestore.runTransaction((transaction) async {
-          final current = await transaction.get(
-            document.reference,
-          );
-          if (isAbandonedLoadingMeal(current, cutoff)) {
-            transaction.delete(
+        await firestore.runTransaction(
+          (transaction) async {
+            final current = await transaction.get(
               document.reference,
             );
-          }
-        });
+            if (isAbandonedLoadingMeal(current, cutoff)) {
+              transaction.delete(
+                document.reference,
+              );
+            }
+          },
+        );
       }
     } catch (error) {
       log(
@@ -1311,7 +1348,10 @@ class FirebaseService {
   }
 
   /// Checks the current loading state and uses the request time for AI meals
-  bool isAbandonedLoadingMeal(DocumentSnapshot<Map<String, dynamic>> document, DateTime cutoff) {
+  bool isAbandonedLoadingMeal(
+    DocumentSnapshot<Map<String, dynamic>> document,
+    DateTime cutoff,
+  ) {
     final meal = parseMealDocument(document);
     if (meal == null || !meal.isLoading) {
       return false;
@@ -1335,7 +1375,10 @@ class FirebaseService {
 
       Query<Map<String, dynamic>> query = firestore.collection('users').doc(user.uid).collection('meals');
 
-      query = query.orderBy('mealDateTime', descending: true);
+      query = query.orderBy(
+        'mealDateTime',
+        descending: true,
+      );
 
       final snapshot = await query.get();
 
@@ -1368,8 +1411,16 @@ class FirebaseService {
       throw StateError('User is not authenticated');
     }
 
-    final startOfDay = DateTime(date.year, date.month, date.day);
-    final startOfNextDay = DateTime(date.year, date.month, date.day + 1);
+    final startOfDay = DateTime(
+      date.year,
+      date.month,
+      date.day,
+    );
+    final startOfNextDay = DateTime(
+      date.year,
+      date.month,
+      date.day + 1,
+    );
 
     Query<Map<String, dynamic>> query = firestore.collection('users').doc(user.uid).collection('meals');
 
@@ -1382,7 +1433,10 @@ class FirebaseService {
           'mealDateTime',
           isLessThan: Timestamp.fromDate(startOfNextDay),
         )
-        .orderBy('mealDateTime', descending: true);
+        .orderBy(
+          'mealDateTime',
+          descending: true,
+        );
 
     await for (final snapshot in query.snapshots()) {
       yield snapshot.docs
@@ -1539,7 +1593,6 @@ class FirebaseService {
         .snapshots(includeMetadataChanges: true)
         .listen(
           (snapshot) {
-            // A missing cache entry does not confirm that the user has no completed meals
             completed = !snapshot.exists && snapshot.metadata.isFromCache ? null : (snapshot.data()?['done'] as List<Object?>? ?? const []).whereType<Timestamp>().toList();
             updateAllowance();
           },
@@ -1973,8 +2026,14 @@ class FirebaseService {
 
       Query<Map<String, dynamic>> query = firestore.collection('users').doc(user.uid).collection('weightTracks');
 
-      query = query.orderBy('dateTime', descending: true);
-      query = query.orderBy(FieldPath.documentId, descending: true);
+      query = query.orderBy(
+        'dateTime',
+        descending: true,
+      );
+      query = query.orderBy(
+        FieldPath.documentId,
+        descending: true,
+      );
 
       await for (final snapshot in query.limit(pageSize).snapshots()) {
         yield snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();

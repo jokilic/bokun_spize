@@ -1,22 +1,20 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] Why is `aiMealAllowance` in Firestore, not directly in the backend code?
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
-- [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
+- [ ] Put all `Durations` from code into `durations.dart`
 - [ ] Implement anouncement notifications
-- [ ] Every day we have about 850 Firebase Functions invocations (for one user). Why is that, can you analyse and let me know?
-- [ ] Implement way to enter discount properly
 - [ ] Number of free AI calls in `MealsScreen` FAB
 - [ ] Perhaps put meal summary at the top in `ViewMealScreen`
 - [ ] Update staggered animations in `ViewMealScreen`
 - [ ] Check and simplify AI instructions if possible
 - [ ] Add simplified info how calories are counted
 - [ ] Perhaps anonymous sign-in
-- [ ] App purchases - Research & initial implementation
+- [ ] App purchases
+    - [ ] Finish entitlements in RevenueCat - `plus`
+    - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
 - [ ] Update `Readme.md`
 - [ ] Forgot password email
-- [ ] Finish entitlements in RevenueCat - `plus`
 - [ ] Check `.env` and `.env.bokun-spize`
 - [ ] Test everything by using fresh user for a couple days and see every value in database
 - [ ] Firebase App Check
