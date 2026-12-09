@@ -26,48 +26,34 @@ class NotificationSettings {
     required String locale,
   }) => NotificationSettings(
     weighReminderEnabled: false,
-    weighReminderTime: appDateTime(2020, 1, 1, 9),
+    weighReminderTime: dateTimeInTimezone(timezone, 2020, 1, 1, 9),
     dailySummaryEnabled: false,
-    dailySummaryTime: appDateTime(2020, 1, 1, 8),
+    dailySummaryTime: dateTimeInTimezone(timezone, 2020, 1, 1, 8),
     announcementsEnabled: false,
     timezone: timezone,
     locale: locale,
   );
 
   factory NotificationSettings.fromMap(Map<String, dynamic> map) {
-    final weighReminderTime = switch (map['weighReminderTime']) {
-      final Timestamp value => inAppTimezone(value.toDate()),
-      final DateTime value => inAppTimezone(value),
-      _ => appDateTime(2020, 1, 1, 9),
-    };
-    final dailySummaryTime = switch (map['dailySummaryTime']) {
-      final Timestamp value => inAppTimezone(value.toDate()),
-      final DateTime value => inAppTimezone(value),
-      _ => appDateTime(2020, 1, 1, 8),
-    };
+    final timezone = resolveTimezone(map['timezone']).name;
 
     return NotificationSettings(
       weighReminderEnabled: map['weighReminderEnabled'] as bool? ?? false,
-      weighReminderTime: appDateTime(
-        2020,
-        1,
-        1,
-        weighReminderTime.hour,
-        weighReminderTime.minute,
-      ),
+      weighReminderTime: readReminderTime(map['weighReminderTime'], timezone, 9),
       dailySummaryEnabled: map['dailySummaryEnabled'] as bool? ?? false,
-      dailySummaryTime: appDateTime(
-        2020,
-        1,
-        1,
-        dailySummaryTime.hour,
-        dailySummaryTime.minute,
-      ),
+      dailySummaryTime: readReminderTime(map['dailySummaryTime'], timezone, 8),
       announcementsEnabled: map['announcementsEnabled'] as bool? ?? false,
-      timezone: map['timezone'] as String? ?? appTimezone,
+      timezone: timezone,
       locale: map['locale'] as String? ?? 'hr',
     );
   }
+
+  /// Reads the time-of-day in the timezone that was saved with the preference
+  static DateTime readReminderTime(Object? value, String timezone, int fallbackHour) => switch (value) {
+    final Timestamp timestamp => inTimezone(timestamp.toDate(), timezone),
+    final DateTime date => inTimezone(date, timezone),
+    _ => dateTimeInTimezone(timezone, 2020, 1, 1, fallbackHour),
+  };
 
   NotificationSettings copyWith({
     bool? weighReminderEnabled,
@@ -89,11 +75,11 @@ class NotificationSettings {
 
   Map<String, dynamic> toMap() => {
     'weighReminderEnabled': weighReminderEnabled,
-    'weighReminderTime': Timestamp.fromDate(appDateTime(2020, 1, 1, weighReminderTime.hour, weighReminderTime.minute)),
+    'weighReminderTime': Timestamp.fromDate(dateTimeInTimezone(timezone, 2020, 1, 1, weighReminderTime.hour, weighReminderTime.minute)),
     'dailySummaryEnabled': dailySummaryEnabled,
-    'dailySummaryTime': Timestamp.fromDate(appDateTime(2020, 1, 1, dailySummaryTime.hour, dailySummaryTime.minute)),
+    'dailySummaryTime': Timestamp.fromDate(dateTimeInTimezone(timezone, 2020, 1, 1, dailySummaryTime.hour, dailySummaryTime.minute)),
     'announcementsEnabled': announcementsEnabled,
-    'timezone': appTimezone,
+    'timezone': timezone,
     'locale': locale,
   };
 }

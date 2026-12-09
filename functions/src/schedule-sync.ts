@@ -1,7 +1,7 @@
 /**
  * Synchronizes client-owned preferences with server-owned due timestamps
  *
- * The Flutter client can enable notifications and set reminder times, and only
+ * The Flutter client can enable notifications and update its timezone but only
  * trusted server code decides when the next occurrence should be dispatched
  */
 
@@ -21,6 +21,7 @@ import {
   NotificationType,
 } from "./notification-config";
 import {getDate, getNextOccurrence} from "./scheduling";
+import {getValidTimezone} from "./timezone";
 
 /**
  * Pure schedule update where a Date writes a timestamp and null deletes a field
@@ -71,6 +72,7 @@ export function buildSchedulePatch(
     if (isEnabled && (!wasEnabled || !hasNextOccurrence || timezoneChanged || scheduleTimeChanged || forcedTypes.includes(type))) {
       patch[definition.nextAtField] = getNextOccurrence(
         now,
+        getValidTimezone(after.timezone),
         definition,
       );
     }

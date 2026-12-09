@@ -13,7 +13,6 @@ import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
 import '../../util/steps_with_date.dart';
-import '../../util/timezone.dart';
 import '../../widgets/navigation_bar_widget.dart';
 import 'walks_controller.dart';
 import 'widgets/walks_app_bar.dart';
@@ -73,7 +72,7 @@ class _WalksScreenState extends State<WalksScreen> {
       );
     final latestStepsWithDate = stepsWithDate.firstOrNull;
 
-    final currentDateTime = appNow();
+    final currentDateTime = DateTime.now();
     final completedStepsWithDate = stepsWithDate
         .where(
           (stepWithDate) => !DateUtils.isSameDay(
@@ -98,7 +97,7 @@ class _WalksScreenState extends State<WalksScreen> {
     );
 
     final comparisonDate = latestCompletedStepsWithDate?.dateTime;
-    final yesterday = appDateTime(
+    final yesterday = DateTime(
       currentDateTime.year,
       currentDateTime.month,
       currentDateTime.day - 1,

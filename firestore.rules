@@ -214,6 +214,13 @@ service cloud.firestore {
         && data.weight <= 220;
     }
 
+    // Validate the shape of the timezone identifier before the backend resolves it
+    function isValidTimezone(timezone) {
+      return timezone is string
+        && timezone.size() <= 100
+        && timezone.matches('[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*');
+    }
+
     // Validate notification preferences and optional server scheduling metadata
     function isValidNotificationSettings(data) {
       let requiredClientFields = [
@@ -239,7 +246,7 @@ service cloud.firestore {
         && data.dailySummaryEnabled is bool
         && (!('dailySummaryTime' in data) || data.dailySummaryTime is timestamp)
         && data.announcementsEnabled is bool
-        && data.timezone == 'Europe/Zagreb'
+        && isValidTimezone(data.timezone)
         && data.locale is string
         && data.locale in ['en', 'hr']
         && (!('nextWeighReminderAt' in data) || data.nextWeighReminderAt is timestamp)
@@ -281,7 +288,7 @@ service cloud.firestore {
         && data.fid.size() <= 4096
         && data.locale is string
         && data.locale in ['en', 'hr']
-        && data.timezone == 'Europe/Zagreb'
+        && isValidTimezone(data.timezone)
         && data.appVersion is string
         && data.appVersion.size() > 0
         && data.appVersion.size() <= 100

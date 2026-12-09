@@ -1,12 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 
-import 'timezone.dart';
-
 /// Rounds a date and time up to the next five-minute interval
 DateTime roundUpToFiveMinuteInterval(DateTime dateTime) {
   final minutesToAdd = (5 - dateTime.minute % 5) % 5;
 
-  return appDateTime(
+  return DateTime(
     dateTime.year,
     dateTime.month,
     dateTime.day,
@@ -23,7 +21,7 @@ String getDateString({
   bool lowercaseTodayYesterdayTomorrow = false,
   bool includeYearIfNotCurrentYear = false,
 }) {
-  final now = appNow();
+  final now = DateTime.now();
 
   final today = DateTime.utc(now.year, now.month, now.day);
   final providedDate = DateTime.utc(date.year, date.month, date.day);
@@ -66,7 +64,7 @@ DateTime? getMealDateTime({
   final minute = mealTime?.minute;
 
   if (day != null && month != null && year != null && hour != null && minute != null) {
-    return appDateTime(year, month, day, hour, minute);
+    return DateTime(year, month, day, hour, minute);
   }
 
   return null;

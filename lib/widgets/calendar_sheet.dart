@@ -8,7 +8,6 @@ import '../constants/constants.dart';
 import '../constants/durations.dart';
 import '../theme/extensions.dart';
 import '../util/spacing.dart';
-import '../util/timezone.dart';
 
 class CalendarSheet extends StatefulWidget {
   final Color primaryColor;
@@ -216,7 +215,6 @@ class _CalendarSheetState extends State<CalendarSheet> {
                             }
                           },
                           config: CalendarDatePicker2Config(
-                            currentDate: DateUtils.dateOnly(appNow()),
                             calendarViewScrollPhysics: const BouncingScrollPhysics(),
                             calendarType: CalendarDatePicker2Type.single,
                             dynamicCalendarRows: true,

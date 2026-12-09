@@ -8,7 +8,7 @@
 import {Timestamp} from "firebase-admin/firestore";
 import {DateTime} from "luxon";
 
-import {APP_TIMEZONE} from "./timezone";
+import {getValidTimezone} from "./timezone";
 
 /** Notification identifiers shared with the Flutter FCM payload parser */
 export type NotificationType = "weightReminder" | "dailySummary";
@@ -33,7 +33,7 @@ export interface NotificationDefinition {
   /** Server-managed timestamp queried by the scheduled dispatcher */
   nextAtField: "nextWeighReminderAt" | "nextDailySummaryAt";
 
-  /** Local wall-clock delivery time interpreted in Europe/Zagreb */
+  /** Local wall-clock delivery time interpreted in the user's IANA timezone */
   hour: number;
   minute: number;
 
@@ -124,15 +124,16 @@ export const NOTIFICATION_DEFINITIONS = getNotificationDefinitions();
 /** Iterable list derived from the definitions to avoid maintaining two sources */
 export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_DEFINITIONS) as NotificationType[];
 
-/** Extracts wall-clock time from a timestamp in Europe/Zagreb */
+/** Extracts wall-clock time from a timestamp in the supplied IANA timezone */
 export function getTimestampTimeParts(
   value: unknown,
+  timezone: string,
 ): {hour: number; minute: number} | null {
   if (!(value instanceof Timestamp)) {
     return null;
   }
 
-  const time = DateTime.fromJSDate(value.toDate(), {zone: "utc"}).setZone(APP_TIMEZONE);
+  const time = DateTime.fromJSDate(value.toDate(), {zone: "utc"}).setZone(timezone);
 
   if (!time.isValid) {
     return null;
@@ -149,9 +150,10 @@ export function getNotificationDefinitionForSettings(
   definition: NotificationDefinition,
   settings: Record<string, unknown>,
 ): NotificationDefinition {
+  const timezone = getValidTimezone(settings.timezone);
   const configuredTime = definition.type === "weightReminder"
-    ? getTimestampTimeParts(settings.weighReminderTime)
-    : getTimestampTimeParts(settings.dailySummaryTime);
+    ? getTimestampTimeParts(settings.weighReminderTime, timezone)
+    : getTimestampTimeParts(settings.dailySummaryTime, timezone);
 
   if (configuredTime === null) {
     return definition;

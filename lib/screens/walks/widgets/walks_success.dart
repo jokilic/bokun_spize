@@ -6,7 +6,6 @@ import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../models/steps_with_date/steps_with_date.dart';
 import '../../../theme/extensions.dart';
-import '../../../util/timezone.dart';
 import 'walks_list_tile.dart';
 
 class WalksSuccess extends StatelessWidget {
@@ -65,7 +64,7 @@ class WalksSuccess extends StatelessWidget {
 
           final isToday = DateUtils.isSameDay(
             stepWithDate.dateTime,
-            appNow(),
+            DateTime.now(),
           );
 
           final listTile = WalksListTile(

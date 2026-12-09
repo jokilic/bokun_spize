@@ -28,7 +28,7 @@ import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
-import { APP_TIMEZONE } from "./timezone.ts";
+import { DEFAULT_TIMEZONE } from "./timezone.ts";
 import { getAIIntegerSetting } from "./ai-config.ts";
 
 /** Localized text generated once for each supported app language */
@@ -751,7 +751,7 @@ export function getAIMealWeeklyLimit(): number {
 
 /** Finds the Monday at midnight in Europe/Zagreb for an attempt */
 export function getAIMealWeekStart(nowMillis: number): number {
-  return DateTime.fromMillis(nowMillis, { zone: APP_TIMEZONE }).startOf("week").toMillis();
+  return DateTime.fromMillis(nowMillis, { zone: DEFAULT_TIMEZONE }).startOf("week").toMillis();
 }
 
 /** Retains the current week's timestamps and those still in the rolling minute */
@@ -783,7 +783,7 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAt
   retryAtMillis: number | null;
   weeklyLimitReached: boolean;
 } {
-  const localDay = DateTime.fromMillis(nowMillis, { zone: APP_TIMEZONE }).startOf("day");
+  const localDay = DateTime.fromMillis(nowMillis, { zone: DEFAULT_TIMEZONE }).startOf("day");
   const dayStart = localDay.toMillis();
   const minuteCutoff = nowMillis - AI_MEAL_ROLLING_WINDOW_MS;
   const retainedAttempts = retainAIMealAttempts(attempts, nowMillis);

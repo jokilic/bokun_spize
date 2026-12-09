@@ -131,20 +131,21 @@ class FirebaseService {
   }) async {
     /// Get current `NotificationSettings` from [Firebase]
     final storedSettings = await getNotificationSettings();
+    final timezone = await getLocalTimezoneIdentifier(fallback: storedSettings?.timezone ?? defaultTimezone);
 
     final settings =
         storedSettings ??
         NotificationSettings.defaults(
-          timezone: appTimezone,
+          timezone: timezone,
           locale: locale.languageCode,
         );
     final synchronizedSettings = settings.copyWith(
-      timezone: appTimezone,
+      timezone: timezone,
       locale: locale.languageCode,
     );
 
     /// Update new `NotificationSettings` in [Firebase]
-    if (storedSettings == null || storedSettings.timezone != appTimezone || storedSettings.locale != locale.languageCode) {
+    if (storedSettings == null || storedSettings.timezone != timezone || storedSettings.locale != locale.languageCode) {
       await writeNotificationSettings(
         settings: synchronizedSettings,
       );
@@ -283,7 +284,7 @@ class FirebaseService {
           return ContactMessage.fromMap(
             data,
             id: document.id,
-            createdAt: inAppTimezone(createdAt is Timestamp ? createdAt.toDate() : DateTime.parse(createdAt as String)),
+            createdAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.parse(createdAt as String),
           );
         }).toList();
       }
@@ -1410,12 +1411,12 @@ class FirebaseService {
       throw StateError('User is not authenticated');
     }
 
-    final startOfDay = appDateTime(
+    final startOfDay = DateTime(
       date.year,
       date.month,
       date.day,
     );
-    final startOfNextDay = appDateTime(
+    final startOfNextDay = DateTime(
       date.year,
       date.month,
       date.day + 1,
@@ -1537,10 +1538,10 @@ class FirebaseService {
         return;
       }
 
-      final now = appNow();
+      final now = inTimezone(DateTime.now(), defaultTimezone);
       final daysSinceMonday = now.weekday - DateTime.monday;
-      final weekStart = appDateTime(now.year, now.month, now.day - daysSinceMonday);
-      final nextWeekStart = appDateTime(now.year, now.month, now.day - daysSinceMonday + 7);
+      final weekStart = dateTimeInTimezone(defaultTimezone, now.year, now.month, now.day - daysSinceMonday);
+      final nextWeekStart = dateTimeInTimezone(defaultTimezone, now.year, now.month, now.day - daysSinceMonday + 7);
 
       final used = attempts
           .where(

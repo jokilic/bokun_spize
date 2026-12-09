@@ -3,14 +3,15 @@ package com.josipkilic.bokun_spize
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.StepsRecord
-import androidx.health.connect.client.request.AggregateGroupByDurationRequest
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import java.time.Duration
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.Period
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -101,38 +102,26 @@ class StepsHistoryChannel(val context: Context, messenger: BinaryMessenger) : Me
         return null
     }
 
-    // Aggregates absolute ranges in Zagreb calendar days while reconciling overlapping sources
+    // Uses calendar days and Health Connect aggregation to handle DST and overlapping sources
     suspend fun getDailySteps(client: HealthConnectClient, startTime: Instant, endTime: Instant): List<Map<String, Long>> {
-        val zone = ZoneId.of("Europe/Zagreb")
-        val rows = mutableListOf<Map<String, Long>>()
-        var cursor = startTime
-        while (cursor.isBefore(endTime)) {
-            val nextDay = cursor.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
-            val transitionDay = zone.rules.nextTransition(cursor)?.instant
-                ?.atZone(zone)?.toLocalDate()?.atStartOfDay(zone)?.toInstant()
-            val dayLength = Duration.between(cursor, nextDay)
-            // Batch normal days together and give a DST or partial day its own bucket
-            val batchEnd = when {
-                dayLength != Duration.ofDays(1) -> minOf(nextDay, endTime)
-                transitionDay != null && transitionDay.isAfter(cursor) -> minOf(transitionDay, endTime)
-                else -> endTime
-            }
-            val response = client.aggregateGroupByDuration(
-                AggregateGroupByDurationRequest(
-                    metrics = setOf(StepsRecord.COUNT_TOTAL),
-                    timeRangeFilter = TimeRangeFilter.between(cursor, batchEnd),
-                    timeRangeSlicer = dayLength,
-                )
+        val zone = ZoneId.systemDefault()
+        val response = client.aggregateGroupByPeriod(
+            AggregateGroupByPeriodRequest(
+                metrics = setOf(StepsRecord.COUNT_TOTAL),
+                timeRangeFilter = TimeRangeFilter.between(
+                    LocalDateTime.ofInstant(startTime, zone),
+                    LocalDateTime.ofInstant(endTime, zone),
+                ),
+                timeRangeSlicer = Period.ofDays(1),
             )
-            for (bucket in response) {
-                rows.add(mapOf(
-                    "date" to bucket.startTime.toEpochMilli(),
-                    "steps" to (bucket.result[StepsRecord.COUNT_TOTAL] ?: 0L),
-                ))
-            }
-            cursor = batchEnd
+        )
+
+        return response.map { bucket ->
+            mapOf(
+                "date" to bucket.startTime.atZone(zone).toInstant().toEpochMilli(),
+                "steps" to (bucket.result[StepsRecord.COUNT_TOTAL] ?: 0L),
+            )
         }
-        return rows
     }
 
     // Stops work and removes the channel handler when the engine is detached

@@ -210,7 +210,7 @@ class _TimeSheetState extends State<TimeSheet> {
                       ),
                       minDate: DateTime(2020),
                       maxDate: DateTime(2050),
-                      initialDate: DateTime(2020, 1, 1, selectedDateTime.hour, selectedDateTime.minute),
+                      initialDate: selectedDateTime,
                     ),
                     centerWidget: DateTimePickerCenterWidget(
                       builder: (context, constraints, child) => Container(

@@ -1,16 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../util/timezone.dart';
-
 class NotificationDevice {
   final String fid;
   final String locale;
+  final String timezone;
   final String appVersion;
   final String deviceInfo;
 
   const NotificationDevice({
     required this.fid,
     required this.locale,
+    required this.timezone,
     required this.appVersion,
     required this.deviceInfo,
   });
@@ -18,7 +18,7 @@ class NotificationDevice {
   Map<String, dynamic> toMap({Timestamp? createdAt}) => {
     'fid': fid,
     'locale': locale,
-    'timezone': appTimezone,
+    'timezone': timezone,
     'appVersion': appVersion,
     'deviceInfo': deviceInfo,
     'createdAt': createdAt ?? FieldValue.serverTimestamp(),

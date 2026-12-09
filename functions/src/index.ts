@@ -24,7 +24,7 @@ import {
 } from "./account-deletion";
 import {dispatchDueNotifications} from "./dispatcher";
 import {synchronizeNotificationSchedule} from "./schedule-sync";
-import {APP_TIMEZONE} from "./timezone";
+import {DEFAULT_TIMEZONE} from "./timezone";
 import {
   APP_STORAGE_BUCKET,
   getAIMealWeeklyLimit,
@@ -270,7 +270,7 @@ export const dispatchScheduledNotifications = onSchedule(
   {
     schedule: "every 10 minutes",
 
-    timeZone: APP_TIMEZONE,
+    timeZone: DEFAULT_TIMEZONE,
     region: "europe-west1",
     memory: "256MiB",
 

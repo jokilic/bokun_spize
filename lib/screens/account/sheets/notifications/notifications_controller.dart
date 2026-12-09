@@ -334,7 +334,8 @@ class NotificationsController
         onTimeChanged: (newTime) => updateSettings(
           context,
           newSettings: settings.copyWith(
-            weighReminderTime: appDateTime(
+            weighReminderTime: dateTimeInTimezone(
+              settings.timezone,
               2020,
               1,
               1,
@@ -384,7 +385,8 @@ class NotificationsController
         onTimeChanged: (newTime) => updateSettings(
           context,
           newSettings: settings.copyWith(
-            dailySummaryTime: appDateTime(
+            dailySummaryTime: dateTimeInTimezone(
+              settings.timezone,
               2020,
               1,
               1,

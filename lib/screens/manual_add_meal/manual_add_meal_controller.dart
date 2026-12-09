@@ -17,7 +17,6 @@ import '../../util/date_time.dart';
 import '../../util/format.dart';
 import '../../util/null_state.dart';
 import '../../util/path.dart';
-import '../../util/timezone.dart';
 import '../../widgets/add_food_sheet.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
@@ -43,8 +42,8 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
          (
            validation: false,
            foods: null,
-           mealDate: appNow(),
-           mealTime: appNow(),
+           mealDate: DateTime.now(),
+           mealTime: DateTime.now(),
            imageFile: null,
            imageStoragePath: null,
          ),
@@ -59,7 +58,7 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
     final mealTime = meal != null && !isCopyingMeal
         ? meal.mealDateTime
         : roundUpToFiveMinuteInterval(
-            appNow(),
+            DateTime.now(),
           );
 
     /// Preserve the original date and time when editing an existing meal

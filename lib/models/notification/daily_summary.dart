@@ -26,26 +26,27 @@ class DailySummary {
     final dayBeingSummarized = map['dayBeingSummarized'];
     final summaryAt = map['summaryAt'];
     final notification = map['notification'];
+    final timezone = resolveTimezone(map['timezone']).name;
 
     return DailySummary(
       id: id,
       dayBeingSummarized: switch (dayBeingSummarized) {
-        final Timestamp value => inAppTimezone(value.toDate()),
-        final DateTime value => inAppTimezone(value),
-        final String value => inAppTimezone(DateTime.parse(value)),
+        final Timestamp value => inTimezone(value.toDate(), timezone),
+        final DateTime value => inTimezone(value, timezone),
+        final String value => inTimezone(DateTime.parse(value), timezone),
         _ => throw FormatException(
           'Invalid DailySummary dayBeingSummarized: $dayBeingSummarized',
         ),
       },
       summaryAt: switch (summaryAt) {
-        final Timestamp value => inAppTimezone(value.toDate()),
-        final DateTime value => inAppTimezone(value),
-        final String value => inAppTimezone(DateTime.parse(value)),
+        final Timestamp value => inTimezone(value.toDate(), timezone),
+        final DateTime value => inTimezone(value, timezone),
+        final String value => inTimezone(DateTime.parse(value), timezone),
         _ => throw FormatException(
           'Invalid DailySummary summaryAt: $summaryAt',
         ),
       },
-      timezone: appTimezone,
+      timezone: timezone,
       notification: notification is Map
           ? notification.map(
               (key, value) => MapEntry(

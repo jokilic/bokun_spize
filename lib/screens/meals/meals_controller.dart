@@ -22,7 +22,6 @@ import '../../util/date_time.dart';
 import '../../util/null_state.dart';
 import '../../util/parse.dart';
 import '../../util/snackbars.dart';
-import '../../util/timezone.dart';
 import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
@@ -46,8 +45,8 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     required this.storage,
     required this.languageCode,
   }) : super((
-         requestedDate: appDateOnly(
-           appNow(),
+         requestedDate: DateUtils.dateOnly(
+           DateTime.now(),
          ),
          currentlyVisibleDate: null,
          meals: const [],
@@ -85,7 +84,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
   /// Updates the active `date` and switches the meal listener to that day
   void updateDate(DateTime newValue) {
-    final selectedDate = appDateOnly(newValue);
+    final selectedDate = DateUtils.dateOnly(newValue);
 
     if (DateUtils.isSameDay(value.requestedDate, selectedDate)) {
       return;
@@ -317,7 +316,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
       /// Format the retry time in the app language for the quota snackbar
       final retryAt = getDateString(
-        date: inAppTimezone(error.retryAt),
+        date: error.retryAt.toLocal(),
         dateFormat: 'dd MMM, HH:mm',
         languageCode: context.locale.languageCode,
         useTodayYesterdayTomorrow: false,
