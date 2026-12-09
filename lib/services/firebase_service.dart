@@ -1312,32 +1312,16 @@ class FirebaseService {
 
   /// Checks the current loading state and uses the request time for AI meals
   bool isAbandonedLoadingMeal(DocumentSnapshot<Map<String, dynamic>> document, DateTime cutoff) {
-    final data = document.data();
-    if (data == null || data['isLoading'] != true) {
+    final meal = parseMealDocument(document);
+    if (meal == null || !meal.isLoading) {
       return false;
     }
 
-    return switch (data['metadata']) {
-      {'methodOfCreation': 'manual'} => true,
-      {'methodOfCreation': 'ai'} => switch (data['aiGenerationRequestedAt']) {
-        final Timestamp requestedAt => requestedAt.toDate().isBefore(cutoff),
-        _ => getLegacyMealRequestTime(document.id)?.isBefore(cutoff) ?? false,
-      },
-      _ => false,
+    return switch (meal.metadata.methodOfCreation) {
+      MealCreationMethod.manual => true,
+      MealCreationMethod.ai => meal.aiGenerationRequestedAt?.isBefore(cutoff) ?? false,
+      MealCreationMethod.copied => false,
     };
-  }
-
-  /// Reads the UUID v1 creation time for older AI meals without a request timestamp
-  DateTime? getLegacyMealRequestTime(String mealId) {
-    final parts = RegExp(r'^([0-9a-f]{8})-([0-9a-f]{4})-1([0-9a-f]{3})-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').firstMatch(mealId);
-    if (parts == null) {
-      return null;
-    }
-
-    final uuidTicks = BigInt.parse('${parts[3]}${parts[2]}${parts[1]}', radix: 16);
-    final unixEpochTicks = BigInt.parse('01b21dd213814000', radix: 16);
-    final milliseconds = (uuidTicks - unixEpochTicks) ~/ BigInt.from(10000);
-    return DateTime.fromMillisecondsSinceEpoch(milliseconds.toInt(), isUtc: true);
   }
 
   /// Fetches `meals` from [Firebase]

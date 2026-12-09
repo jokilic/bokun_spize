@@ -37,6 +37,7 @@ class Meal {
   final MealSummary? mealSummary;
   final String? originalText;
   final bool isLoading;
+  final DateTime? aiGenerationRequestedAt;
   final List<String>? errors;
   final String? imageStoragePath;
   final String? imageBlurHash;
@@ -48,6 +49,7 @@ class Meal {
     required this.createdAt,
     required this.isLoading,
     required this.metadata,
+    this.aiGenerationRequestedAt,
     this.originalText,
     this.name,
     this.emoji,
@@ -87,6 +89,7 @@ class Meal {
     mealSummary: mealSummary,
     originalText: originalText ?? this.originalText,
     isLoading: isLoading ?? this.isLoading,
+    aiGenerationRequestedAt: aiGenerationRequestedAt,
     errors: errors ?? this.errors,
     imageStoragePath: imageStoragePath ?? this.imageStoragePath,
     imageBlurHash: imageBlurHash ?? this.imageBlurHash,
@@ -127,6 +130,7 @@ class Meal {
     },
     originalText: originalText,
     isLoading: isLoading,
+    aiGenerationRequestedAt: (map['aiGenerationRequestedAt'] as Timestamp?)?.toDate(),
     errors: errors,
     imageStoragePath: imageStoragePath,
     imageBlurHash: imageBlurHash,
@@ -228,7 +232,7 @@ class Meal {
 
   @override
   String toString() =>
-      'Meal(id: $id, name: $name, emoji: $emoji, createdAt: $createdAt, nutrition: $nutrition, foods: $foods, originalText: $originalText, isLoading: $isLoading, errors: $errors, imageStoragePath: $imageStoragePath, imageBlurHash: $imageBlurHash, metadata: $metadata, localizedData: $localizedData)';
+      'Meal(id: $id, name: $name, emoji: $emoji, createdAt: $createdAt, nutrition: $nutrition, foods: $foods, originalText: $originalText, isLoading: $isLoading, aiGenerationRequestedAt: $aiGenerationRequestedAt, errors: $errors, imageStoragePath: $imageStoragePath, imageBlurHash: $imageBlurHash, metadata: $metadata, localizedData: $localizedData)';
 
   @override
   bool operator ==(Object other) =>
@@ -244,6 +248,7 @@ class Meal {
           mealSummary == other.mealSummary &&
           originalText == other.originalText &&
           isLoading == other.isLoading &&
+          aiGenerationRequestedAt == other.aiGenerationRequestedAt &&
           errors == other.errors &&
           imageStoragePath == other.imageStoragePath &&
           imageBlurHash == other.imageBlurHash &&
@@ -261,6 +266,7 @@ class Meal {
       mealSummary.hashCode ^
       originalText.hashCode ^
       isLoading.hashCode ^
+      aiGenerationRequestedAt.hashCode ^
       errors.hashCode ^
       imageStoragePath.hashCode ^
       imageBlurHash.hashCode ^

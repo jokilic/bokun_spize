@@ -57,13 +57,17 @@ Map<String, dynamic>? getCompactLocalizedMealData(Map<String, dynamic> data) {
   };
 }
 
-/// Parses one Firestore meal document into the active app language
+/// Parses an existing Firestore meal document into the requested language
 Meal? parseMealDocument(
-  QueryDocumentSnapshot<Map<String, dynamic>> document, {
-  required String languageCode,
+  DocumentSnapshot<Map<String, dynamic>> document, {
+  String languageCode = 'en',
 }) {
   try {
     final data = document.data();
+    if (data == null) {
+      return null;
+    }
+
     final localizedName = getLocalizedString(
       data['name'],
       languageCode: languageCode,
