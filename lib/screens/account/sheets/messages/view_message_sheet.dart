@@ -90,7 +90,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
   @override
   Widget build(BuildContext context) {
     final message = widget.message;
-    final reply = this.reply;
+    final isReplySent = reply != null;
     final draft = replyController.text.trim();
 
     final date = getDateString(
@@ -371,7 +371,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                     ),
                   ],
                   child: TextFieldWidget(
-                    readOnly: reply != null || isSendingReply,
+                    readOnly: isReplySent || isSendingReply,
                     minLines: 3,
                     maxLines: 3,
                     controller: replyController,
@@ -380,6 +380,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                     title: 'supportReplyText'.tr(),
                     hintText: 'supportReplyHint'.tr(),
                     textColor: context.colors.text,
+                    onChanged: (_) => setState(() {}),
                   ),
                 ),
               ),
@@ -421,7 +422,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: isSendingReply || draft.isEmpty ? null : sendReply,
+                      onPressed: isReplySent || isSendingReply || draft.isEmpty ? null : sendReply,
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
                         shape: const StadiumBorder(),
@@ -433,7 +434,12 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                         disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                       ),
                       child: Text(
-                        (isSendingReply ? 'supportReplySending' : 'supportReplySend').tr(),
+                        (isReplySent
+                                ? 'supportReplySent'
+                                : isSendingReply
+                                ? 'supportReplySending'
+                                : 'supportReplySend')
+                            .tr(),
                         textAlign: TextAlign.center,
                       ),
                     ),
