@@ -29,8 +29,8 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
     await deleteApp(app);
   });
 
-  /** Verifies concurrent requests, Auth retries, nested data removal, and resumable storage cleanup */
-  it("resumes an interrupted deletion and leaves unrelated data intact", async () => {
+  /** Verifies one-pass cleanup and safe retries after a storage failure */
+  it("retries an interrupted deletion and leaves unrelated data intact", async () => {
     const userId = randomUUID();
     const job = firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId);
     const user = firestore.collection("users").doc(userId);
@@ -54,24 +54,20 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
       enqueueAccountDeletion(firestore, userId),
       enqueueAccountDeletion(firestore, userId),
     ]);
-    const deleteUser = vi.fn().mockRejectedValue(Object.assign(new Error("Already deleted"), {
-      code: "auth/user-not-found",
-    }));
+    const requestedAt = (await job.get()).get("requestedAt") as Timestamp;
+    const deleteUser = vi.fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValue(Object.assign(new Error("Already deleted"), {
+        code: "auth/user-not-found",
+      }));
     const auth = {deleteUser} as unknown as Auth;
     const deleteStorage = vi.fn<(userId: string) => Promise<void>>()
       .mockRejectedValueOnce(new Error("Storage unavailable"))
       .mockResolvedValue(undefined);
 
-    await Promise.all([
-      processAccountDeletion(job, auth, deleteStorage),
-      processAccountDeletion(job, auth, deleteStorage),
-    ]);
+    await expect(processAccountDeletion(job, requestedAt, auth, deleteStorage)).rejects.toThrow("Storage unavailable");
     expect(deleteUser).toHaveBeenCalledExactlyOnceWith(userId);
-    await enqueueAccountDeletion(firestore, userId, true);
-    expect((await job.get()).get("phase")).toBe("clean-data");
-
-    await job.update({nextAttemptAt: Timestamp.fromMillis(0)});
-    await expect(processAccountDeletion(job, auth, deleteStorage)).rejects.toThrow("Storage unavailable");
+    expect((await job.get()).get("expiresAt")).toBeUndefined();
     expect((await nested.get()).exists).toBe(false);
     expect((await successful.get()).exists).toBe(false);
     expect((await failed.get()).exists).toBe(false);
@@ -79,16 +75,14 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
     expect((await contact.get()).exists).toBe(false);
     expect((await unrelated.get()).exists).toBe(true);
 
-    await processAccountDeletion(job, auth, deleteStorage);
-    expect(deleteStorage).toHaveBeenCalledTimes(1);
-    await job.update({nextAttemptAt: Timestamp.fromMillis(0)});
-    await processAccountDeletion(job, auth, deleteStorage);
-    expect((await job.get()).get("phase")).toBe("final-sweep");
-
-    await job.update({nextAttemptAt: Timestamp.fromMillis(0)});
-    await processAccountDeletion(job, auth, deleteStorage);
-    expect(deleteStorage.mock.calls).toEqual([[userId], [userId], [userId]]);
-    expect((await job.get()).exists).toBe(false);
+    await enqueueAccountDeletion(firestore, userId);
+    expect((await job.get()).get("requestedAt")).toEqual(requestedAt);
+    await processAccountDeletion(job, requestedAt, auth, deleteStorage);
+    await processAccountDeletion(job, requestedAt, auth, deleteStorage);
+    const completed = (await job.get()).data();
+    expect(completed).toEqual({expiresAt: expect.any(Timestamp)});
+    expect(deleteStorage.mock.calls).toEqual([[userId], [userId]]);
+    expect(deleteUser).toHaveBeenCalledTimes(2);
     await unrelated.delete();
   }, 30_000);
 });

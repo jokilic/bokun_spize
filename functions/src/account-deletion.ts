@@ -1,16 +1,11 @@
-/** Queues and resumes account deletion independently of the requesting device */
+/** Queues and completes account deletion independently of the requesting device */
 
 import type {Auth} from "firebase-admin/auth";
 import {type DocumentReference, type Firestore, Timestamp} from "firebase-admin/firestore";
-import * as logger from "firebase-functions/logger";
 
 export const ACCOUNT_DELETION_JOBS = "accountDeletionJobs";
 export const RECENT_AUTH_SECONDS = 5 * 60;
-export const DELETION_DRAIN_MS = 5 * 60 * 1000;
-export const DELETION_LEASE_MS = 10 * 60 * 1000;
-export const FINAL_STORAGE_SWEEP_MS = 8 * 24 * 60 * 60 * 1000;
-
-export type AccountDeletionPhase = "delete-auth" | "clean-data" | "final-sweep";
+export const DELETION_WRITE_BARRIER_MS = 60 * 60 * 1000;
 
 /** Validates the actual sign-in time rather than the token refresh time */
 export function hasRecentAuthentication(authTime: number, now = Date.now()): boolean {
@@ -22,36 +17,13 @@ export function hasRecentAuthentication(authTime: number, now = Date.now()): boo
 export async function enqueueAccountDeletion(
   firestore: Firestore,
   userId: string,
-  authAlreadyDeleted = false,
 ): Promise<void> {
   const reference = firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId);
   await firestore.runTransaction(async (transaction) => {
     const job = await transaction.get(reference);
     if (!job.exists) {
-      transaction.create(reference, {
-        phase: authAlreadyDeleted ? "clean-data" : "delete-auth",
-        nextAttemptAt: Timestamp.fromMillis(Date.now() + (authAlreadyDeleted ? DELETION_DRAIN_MS : 0)),
-      });
+      transaction.create(reference, {requestedAt: Timestamp.now()});
     }
-  });
-}
-
-/** Claims a due job for longer than the scheduler's maximum invocation time */
-export async function claimAccountDeletion(
-  reference: DocumentReference,
-): Promise<AccountDeletionPhase | null> {
-  return reference.firestore.runTransaction(async (transaction) => {
-    const job = await transaction.get(reference);
-    const now = Date.now();
-    const nextAttemptAt = job.get("nextAttemptAt");
-    if (!(nextAttemptAt instanceof Timestamp) || nextAttemptAt.toMillis() > now) {
-      return null;
-    }
-
-    transaction.update(reference, {
-      nextAttemptAt: Timestamp.fromMillis(now + DELETION_LEASE_MS),
-    });
-    return job.get("phase") as AccountDeletionPhase;
   });
 }
 
@@ -85,57 +57,29 @@ export async function deleteAccountDocuments(firestore: Firestore, userId: strin
   }
 }
 
-/** Runs one durable phase and leaves interrupted work eligible for another attempt */
+/** Deletes the account and its data in one retryable run */
 export async function processAccountDeletion(
   reference: DocumentReference,
+  requestedAt: Timestamp,
   auth: Auth,
   deleteStorageObjects: (userId: string) => Promise<void>,
 ): Promise<void> {
-  const phase = await claimAccountDeletion(reference);
-  switch (phase) {
-    case "delete-auth":
-      await deleteAuthAccount(auth, reference.id);
-      await reference.update({
-        phase: "clean-data",
-        nextAttemptAt: Timestamp.fromMillis(Date.now() + DELETION_DRAIN_MS),
-      });
-      break;
-    case "clean-data":
-      await deleteAccountDocuments(reference.firestore, reference.id);
-      await deleteStorageObjects(reference.id);
-      await reference.update({
-        phase: "final-sweep",
-        nextAttemptAt: Timestamp.fromMillis(Date.now() + FINAL_STORAGE_SWEEP_MS),
-      });
-      break;
-    case "final-sweep":
-      await deleteStorageObjects(reference.id);
-      await reference.delete();
-      break;
+  const job = await reference.get();
+  if (!requestedAt.isEqual(job.get("requestedAt")) || job.get("expiresAt") !== undefined) {
+    return;
   }
-}
 
-/** Processes due jobs in order so a failing job cannot hold up the queue */
-export async function resumeAccountDeletions(
-  firestore: Firestore,
-  auth: Auth,
-  deleteStorageObjects: (userId: string) => Promise<void>,
-): Promise<void> {
-  const jobs = await firestore.collection(ACCOUNT_DELETION_JOBS)
-    .where("nextAttemptAt", "<=", Timestamp.now())
-    .orderBy("nextAttemptAt")
-    .limit(10)
-    .get();
+  await deleteAuthAccount(auth, reference.id);
+  await deleteAccountDocuments(reference.firestore, reference.id);
+  await deleteStorageObjects(reference.id);
 
-  const results = await Promise.allSettled(jobs.docs.map((job) =>
-    processAccountDeletion(job.ref, auth, deleteStorageObjects),
-  ));
-  for (const result of results) {
-    if (result.status === "rejected") {
-      const error = result.reason;
-      logger.error("Account deletion will retry", {
-        code: error instanceof Error && "code" in error ? error.code : undefined,
+  // Keep the write barrier until any previously issued Firebase ID tokens expire
+  await reference.firestore.runTransaction(async (transaction) => {
+    const currentJob = await transaction.get(reference);
+    if (job.updateTime !== undefined && currentJob.updateTime?.isEqual(job.updateTime)) {
+      transaction.set(reference, {
+        expiresAt: Timestamp.fromMillis(Date.now() + DELETION_WRITE_BARRIER_MS),
       });
     }
-  }
+  });
 }

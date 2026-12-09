@@ -6,7 +6,7 @@
 
 import {initializeApp} from "firebase-admin/app";
 import {getAuth} from "firebase-admin/auth";
-import {getFirestore} from "firebase-admin/firestore";
+import {getFirestore, Timestamp} from "firebase-admin/firestore";
 import {getMessaging} from "firebase-admin/messaging";
 import {getStorage} from "firebase-admin/storage";
 import * as logger from "firebase-functions/logger";
@@ -20,7 +20,7 @@ import {
   ACCOUNT_DELETION_JOBS,
   enqueueAccountDeletion,
   hasRecentAuthentication,
-  resumeAccountDeletions,
+  processAccountDeletion,
 } from "./account-deletion";
 import {dispatchDueNotifications} from "./dispatcher";
 import {synchronizeNotificationSchedule} from "./schedule-sync";
@@ -53,7 +53,7 @@ export const cleanupDeletedUser = region("europe-west1")
     failurePolicy: true,
   })
   .auth.user().onDelete(async (user) => {
-    await enqueueAccountDeletion(getFirestore(), user.uid, true);
+    await enqueueAccountDeletion(getFirestore(), user.uid);
   });
 
 /** Accepts a deletion request after client-side provider revocation */
@@ -94,19 +94,26 @@ export const requestAccountDeletion = onCall(
   },
 );
 
-/** Resumes queued deletion work without requiring the client's token or connection */
-export const resumeQueuedAccountDeletions = onSchedule(
+/** Completes a new or requeued deletion job without polling */
+export const completeAccountDeletion = onDocumentWritten(
   {
-    schedule: "every 5 minutes",
+    document: `${ACCOUNT_DELETION_JOBS}/{userId}`,
     region: "europe-west1",
     memory: "512MiB",
     timeoutSeconds: 540,
-    maxInstances: 1,
-    concurrency: 1,
+    retry: true,
   },
-  async () => {
+  async (event) => {
+    const after = event.data?.after;
+    const requestedAt = after?.get("requestedAt");
+    // Ignore completion and TTL expiry writes
+    if (after === undefined || !(requestedAt instanceof Timestamp) ||
+      requestedAt.isEqual(event.data?.before.get("requestedAt"))) {
+      return;
+    }
+
     const bucket = getStorage().bucket(APP_STORAGE_BUCKET);
-    await resumeAccountDeletions(getFirestore(), getAuth(), async (userId) => {
+    await processAccountDeletion(after.ref, requestedAt, getAuth(), async (userId) => {
       await bucket.deleteFiles({
         prefix: `users/${userId}/`,
         versions: true,
