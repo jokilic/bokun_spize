@@ -37,8 +37,8 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
   late final TextEditingController replyController;
 
   ContactReply? reply;
-  bool isSendingReply = false;
-  bool replyFailed = false;
+
+  var isSendingReply = false;
 
   @override
   void initState() {
@@ -71,10 +71,9 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    setState(() {
-      isSendingReply = true;
-      replyFailed = false;
-    });
+    setState(
+      () => isSendingReply = true,
+    );
 
     final savedReply = await widget.onReplyPressed(text);
 
@@ -85,7 +84,6 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
 
       setState(() {
         reply = savedReply;
-        replyFailed = savedReply == null;
         isSendingReply = false;
       });
     }
@@ -346,50 +344,103 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
             ),
 
             ///
-            /// ADMIN REPLY
+            /// ADMIN REPLY TEXT FIELD
             ///
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal, vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: marginHorizontal,
+                vertical: 8,
+              ),
               sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFieldWidget(
-                      controller: replyController,
-                      title: 'supportReplyText'.tr(),
-                      hintText: 'supportReplyHint'.tr(),
-                      minLines: 3,
-                      maxLines: 6,
-                      readOnly: reply != null || isSendingReply,
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      textColor: context.colors.text,
-                      onChanged: (_) => setState(() => replyFailed = false),
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 7,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
                     ),
-                    const SizedBox(height: 12),
-                    if (reply != null)
-                      Text(
-                        'supportReplyPush_${reply.pushStatus.name}'.tr(),
-                        style: context.textStyles.listTileSubtitle,
-                      )
-                    else ...[
-                      if (replyFailed || isTooLong)
-                        Text(
-                          isTooLong ? 'supportReplyTooLong'.tr() : 'supportReplySaveFailure'.tr(),
-                          style: context.textStyles.listTileSubtitle.copyWith(color: context.colors.delete),
-                        ),
-                      ElevatedButton(
-                        onPressed: isSendingReply || draft.isEmpty || isTooLong ? null : sendReply,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: context.colors.account,
-                          foregroundColor: context.colors.buttonText,
-                        ),
-                        child: Text(
-                          (isSendingReply ? 'supportReplySending' : 'supportReplySend').tr(),
-                        ),
-                      ),
-                    ],
+                    MoveEffect(
+                      begin: Offset(0, 18),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                    ScaleEffect(
+                      begin: Offset(0.98, 0.98),
+                      end: Offset(1, 1),
+                      alignment: Alignment.topCenter,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
                   ],
+                  child: TextFieldWidget(
+                    readOnly: reply != null || isSendingReply,
+                    minLines: 3,
+                    maxLines: 3,
+                    controller: replyController,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    title: 'supportReplyText'.tr(),
+                    hintText: 'supportReplyHint'.tr(),
+                    textColor: context.colors.text,
+                  ),
+                ),
+              ),
+            ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 20),
+            ),
+
+            ///
+            /// ADMIN REPLY BUTTON
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: marginHorizontal,
+                vertical: 8,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 8,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 18),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                    ScaleEffect(
+                      begin: Offset(0.98, 0.98),
+                      end: Offset(1, 1),
+                      alignment: Alignment.topCenter,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: isSendingReply || draft.isEmpty || isTooLong ? null : sendReply,
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        shape: const StadiumBorder(),
+                        textStyle: context.textStyles.mainButton,
+                        padding: const EdgeInsets.all(20),
+                        backgroundColor: context.colors.protein,
+                        foregroundColor: context.colors.buttonText,
+                        disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
+                        disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
+                      ),
+                      child: Text(
+                        (isSendingReply ? 'supportReplySending' : 'supportReplySend').tr(),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

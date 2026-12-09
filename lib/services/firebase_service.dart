@@ -310,7 +310,10 @@ class FirebaseService {
       });
       return parseContactReply(response.data);
     } on FirebaseFunctionsException catch (error) {
-      log('Saving the support reply failed', error: error.code);
+      log(
+        'Saving the support reply failed',
+        error: error.code,
+      );
       return null;
     }
   }
