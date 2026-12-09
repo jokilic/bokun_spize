@@ -17,6 +17,7 @@ import '../../util/date_time.dart';
 import '../../util/format.dart';
 import '../../util/null_state.dart';
 import '../../util/path.dart';
+import '../../util/timezone.dart';
 import '../../widgets/add_food_sheet.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
@@ -42,8 +43,8 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
          (
            validation: false,
            foods: null,
-           mealDate: DateTime.now(),
-           mealTime: DateTime.now(),
+           mealDate: appNow(),
+           mealTime: appNow(),
            imageFile: null,
            imageStoragePath: null,
          ),
@@ -58,7 +59,7 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
     final mealTime = meal != null && !isCopyingMeal
         ? meal.mealDateTime
         : roundUpToFiveMinuteInterval(
-            DateTime.now(),
+            appNow(),
           );
 
     /// Preserve the original date and time when editing an existing meal
@@ -183,13 +184,19 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
     triggerValidation();
   }
 
-  /// Adds a food item without changing the existing list
-  void addFood({required Food food}) => updateState(
-    foods: [
-      ...?value.foods,
-      food,
-    ],
-  );
+  /// Adds a food item while the meal is below the Firestore item limit
+  void addFood({required Food food}) {
+    if ((value.foods?.length ?? 0) >= Meal.maximumFoods) {
+      return;
+    }
+
+    updateState(
+      foods: [
+        ...?value.foods,
+        food,
+      ],
+    );
+  }
 
   /// Replaces a food item at the selected `index`
   void updateFood({

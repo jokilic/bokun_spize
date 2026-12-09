@@ -70,9 +70,6 @@ export interface ReservedDispatch {
   /** Owning Firebase Authentication user ID used only in structured logs */
   userId: string;
 
-  /** Timezone captured while the occurrence is reserved */
-  timezone: string;
-
   /** Settings locale used when a device does not provide a supported locale */
   defaultLocale: SupportedLocale;
 
@@ -183,9 +180,8 @@ export function getUserReference(
 export function getLocalDateWeightQuery(
   userReference: DocumentReference<DocumentData>,
   localDateReference: Date,
-  timezone: string,
 ) {
-  const bounds = getLocalDayBounds(localDateReference, timezone);
+  const bounds = getLocalDayBounds(localDateReference);
 
   // The range is evaluated in UTC but represents exactly one local day, including DST days
   return userReference
@@ -208,7 +204,6 @@ export async function hasWeightForReservedLocalDate(
   const snapshot = await getLocalDateWeightQuery(
     userReference,
     dispatch.scheduledAt,
-    dispatch.timezone,
   ).get();
 
   return !snapshot.empty;
@@ -242,16 +237,15 @@ export async function reserveDueNotification(
       return null;
     }
 
-    const timezone = typeof settings.timezone === "string" ? settings.timezone : "UTC";
     const userReference = getUserReference(settingsReference);
     const deletionReference = firestore.collection(ACCOUNT_DELETION_JOBS).doc(userReference.id);
     if ((await transaction.get(deletionReference)).exists) {
       return null;
     }
-    const nextAt = getNextOccurrence(now, timezone, scheduledDefinition);
+    const nextAt = getNextOccurrence(now, scheduledDefinition);
 
     // One document per logical occurrence acts as the durable idempotency record
-    const idempotencyKey = getDispatchId(scheduledDefinition, scheduledAt, timezone);
+    const idempotencyKey = getDispatchId(scheduledDefinition, scheduledAt);
     const dispatchReference = userReference.collection("notificationDispatches").doc(idempotencyKey);
     const dispatchSnapshot = await transaction.get(dispatchReference);
 
@@ -266,7 +260,7 @@ export async function reserveDueNotification(
 
     const isStale = now.getTime() >= scheduledAt.getTime() + scheduledDefinition.ttlSeconds * 1000;
     const weightSnapshot = scheduledDefinition.skipWhenWeightRecorded && !isStale ? await transaction.get(
-      getLocalDateWeightQuery(userReference, scheduledAt, timezone),
+      getLocalDateWeightQuery(userReference, scheduledAt),
     ) : null;
     const skipReason: DispatchSkipReason | null = isStale
       ? "stale"
@@ -294,7 +288,6 @@ export async function reserveDueNotification(
       definition: scheduledDefinition,
       copy: scheduledDefinition.copy,
       userId: userReference.id,
-      timezone,
       defaultLocale: getSupportedLocale(settings.locale),
       idempotencyKey,
       skipReason,
@@ -716,10 +709,7 @@ export async function processDueSettings(
     if (dispatch.definition.type === "dailySummary") {
       stage = "generate_summary";
       const userReference = getUserReference(dispatch.settingsReference);
-      const period = getDailySummaryPeriod(
-        dispatch.scheduledAt,
-        dispatch.timezone,
-      );
+      const period = getDailySummaryPeriod(dispatch.scheduledAt);
       const notification = await buildAndStoreDailySummary(
         userReference,
         period,

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import '../models/steps_with_date/steps_with_date.dart';
+import 'timezone.dart';
 
 class StepsHistory {
   const StepsHistory();
@@ -16,7 +17,7 @@ class StepsHistory {
       {'endTime': endTime.millisecondsSinceEpoch},
     );
 
-    return timestamp == null ? null : DateTime.fromMillisecondsSinceEpoch(timestamp);
+    return timestamp == null ? null : inAppTimezone(DateTime.fromMillisecondsSinceEpoch(timestamp, isUtc: true));
   }
 
   /// Finds the newest step record before the supplied boundary
@@ -26,7 +27,7 @@ class StepsHistory {
       {'endTime': endTime.millisecondsSinceEpoch},
     );
 
-    return timestamp == null ? null : DateTime.fromMillisecondsSinceEpoch(timestamp);
+    return timestamp == null ? null : inAppTimezone(DateTime.fromMillisecondsSinceEpoch(timestamp, isUtc: true));
   }
 
   /// Reads aggregated calendar-day totals without downloading individual samples
@@ -43,9 +44,7 @@ class StepsHistory {
       final data = Map<String, dynamic>.from(row as Map);
 
       return StepsWithDate(
-        dateTime: DateTime.fromMillisecondsSinceEpoch(
-          data['date'] as int,
-        ),
+        dateTime: inAppTimezone(DateTime.fromMillisecondsSinceEpoch(data['date'] as int, isUtc: true)),
         steps: data['steps'] as int,
       );
     }).toList();

@@ -95,14 +95,17 @@ class StepsHistoryPlugin: NSObject, FlutterPlugin {
     healthStore.execute(query)
   }
 
-  // Aggregates step totals by local calendar day with HealthKit source reconciliation
+  // Aggregates step totals by Zagreb calendar day with HealthKit source reconciliation
   func getDailySteps(startDate: Date, endDate: Date, result: @escaping FlutterResult) {
+    let timezone = TimeZone(identifier: "Europe/Zagreb")!
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timezone
     let query = HKStatisticsCollectionQuery(
       quantityType: HKQuantityType.quantityType(forIdentifier: .stepCount)!,
       quantitySamplePredicate: HKQuery.predicateForSamples(withStart: startDate, end: endDate, options: []),
       options: .cumulativeSum,
-      anchorDate: Calendar.current.startOfDay(for: startDate),
-      intervalComponents: DateComponents(day: 1)
+      anchorDate: calendar.startOfDay(for: startDate),
+      intervalComponents: DateComponents(calendar: calendar, timeZone: timezone, day: 1)
     )
 
     query.initialResultsHandler = { _, collection, error in

@@ -36,21 +36,21 @@ service cloud.firestore {
       ];
 
       let isRegistrationDocument = data.keys().hasAny(['name', 'registeredAt'])
-        && data.keys().hasOnly(['name', 'registeredAt', 'isAdmin'])
+        && data.keys().hasOnly(['name', 'registeredAt', 'isAdmin', 'subscriptionAccess'])
         && (!('name' in data) || (data.name is string && data.name.size() <= 200));
 
       let isMetricsDocument = data.keys().hasAll(['age', 'height', 'weight', 'gender'])
-        && data.keys().hasOnly(metricFields.concat(['name', 'registeredAt', 'isAdmin']))
+        && data.keys().hasOnly(metricFields.concat(['name', 'registeredAt', 'isAdmin', 'subscriptionAccess']))
         && (!('name' in data) || (data.name is string && data.name.size() <= 200))
         && data.age is int
         && data.age > 0
-        && data.age <= 150
+        && data.age <= 100
         && data.height is number
-        && data.height > 0
-        && data.height <= 300
+        && data.height >= 40
+        && data.height <= 240
         && data.weight is number
-        && data.weight > 0
-        && data.weight <= 1000
+        && data.weight >= 20
+        && data.weight <= 220
         && data.gender is string
         && data.gender in ['male', 'female']
         && (!('dailyCalories' in data) || data.dailyCalories == null || (data.dailyCalories is number && data.dailyCalories >= 0))
@@ -120,28 +120,19 @@ service cloud.firestore {
       return metadata is map
         && metadata.keys().hasOnly([
           'methodOfCreation',
-          'duration',
+          'durationMilliseconds',
           'model',
-          'attempt',
-          'copiedFromMealId',
           'lastEditedAt',
         ])
         && metadata.get('methodOfCreation', null) in ['ai', 'manual', 'copied']
         && (
-          !metadata.keys().hasAny(['duration', 'model', 'attempt'])
+          !metadata.keys().hasAny(['durationMilliseconds', 'model'])
           || (
             metadata.methodOfCreation == 'ai'
-            && (!('duration' in metadata) || (metadata.duration is int && metadata.duration >= 0))
+            && (!('durationMilliseconds' in metadata)
+              || (metadata.durationMilliseconds is int && metadata.durationMilliseconds >= 0))
             && (!('model' in metadata) || (metadata.model is string && metadata.model.size() <= 200))
-            && (!('attempt' in metadata) || (metadata.attempt is int && metadata.attempt > 0))
           )
-        )
-        && (
-          metadata.methodOfCreation == 'copied'
-            ? metadata.get('copiedFromMealId', null) is string
-              && metadata.copiedFromMealId.size() > 0
-              && metadata.copiedFromMealId.size() <= 1500
-            : !('copiedFromMealId' in metadata)
         )
         && (!('lastEditedAt' in metadata) || metadata.lastEditedAt is timestamp);
     }
@@ -164,7 +155,6 @@ service cloud.firestore {
         'imageStoragePath',
         'imageBlurHash',
         'metadata',
-        'aiGenerationLanguage',
       ];
 
       let hasManualMealData = data.name == null || data.name is string;
@@ -197,22 +187,13 @@ service cloud.firestore {
         && isOptionalString(data.color, 16)
         && (data.nutrition == null || isValidNutrition(data.nutrition))
         // Firestore Rules cannot validate every element type in an arbitrary list
-        && (data.foods == null || (data.foods is list && data.foods.size() <= 200))
+        && (data.foods == null || (data.foods is list && data.foods.size() <= 100))
         && (!('mealSummary' in data) || isValidMealSummary(data.mealSummary))
         && isOptionalString(data.originalText, 50000)
         && isValidMealMetadata(data.metadata)
         && isOptionalString(data.get('imageBlurHash', null), 100)
         && data.isLoading is bool
         && (data.errors == null || (data.errors is list && data.errors.size() <= 100))
-        && (
-          !('aiGenerationLanguage' in data)
-          || (
-            data.aiGenerationLanguage is string
-            && data.aiGenerationLanguage in ['en', 'hr']
-            && data.metadata.methodOfCreation == 'ai'
-            && data.isLoading == true
-          )
-        )
         && (
           data.imageStoragePath == null
           || (
@@ -229,8 +210,8 @@ service cloud.firestore {
         && data.id == weightTrackId
         && data.dateTime is timestamp
         && data.weight is number
-        && data.weight > 0
-        && data.weight <= 1000;
+        && data.weight >= 20
+        && data.weight <= 220;
     }
 
     // Validate notification preferences and optional server scheduling metadata
@@ -258,10 +239,7 @@ service cloud.firestore {
         && data.dailySummaryEnabled is bool
         && (!('dailySummaryTime' in data) || data.dailySummaryTime is timestamp)
         && data.announcementsEnabled is bool
-        && data.timezone is string
-        && data.timezone.size() > 0
-        && data.timezone.size() <= 100
-        && data.timezone.matches('(UTC|[A-Za-z_+-]+(/[A-Za-z0-9_+-]+)+)')
+        && data.timezone == 'Europe/Zagreb'
         && data.locale is string
         && data.locale in ['en', 'hr']
         && (!('nextWeighReminderAt' in data) || data.nextWeighReminderAt is timestamp)
@@ -303,10 +281,7 @@ service cloud.firestore {
         && data.fid.size() <= 4096
         && data.locale is string
         && data.locale in ['en', 'hr']
-        && data.timezone is string
-        && data.timezone.size() > 0
-        && data.timezone.size() <= 100
-        && data.timezone.matches('(UTC|[A-Za-z_+-]+(/[A-Za-z0-9_+-]+)+)')
+        && data.timezone == 'Europe/Zagreb'
         && data.appVersion is string
         && data.appVersion.size() > 0
         && data.appVersion.size() <= 100
@@ -363,10 +338,11 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, delete: if isOwner(userId);
       allow create: if isOwner(userId)
-        && !request.resource.data.keys().hasAny(['isAdmin'])
+        && !request.resource.data.keys().hasAny(['isAdmin', 'subscriptionAccess'])
         && isValidUserDocument(request.resource.data);
       allow update: if isOwner(userId)
         && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscriptionAccess'])
         && (isValidUserDocument(request.resource.data) || isBodyMetricsDeletion());
 
       match /meals/{mealId} {
@@ -382,11 +358,6 @@ service cloud.firestore {
       match /weeklyAIMealTriggers/{triggerId} {
         // Expose only completed successes to their owner for the allowance display
         allow get: if triggerId == 'successful' && isOwner(userId);
-        allow list, write: if false;
-      }
-
-      match /subscriptionAccess/plus {
-        allow get: if isOwner(userId);
         allow list, write: if false;
       }
 

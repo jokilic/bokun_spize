@@ -113,18 +113,12 @@ export async function lookupProductionSubscriptionAccess(userId: string, config:
   return {active: false, checkedAt, cacheUntil: checkedAt};
 }
 
-/** Locates the server-owned entitlement record in the account's deletion subtree */
-export function subscriptionAccessDocument(firestore: Firestore, userId: string) {
-  return firestore.collection("users").doc(userId).collection("subscriptionAccess").doc("plus");
-}
-
 /** Refreshes from RevenueCat and prevents older lookups or deleted accounts from overwriting state */
 export async function syncSubscriptionAccess(
   firestore: Firestore,
   userId: string,
   config: RevenueCatConfig,
 ): Promise<boolean> {
-  const reference = subscriptionAccessDocument(firestore, userId);
   const user = firestore.collection("users").doc(userId);
   const deletion = firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId);
   const profile = await user.get();
@@ -134,32 +128,34 @@ export async function syncSubscriptionAccess(
 
   const access = await lookupProductionSubscriptionAccess(userId, config);
   return firestore.runTransaction(async (transaction) => {
-    const [userSnapshot, deletionSnapshot, existing] = await transaction.getAll(user, deletion, reference);
+    const [userSnapshot, deletionSnapshot] = await transaction.getAll(user, deletion);
     if (!userSnapshot?.exists || deletionSnapshot?.exists) {
       return false;
     }
-    const previousCheck = existing?.get("checkedAt");
+    const existing = userSnapshot.get("subscriptionAccess") as SubscriptionAccess | undefined;
+    const previousCheck = existing?.checkedAt;
     if (previousCheck instanceof Timestamp && previousCheck.toMillis() >= access.checkedAt.toMillis()) {
-      const previousCacheUntil = existing?.get("cacheUntil");
-      return existing?.get("active") === true && (access.active ||
+      const previousCacheUntil = existing?.cacheUntil;
+      return existing?.active === true && (access.active ||
         (previousCacheUntil instanceof Timestamp && previousCacheUntil.toMillis() > Date.now()));
     }
-    transaction.set(reference, access);
+    transaction.update(user, {subscriptionAccess: access});
     return access.active;
   });
 }
 
 /** Reuses fresh positive access and verifies missing, expired, or inactive records with RevenueCat */
 export async function hasProductionSubscriptionAccess(firestore: Firestore, userId: string, config: RevenueCatConfig): Promise<boolean> {
-  const [record, deletion] = await firestore.getAll(
-    subscriptionAccessDocument(firestore, userId),
+  const [user, deletion] = await firestore.getAll(
+    firestore.collection("users").doc(userId),
     firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId),
   );
   if (deletion?.exists) {
     return false;
   }
-  const cacheUntil = record?.get("cacheUntil");
-  if (record?.get("active") === true && cacheUntil instanceof Timestamp && cacheUntil.toMillis() > Date.now()) {
+  const access = user?.get("subscriptionAccess") as SubscriptionAccess | undefined;
+  const cacheUntil = access?.cacheUntil;
+  if (access?.active === true && cacheUntil instanceof Timestamp && cacheUntil.toMillis() > Date.now()) {
     return true;
   }
   return syncSubscriptionAccess(firestore, userId, config);

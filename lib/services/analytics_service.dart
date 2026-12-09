@@ -105,7 +105,6 @@ class AnalyticsService {
       'duration_ms': duration.inMilliseconds,
       'has_photo': hasPhoto ? 1 : 0,
       if (generation != null) ...{
-        'ai_attempt': generation.attempt,
         'ai_model': generation.model,
         'ai_generation_ms': generation.durationMs,
         'ai_backend_ms': generation.backendDurationMs,

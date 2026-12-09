@@ -16,6 +16,7 @@ import '../../../../util/analytics.dart';
 import '../../../../util/date_time.dart';
 import '../../../../util/null_state.dart';
 import '../../../../util/snackbars.dart';
+import '../../../../util/timezone.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../../widgets/time_sheet.dart';
 
@@ -333,7 +334,7 @@ class NotificationsController
         onTimeChanged: (newTime) => updateSettings(
           context,
           newSettings: settings.copyWith(
-            weighReminderTime: DateTime(
+            weighReminderTime: appDateTime(
               2020,
               1,
               1,
@@ -383,7 +384,7 @@ class NotificationsController
         onTimeChanged: (newTime) => updateSettings(
           context,
           newSettings: settings.copyWith(
-            dailySummaryTime: DateTime(
+            dailySummaryTime: appDateTime(
               2020,
               1,
               1,

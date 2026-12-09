@@ -17,7 +17,6 @@ import '../util/analytics.dart';
 import '../util/app_version.dart';
 import '../util/crashlytics.dart';
 import '../util/device_info.dart';
-import '../util/timezone.dart';
 import 'analytics_service.dart';
 import 'screen_service.dart';
 import 'storage_service.dart';
@@ -498,20 +497,15 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       final metadata = await Future.wait<Object?>([
         getAppVersion(),
         getDeviceInfo(),
-        getLocalTimezoneIdentifier(
-          fallback: notificationSettings?.timezone ?? 'UTC',
-        ),
       ]);
 
       final appVersion = metadata[0] as String? ?? '--';
       final deviceInfo = metadata[1] as String? ?? '--';
-      final timezone = metadata[2] as String? ?? '--';
       final deviceDocument = firestore.collection('users').doc(user.uid).collection('notificationDevices').doc(deviceId);
 
       final notificationDevice = NotificationDevice(
         fid: currentRegistrationId,
         locale: locale,
-        timezone: timezone,
         appVersion: appVersion,
         deviceInfo: deviceInfo,
       );

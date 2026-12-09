@@ -8,6 +8,8 @@
 import {Timestamp} from "firebase-admin/firestore";
 import {DateTime} from "luxon";
 
+import {APP_TIMEZONE} from "./timezone";
+
 /** Notification identifiers shared with the Flutter FCM payload parser */
 export type NotificationType = "weightReminder" | "dailySummary";
 
@@ -31,7 +33,7 @@ export interface NotificationDefinition {
   /** Server-managed timestamp queried by the scheduled dispatcher */
   nextAtField: "nextWeighReminderAt" | "nextDailySummaryAt";
 
-  /** Local wall-clock delivery time interpreted in the user's IANA timezone */
+  /** Local wall-clock delivery time interpreted in Europe/Zagreb */
   hour: number;
   minute: number;
 
@@ -122,16 +124,15 @@ export const NOTIFICATION_DEFINITIONS = getNotificationDefinitions();
 /** Iterable list derived from the definitions to avoid maintaining two sources */
 export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_DEFINITIONS) as NotificationType[];
 
-/** Extracts wall-clock time from a timestamp in the supplied IANA timezone */
+/** Extracts wall-clock time from a timestamp in Europe/Zagreb */
 export function getTimestampTimeParts(
   value: unknown,
-  timezone: string,
 ): {hour: number; minute: number} | null {
   if (!(value instanceof Timestamp)) {
     return null;
   }
 
-  const time = DateTime.fromJSDate(value.toDate(), {zone: "utc"}).setZone(timezone);
+  const time = DateTime.fromJSDate(value.toDate(), {zone: "utc"}).setZone(APP_TIMEZONE);
 
   if (!time.isValid) {
     return null;
@@ -148,10 +149,9 @@ export function getNotificationDefinitionForSettings(
   definition: NotificationDefinition,
   settings: Record<string, unknown>,
 ): NotificationDefinition {
-  const timezone = typeof settings.timezone === "string" ? settings.timezone : DEFAULT_TIMEZONE;
   const configuredTime = definition.type === "weightReminder"
-    ? getTimestampTimeParts(settings.weighReminderTime, timezone)
-    : getTimestampTimeParts(settings.dailySummaryTime, timezone);
+    ? getTimestampTimeParts(settings.weighReminderTime)
+    : getTimestampTimeParts(settings.dailySummaryTime);
 
   if (configuredTime === null) {
     return definition;
@@ -171,9 +171,6 @@ export function isNotificationDefinitionEnabled(
 ): boolean {
   return settings[definition.enabledField] === true;
 }
-
-/** Safe scheduling fallback when a stored timezone is missing or invalid */
-export const DEFAULT_TIMEZONE = "UTC";
 
 /** Locale used when a settings or device document contains an unsupported value */
 export const DEFAULT_LOCALE: SupportedLocale = "hr";

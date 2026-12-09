@@ -55,7 +55,6 @@ describe("notification scheduling", () => {
     // Zagreb changes from UTC+1 to UTC+2 before this next occurrence
     const next = getNextOccurrence(
       new Date("2026-03-28T07:30:00.000Z"),
-      "Europe/Zagreb",
       {hour: 8, minute: 0},
     );
 
@@ -67,7 +66,6 @@ describe("notification scheduling", () => {
     // Zagreb changes from UTC+2 to UTC+1 before this next occurrence
     const next = getNextOccurrence(
       new Date("2026-10-24T06:30:00.000Z"),
-      "Europe/Zagreb",
       {hour: 8, minute: 0},
     );
 
@@ -78,7 +76,6 @@ describe("notification scheduling", () => {
   it("calculates weight-entry bounds for the user's local calendar day", () => {
     const bounds = getLocalDayBounds(
       new Date("2026-03-29T10:00:00.000Z"),
-      "Europe/Zagreb",
     );
 
     expect(bounds.start.toISOString()).toBe("2026-03-28T23:00:00.000Z");
@@ -91,12 +88,10 @@ describe("notification scheduling", () => {
     const first = getDispatchId(
       definition,
       new Date("2026-10-25T06:00:00.000Z"),
-      "Europe/Zagreb",
     );
     const retry = getDispatchId(
       definition,
       new Date("2026-10-25T07:00:00.000Z"),
-      "Europe/Zagreb",
     );
 
     expect(first).toBe("dailySummary_2026-10-25_07-00");
@@ -110,12 +105,10 @@ describe("notification scheduling", () => {
     const morning = getDispatchId(
       definition,
       new Date("2026-06-01T06:00:00.000Z"),
-      "Europe/Zagreb",
     );
     const later = getDispatchId(
       definition,
       new Date("2026-06-01T06:30:00.000Z"),
-      "Europe/Zagreb",
     );
 
     expect(morning).toBe("dailySummary_2026-06-01_08-00");
@@ -129,12 +122,10 @@ describe("notification scheduling", () => {
     const morning = getDispatchId(
       definition,
       new Date("2026-06-01T06:00:00.000Z"),
-      "Europe/Zagreb",
     );
     const later = getDispatchId(
       definition,
       new Date("2026-06-01T09:00:00.000Z"),
-      "Europe/Zagreb",
     );
 
     expect(morning).toBe("weightReminder_2026-06-01_08-00");
@@ -148,8 +139,8 @@ describe("notification scheduling", () => {
     const occurrence = new Date("2026-06-01T09:00:00.000Z");
     const retry = new Date(occurrence.getTime());
 
-    expect(getDispatchId(definition, occurrence, "Europe/Zagreb")).toBe(
-      getDispatchId(definition, retry, "Europe/Zagreb"),
+    expect(getDispatchId(definition, occurrence)).toBe(
+      getDispatchId(definition, retry),
     );
   });
 

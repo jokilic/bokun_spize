@@ -14,6 +14,7 @@ import '../../util/analytics.dart';
 import '../../util/date_time.dart';
 import '../../util/null_state.dart';
 import '../../util/path.dart';
+import '../../util/timezone.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
 import '../../widgets/time_sheet.dart';
@@ -33,8 +34,8 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
          (
            validation: false,
            speechToTextWords: null,
-           mealDate: DateTime.now(),
-           mealTime: DateTime.now(),
+           mealDate: appNow(),
+           mealTime: appNow(),
            imageFile: null,
          ),
        );
@@ -45,7 +46,7 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
 
   void init() {
     final newMealTime = roundUpToFiveMinuteInterval(
-      DateTime.now(),
+      appNow(),
     );
 
     /// Update `state` with proper values

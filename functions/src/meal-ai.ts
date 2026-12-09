@@ -17,17 +17,18 @@ import {
   type DocumentData,
   type DocumentReference,
   type DocumentSnapshot,
-  FieldValue,
   type Firestore,
   getFirestore,
   Timestamp,
   type Transaction,
 } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
+import { DateTime } from "luxon";
 import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
+import { APP_TIMEZONE } from "./timezone.ts";
 import { getAIIntegerSetting } from "./ai-config.ts";
 
 /** Localized text generated once for each supported app language */
@@ -83,11 +84,10 @@ export interface GeneratedMeal {
   mealSummary: GeneratedLocalizedText & { mealType: MealType | null };
 }
 
-/** Result of a successful model attempt */
+/** Result of a successful model response */
 export interface GeneratedMealResult {
   meal: GeneratedMeal;
   modelName: typeof MEAL_AI_PRIMARY_MODEL | typeof MEAL_AI_TEXT_FALLBACK_MODEL;
-  attempt: 1 | 2;
 }
 
 /** Signals that the supplied photo has no recognizable food or drink */
@@ -168,7 +168,6 @@ export type AIMealCallableResult =
   | {
     success: true;
     metrics: {
-      attempt: GeneratedMealResult["attempt"];
       model: GeneratedMealResult["modelName"];
       durationMs: number;
       backendDurationMs: number;
@@ -190,6 +189,7 @@ export const MEAL_AI_TEXT_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 /** Bounds input length and leaves room for a complete bilingual response */
 export const MAX_AI_MEAL_DESCRIPTION_LENGTH = 2000;
 export const AI_MEAL_MAX_OUTPUT_TOKENS = 4096;
+export const MAX_MEAL_FOODS = 100;
 
 /** Returns the backend description limit shared by request validation and prompt assembly */
 export function getAIMealDescriptionLimit(): number {
@@ -213,7 +213,6 @@ export const AI_MEAL_MINUTE_LIMIT = 3;
 export const AI_MEAL_DAILY_LIMIT = 25;
 export const AI_MEAL_FREE_WEEKLY_LIMIT = 3;
 export const AI_MEAL_ROLLING_WINDOW_MS = 60 * 1000;
-export const UTC_DAY_MILLIS = 24 * 60 * 60 * 1000;
 
 /** Server-only collection containing claims, pending reservations, and completed outcomes */
 export const WEEKLY_AI_MEAL_TRIGGERS_COLLECTION = "weeklyAIMealTriggers";
@@ -299,6 +298,7 @@ export const MEAL_RESPONSE_SCHEMA: Record<string, unknown> = {
     foods: {
       type: "array",
       description: "Foods in the meal",
+      maxItems: MAX_MEAL_FOODS,
       items: {
         type: "object",
         propertyOrdering: ["name", "emoji", "color", "quantity", "unit", "nutrition"],
@@ -469,7 +469,7 @@ export function parseGeneratedMeal(text: string | undefined): GeneratedMeal {
   if (
     meal === null ||
     !Array.isArray(meal.foods) ||
-    meal.foods.length > 200
+    meal.foods.length > MAX_MEAL_FOODS
   ) {
     throw new MealResponseError("invalid_shape", "AI returned invalid meal data", "meal data");
   }
@@ -547,7 +547,6 @@ export async function generateMealWithModel(
   models: Pick<GoogleGenAI["models"], "generateContent">,
   model: typeof MEAL_AI_PRIMARY_MODEL | typeof MEAL_AI_TEXT_FALLBACK_MODEL,
   input: MealGenerationInput,
-  attempt: 1 | 2 = 1,
 ): Promise<GeneratedMealResult> {
   const parts = buildMealContentParts(input);
   const maxOutputTokens = getAIIntegerSetting("AI_MEAL_MAX_OUTPUT_TOKENS", AI_MEAL_MAX_OUTPUT_TOKENS);
@@ -576,16 +575,15 @@ export async function generateMealWithModel(
       throw new MealResponseError("missing_foods", "AI returned an image-based meal without any food or drink items");
     }
 
-    return { meal, modelName: model, attempt };
+    return { meal, modelName: model };
   } catch (error) {
     outcome = error instanceof NoFoodInImageError ? "no-food" : "failed";
     failureDetails = getMealGenerationFailureDetails(error);
     throw error;
   } finally {
     const usage = response?.usageMetadata;
-    logger.info("AI meal model attempt", {
+    logger.info("AI meal model response", {
       model,
-      attempt,
       outcome,
       ...failureDetails,
       latencyMillis: Date.now() - start,
@@ -616,7 +614,7 @@ export async function generateMeal(
   // The alternate model can mistake a caption for food in an unrelated photo
   const fallbackModel = input.imageBase64 === null ? MEAL_AI_TEXT_FALLBACK_MODEL : MEAL_AI_PRIMARY_MODEL;
   await new Promise((resolve) => setTimeout(resolve, 1000 + Math.random() * 500));
-  return generateMealWithModel(models, fallbackModel, input, 2);
+  return generateMealWithModel(models, fallbackModel, input);
 }
 
 /** Confirms the decoded bytes contain the WebP file signature */
@@ -751,11 +749,9 @@ export function getAIMealWeeklyLimit(): number {
   return getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT);
 }
 
-/** Finds the Monday at midnight UTC for an attempt */
+/** Finds the Monday at midnight in Europe/Zagreb for an attempt */
 export function getAIMealWeekStart(nowMillis: number): number {
-  const dayStart = nowMillis - nowMillis % UTC_DAY_MILLIS;
-  const daysSinceMonday = (new Date(dayStart).getUTCDay() + 6) % 7;
-  return dayStart - daysSinceMonday * UTC_DAY_MILLIS;
+  return DateTime.fromMillis(nowMillis, { zone: APP_TIMEZONE }).startOf("week").toMillis();
 }
 
 /** Retains the current week's timestamps and those still in the rolling minute */
@@ -787,7 +783,8 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAt
   retryAtMillis: number | null;
   weeklyLimitReached: boolean;
 } {
-  const dayStart = nowMillis - nowMillis % UTC_DAY_MILLIS;
+  const localDay = DateTime.fromMillis(nowMillis, { zone: APP_TIMEZONE }).startOf("day");
+  const dayStart = localDay.toMillis();
   const minuteCutoff = nowMillis - AI_MEAL_ROLLING_WINDOW_MS;
   const retainedAttempts = retainAIMealAttempts(attempts, nowMillis);
   const rateAttempts = [...retainedAttempts, ...otherAttempts];
@@ -799,7 +796,7 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAt
 
   const dailyLimit = getAIIntegerSetting("AI_MEAL_DAILY_LIMIT", AI_MEAL_DAILY_LIMIT);
   const minuteLimit = getAIIntegerSetting("AI_MEAL_MINUTE_LIMIT", AI_MEAL_MINUTE_LIMIT);
-  const dailyRetry = dailyCount >= dailyLimit ? dayStart + UTC_DAY_MILLIS : 0;
+  const dailyRetry = dailyCount >= dailyLimit ? localDay.plus({ days: 1 }).toMillis() : 0;
   const minuteLimitAttempt = recentAttemptMillis.at(-minuteLimit);
   const minuteRetry = minuteLimitAttempt === undefined ?
     0 : minuteLimitAttempt + AI_MEAL_ROLLING_WINDOW_MS;
@@ -976,7 +973,6 @@ export function rejectPendingAIMeal(
     isLoading: false,
     errors: [message],
     metadata: { methodOfCreation: "ai" },
-    aiGenerationLanguage: FieldValue.delete(),
   });
 }
 
@@ -1171,13 +1167,13 @@ export async function processCallableAIMeal(
   }
 
   const generationStartedAt = performance.now();
-  let duration = 0;
+  let durationMilliseconds = 0;
   const generationPromise = generateMeal({
     text: claim.text,
     imageBase64: input.image?.base64 ?? null,
     imageContentType: input.image?.contentType ?? null,
   }).finally(() => {
-    duration = Math.round(performance.now() - generationStartedAt);
+    durationMilliseconds = Math.round(performance.now() - generationStartedAt);
   });
   const imageUploadPromise = input.image === null ?
     Promise.resolve<UploadedMealImage | null>(null) :
@@ -1213,8 +1209,7 @@ export async function processCallableAIMeal(
     await finalizePendingAIMeal(mealReference, leaseId, {
       isLoading: false,
       errors: [message],
-      metadata: { methodOfCreation: "ai", duration },
-      aiGenerationLanguage: FieldValue.delete(),
+      metadata: { methodOfCreation: "ai", durationMilliseconds },
     }, "failed");
 
     return { success: false };
@@ -1241,13 +1236,11 @@ export async function processCallableAIMeal(
     imageBlurHash: uploadedImage?.blurHash ?? null,
     metadata: {
       methodOfCreation: "ai",
-      duration,
+      durationMilliseconds,
       model: generationOutcome.value.modelName,
-      attempt: generationOutcome.value.attempt,
     },
     isLoading: false,
     errors: imageUploadFailed ? [getMealImageUploadError(input.languageCode)] : null,
-    aiGenerationLanguage: FieldValue.delete(),
   }, imageUploadFailed ? "failed" : "successful");
 
   if (!finalized && uploadedImage !== null) {
@@ -1265,9 +1258,8 @@ export async function processCallableAIMeal(
   return {
     success: true,
     metrics: {
-      attempt: generationOutcome.value.attempt,
       model: generationOutcome.value.modelName,
-      durationMs: duration,
+      durationMs: durationMilliseconds,
       backendDurationMs: Math.round(performance.now() - backendStartedAt),
       foodCount: generationOutcome.value.meal.foods.length,
     },

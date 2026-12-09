@@ -372,12 +372,13 @@ class WalksGraphWidgetState extends State<WalksGraphWidget> with SingleTickerPro
     final stepsRange = maximumSteps - minimumSteps;
     final stepsPadding = stepsRange > 1000 ? stepsRange * 0.25 : 500.0;
 
-    final firstCalendarDate = DateTime(
+    // Compare date fields as whole days across daylight-saving transitions
+    final firstCalendarDate = DateTime.utc(
       firstDateTime.year,
       firstDateTime.month,
       firstDateTime.day,
     );
-    final lastCalendarDate = DateTime(
+    final lastCalendarDate = DateTime.utc(
       lastDateTime.year,
       lastDateTime.month,
       lastDateTime.day,

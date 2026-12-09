@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../util/timezone.dart';
+
 class DailySummary {
   final String id;
   final DateTime dayBeingSummarized;
@@ -28,22 +30,22 @@ class DailySummary {
     return DailySummary(
       id: id,
       dayBeingSummarized: switch (dayBeingSummarized) {
-        final Timestamp value => value.toDate(),
-        final DateTime value => value,
-        final String value => DateTime.parse(value),
+        final Timestamp value => inAppTimezone(value.toDate()),
+        final DateTime value => inAppTimezone(value),
+        final String value => inAppTimezone(DateTime.parse(value)),
         _ => throw FormatException(
           'Invalid DailySummary dayBeingSummarized: $dayBeingSummarized',
         ),
       },
       summaryAt: switch (summaryAt) {
-        final Timestamp value => value.toDate(),
-        final DateTime value => value,
-        final String value => DateTime.parse(value),
+        final Timestamp value => inAppTimezone(value.toDate()),
+        final DateTime value => inAppTimezone(value),
+        final String value => inAppTimezone(DateTime.parse(value)),
         _ => throw FormatException(
           'Invalid DailySummary summaryAt: $summaryAt',
         ),
       },
-      timezone: map['timezone'] as String? ?? 'UTC',
+      timezone: appTimezone,
       notification: notification is Map
           ? notification.map(
               (key, value) => MapEntry(

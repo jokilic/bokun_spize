@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../util/timezone.dart';
+
 class NotificationSettings {
   final bool weighReminderEnabled;
   final DateTime weighReminderTime;
@@ -24,9 +26,9 @@ class NotificationSettings {
     required String locale,
   }) => NotificationSettings(
     weighReminderEnabled: false,
-    weighReminderTime: DateTime(2020, 1, 1, 9),
+    weighReminderTime: appDateTime(2020, 1, 1, 9),
     dailySummaryEnabled: false,
-    dailySummaryTime: DateTime(2020, 1, 1, 8),
+    dailySummaryTime: appDateTime(2020, 1, 1, 8),
     announcementsEnabled: false,
     timezone: timezone,
     locale: locale,
@@ -34,19 +36,19 @@ class NotificationSettings {
 
   factory NotificationSettings.fromMap(Map<String, dynamic> map) {
     final weighReminderTime = switch (map['weighReminderTime']) {
-      final Timestamp value => value.toDate(),
-      final DateTime value => value.toLocal(),
-      _ => DateTime(2020, 1, 1, 9),
+      final Timestamp value => inAppTimezone(value.toDate()),
+      final DateTime value => inAppTimezone(value),
+      _ => appDateTime(2020, 1, 1, 9),
     };
     final dailySummaryTime = switch (map['dailySummaryTime']) {
-      final Timestamp value => value.toDate(),
-      final DateTime value => value.toLocal(),
-      _ => DateTime(2020, 1, 1, 8),
+      final Timestamp value => inAppTimezone(value.toDate()),
+      final DateTime value => inAppTimezone(value),
+      _ => appDateTime(2020, 1, 1, 8),
     };
 
     return NotificationSettings(
       weighReminderEnabled: map['weighReminderEnabled'] as bool? ?? false,
-      weighReminderTime: DateTime(
+      weighReminderTime: appDateTime(
         2020,
         1,
         1,
@@ -54,7 +56,7 @@ class NotificationSettings {
         weighReminderTime.minute,
       ),
       dailySummaryEnabled: map['dailySummaryEnabled'] as bool? ?? false,
-      dailySummaryTime: DateTime(
+      dailySummaryTime: appDateTime(
         2020,
         1,
         1,
@@ -62,7 +64,7 @@ class NotificationSettings {
         dailySummaryTime.minute,
       ),
       announcementsEnabled: map['announcementsEnabled'] as bool? ?? false,
-      timezone: map['timezone'] as String? ?? 'UTC',
+      timezone: map['timezone'] as String? ?? appTimezone,
       locale: map['locale'] as String? ?? 'hr',
     );
   }
@@ -87,11 +89,11 @@ class NotificationSettings {
 
   Map<String, dynamic> toMap() => {
     'weighReminderEnabled': weighReminderEnabled,
-    'weighReminderTime': Timestamp.fromDate(weighReminderTime),
+    'weighReminderTime': Timestamp.fromDate(appDateTime(2020, 1, 1, weighReminderTime.hour, weighReminderTime.minute)),
     'dailySummaryEnabled': dailySummaryEnabled,
-    'dailySummaryTime': Timestamp.fromDate(dailySummaryTime),
+    'dailySummaryTime': Timestamp.fromDate(appDateTime(2020, 1, 1, dailySummaryTime.hour, dailySummaryTime.minute)),
     'announcementsEnabled': announcementsEnabled,
-    'timezone': timezone,
+    'timezone': appTimezone,
     'locale': locale,
   };
 }

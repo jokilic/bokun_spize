@@ -9,25 +9,20 @@ enum MealCreationMethod {
 /// Records meal provenance with AI generation duration in milliseconds when available
 typedef MealMetadata = ({
   MealCreationMethod methodOfCreation,
-  int? duration,
+  int? durationMilliseconds,
   String? model,
-  int? attempt,
-  String? copiedFromMealId,
   DateTime? lastEditedAt,
 });
 
-MealMetadata createMealMetadata(
-  MealCreationMethod methodOfCreation, {
-  String? copiedFromMealId,
-}) => (
+/// Creates provenance for a meal before any generation or edits
+MealMetadata createMealMetadata(MealCreationMethod methodOfCreation) => (
   methodOfCreation: methodOfCreation,
-  duration: null,
+  durationMilliseconds: null,
   model: null,
-  attempt: null,
-  copiedFromMealId: copiedFromMealId,
   lastEditedAt: null,
 );
 
+/// Parses the stored meal provenance
 MealMetadata parseMealMetadata(Map<String, dynamic> meal) {
   final metadata = meal['metadata'] as Map<String, dynamic>;
 
@@ -35,21 +30,18 @@ MealMetadata parseMealMetadata(Map<String, dynamic> meal) {
     methodOfCreation: MealCreationMethod.values.byName(
       metadata['methodOfCreation'] as String,
     ),
-    duration: metadata['duration'] as int?,
+    durationMilliseconds: metadata['durationMilliseconds'] as int?,
     model: metadata['model'] as String?,
-    attempt: metadata['attempt'] as int?,
-    copiedFromMealId: metadata['copiedFromMealId'] as String?,
     lastEditedAt: (metadata['lastEditedAt'] as Timestamp?)?.toDate(),
   );
 }
 
 extension MealMetadataSerialization on MealMetadata {
+  /// Serializes meal provenance for Firestore or JSON
   Map<String, dynamic> toMap({bool forJson = false}) => {
     'methodOfCreation': methodOfCreation.name,
-    if (duration != null) 'duration': duration,
+    if (durationMilliseconds != null) 'durationMilliseconds': durationMilliseconds,
     if (model != null) 'model': model,
-    if (attempt != null) 'attempt': attempt,
-    if (copiedFromMealId != null) 'copiedFromMealId': copiedFromMealId,
     if (lastEditedAt case final editedAt?) 'lastEditedAt': forJson ? editedAt.toIso8601String() : Timestamp.fromDate(editedAt),
   };
 }

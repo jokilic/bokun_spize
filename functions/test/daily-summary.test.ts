@@ -30,7 +30,6 @@ describe("daily meal summary", () => {
   it("targets the previous local day just after midnight", () => {
     const period = getDailySummaryPeriod(
       new Date("2026-11-16T23:05:00.000Z"),
-      "Europe/Zagreb",
     );
 
     expect(period.start.toISOString()).toBe("2026-11-15T23:00:00.000Z");
@@ -60,7 +59,6 @@ describe("daily meal summary", () => {
       imageStoragePath: "users/internal/path",
       imageBlurHash: "blur-hash",
       methodOfCreation: "manual",
-      aiGenerationLanguage: "en",
       createdAt: Timestamp.now(),
       emoji: "🍽️",
       color: "#FF0000",

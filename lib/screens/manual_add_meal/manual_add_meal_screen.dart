@@ -1091,12 +1091,14 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                         ),
                       ],
                       child: ElevatedButton.icon(
-                        onPressed: () => handleOnPressed(
-                          onPressed: () => mealController.onAddFoodPressed(
-                            context,
-                            passedFood: null,
-                          ),
-                        ),
+                        onPressed: (foods?.length ?? 0) >= Meal.maximumFoods
+                            ? null
+                            : () => handleOnPressed(
+                                onPressed: () => mealController.onAddFoodPressed(
+                                  context,
+                                  passedFood: null,
+                                ),
+                              ),
                         icon: PhosphorIcon(
                           PhosphorIconsBold.plus,
                           color: context.colors.text,

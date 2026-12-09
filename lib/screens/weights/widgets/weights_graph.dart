@@ -359,12 +359,13 @@ class WeightsGraphWidgetState extends State<WeightsGraphWidget> with SingleTicke
     final weightRange = maximumWeight - minimumWeight;
     final weightPadding = weightRange > 2 ? weightRange * 0.45 : 1.0;
 
-    final firstCalendarDate = DateTime(
+    // Compare date fields as whole days across daylight-saving transitions
+    final firstCalendarDate = DateTime.utc(
       firstDateTime.year,
       firstDateTime.month,
       firstDateTime.day,
     );
-    final lastCalendarDate = DateTime(
+    final lastCalendarDate = DateTime.utc(
       lastDateTime.year,
       lastDateTime.month,
       lastDateTime.day,

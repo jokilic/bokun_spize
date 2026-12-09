@@ -22,6 +22,7 @@ import '../../util/date_time.dart';
 import '../../util/null_state.dart';
 import '../../util/parse.dart';
 import '../../util/snackbars.dart';
+import '../../util/timezone.dart';
 import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
@@ -45,8 +46,8 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     required this.storage,
     required this.languageCode,
   }) : super((
-         requestedDate: DateUtils.dateOnly(
-           DateTime.now(),
+         requestedDate: appDateOnly(
+           appNow(),
          ),
          currentlyVisibleDate: null,
          meals: const [],
@@ -84,7 +85,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
   /// Updates the active `date` and switches the meal listener to that day
   void updateDate(DateTime newValue) {
-    final selectedDate = DateUtils.dateOnly(newValue);
+    final selectedDate = appDateOnly(newValue);
 
     if (DateUtils.isSameDay(value.requestedDate, selectedDate)) {
       return;
@@ -316,7 +317,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
       /// Format the retry time in the app language for the quota snackbar
       final retryAt = getDateString(
-        date: error.retryAt.toLocal(),
+        date: inAppTimezone(error.retryAt),
         dateFormat: 'dd MMM, HH:mm',
         languageCode: context.locale.languageCode,
         useTodayYesterdayTomorrow: false,
@@ -370,9 +371,8 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       );
 
       /// Create the list item before invoking backend generation
-      final loadingMealWritten = await firebase.writeAIMealRequest(
+      final loadingMealWritten = await firebase.writeMeal(
         newMeal: loadingMeal,
-        languageCode: languageCode,
       );
 
       if (!loadingMealWritten) {
@@ -566,10 +566,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
           newMeal: passedMeal.copyWith(
             id: newMealId,
             mealDateTime: dateTime,
-            metadata: createMealMetadata(
-              MealCreationMethod.copied,
-              copiedFromMealId: passedMeal.id,
-            ),
+            metadata: createMealMetadata(MealCreationMethod.copied),
           ),
           preserveLocalizedData: true,
         );

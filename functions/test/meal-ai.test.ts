@@ -204,11 +204,11 @@ describe("AI meal generation cost controls", () => {
     expect(() => buildMealContentParts({...textMeal, text: text + "a"})).toThrow("maximum length");
   });
 
-  /** Keeps the attempt and model available for analytics after a successful generation */
+  /** Keeps the successful model available for analytics */
   it.each([
-    {attempt: 1, modelName: MEAL_AI_PRIMARY_MODEL},
-    {attempt: 2, modelName: MEAL_AI_TEXT_FALLBACK_MODEL},
-  ])("reports the successful model on attempt $attempt", async ({attempt, modelName}) => {
+    {usesFallback: false, modelName: MEAL_AI_PRIMARY_MODEL},
+    {usesFallback: true, modelName: MEAL_AI_TEXT_FALLBACK_MODEL},
+  ])("reports the successful model $modelName", async ({usesFallback, modelName}) => {
     const text = JSON.stringify({
       status: "meal",
       meal: {
@@ -225,14 +225,14 @@ describe("AI meal generation cost controls", () => {
       },
     });
     const generateContent = vi.fn().mockResolvedValue({text} satisfies Pick<GenerateContentResponse, "text">);
-    if (attempt === 2) {
+    if (usesFallback) {
       generateContent.mockRejectedValueOnce(new ApiError({status: 503, message: "Service unavailable"}));
     }
 
     vi.useFakeTimers();
     try {
       const result = expect(generateMeal(textMeal, {generateContent}))
-        .resolves.toMatchObject({attempt, modelName});
+        .resolves.toMatchObject({modelName});
 
       await vi.runAllTimersAsync();
       await result;
@@ -361,7 +361,7 @@ describe("AI meal quota", () => {
         weeklyLimitReached: false,
       });
       expect(getAIMealQuota(attempts, now + 60_000).weeklyLimitReached).toBe(false);
-      expect(getAIMealQuota(dailyAttempts, now).retryAtMillis).toBe(Date.UTC(2026, 0, 9));
+      expect(getAIMealQuota(dailyAttempts, now).retryAtMillis).toBe(Date.UTC(2026, 0, 8, 23));
       await expect(hasFreeAIMealAttempt(firestore, "userId")).resolves.toBe(true);
       expect(collection).not.toHaveBeenCalled();
     } finally {
@@ -379,9 +379,9 @@ describe("AI meal quota", () => {
     expect(getAIMealQuota(attempts, first + 60_000).retryAtMillis).toBeNull();
   });
 
-  /** Allows the 25th request and resets the daily count at UTC midnight */
-  it("enforces the UTC daily limit", () => {
-    const midnight = Date.UTC(2026, 0, 6);
+  /** Allows the 25th request and resets the daily count at Zagreb midnight */
+  it("enforces the Zagreb daily limit", () => {
+    const midnight = Date.UTC(2026, 0, 5, 23);
     const attempts = Array.from(
       {length: 25},
       (_, index) => Timestamp.fromMillis(midnight - (index + 2) * 60_000),
@@ -396,9 +396,22 @@ describe("AI meal quota", () => {
     });
   });
 
+  /** Resets at the next local midnight even on a 23-hour or 25-hour day */
+  it.each([
+    ["2026-03-28T23:00:00Z", "2026-03-29T22:00:00Z"],
+    ["2026-10-24T22:00:00Z", "2026-10-25T23:00:00Z"],
+  ])("resets the daily limit across the transition after %s", (startsAt, resetsAt) => {
+    const start = Date.parse(startsAt);
+    const reset = Date.parse(resetsAt);
+    const attempts = Array.from({length: 25}, (_, index) => Timestamp.fromMillis(start + index * 60_000));
+
+    expect(getAIMealQuota(attempts, reset - 1).retryAtMillis).toBe(reset);
+    expect(getAIMealQuota(attempts, reset).retryAtMillis).toBeNull();
+  });
+
   /** Uses the later expiry when both limits apply across midnight */
   it("carries recent attempts across the daily reset", () => {
-    const midnight = Date.UTC(2026, 0, 6);
+    const midnight = Date.UTC(2026, 0, 5, 23);
     const recentAttempts = [midnight - 30_000, midnight - 20_000, midnight - 10_000]
       .map((time) => Timestamp.fromMillis(time));
     const earlierAttempts = Array.from(
@@ -417,8 +430,8 @@ describe("AI meal quota", () => {
   });
 
   /** Resets the free allowance Monday at midnight and counts Sunday attempts only for the rolling limit */
-  it("enforces three free attempts across different days of the same UTC week", () => {
-    const nextMonday = Date.UTC(2026, 0, 12);
+  it("enforces three free attempts across different days of the same Zagreb week", () => {
+    const nextMonday = Date.UTC(2026, 0, 11, 23);
     const attempts = [
       Date.UTC(2026, 0, 5),
       Date.UTC(2026, 0, 8),

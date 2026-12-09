@@ -1,5 +1,5 @@
-const minimumHeight = 100.0;
-const maximumHeight = 225.0;
+const minimumHeight = 40.0;
+const maximumHeight = 240.0;
 const heightStep = 1.0;
 const rulerItemExtent = 8.0;
 

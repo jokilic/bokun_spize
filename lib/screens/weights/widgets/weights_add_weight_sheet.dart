@@ -9,6 +9,8 @@ import '../../../constants/durations.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/date_time.dart';
 import '../../../util/spacing.dart';
+import '../../../util/timezone.dart';
+import '../../../util/weight.dart' show maximumWeight, minimumWeight, weightStep;
 import '../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../widgets/calendar_sheet.dart';
 import '../../../widgets/time_sheet.dart';
@@ -32,13 +34,10 @@ class WeightsAddWeightSheet extends StatefulWidget {
 }
 
 class WeightsAddWeightSheetState extends State<WeightsAddWeightSheet> {
-  static const minimumWeight = 40.0;
-  static const maximumWeight = 200.0;
-  static const weightStep = 0.1;
   static const rulerItemExtent = 16.0;
 
   var selectedDateTime = roundUpToFiveMinuteInterval(
-    DateTime.now(),
+    appNow(),
   );
 
   late final ScrollController rulerController;
@@ -98,7 +97,7 @@ class WeightsAddWeightSheetState extends State<WeightsAddWeightSheet> {
       primaryColor: context.colors.carbs,
       dateValue: selectedDateTime,
       onDateChanged: (newDate) => setState(
-        () => selectedDateTime = DateTime(
+        () => selectedDateTime = appDateTime(
           newDate.year,
           newDate.month,
           newDate.day,
@@ -117,7 +116,7 @@ class WeightsAddWeightSheetState extends State<WeightsAddWeightSheet> {
       primaryColor: context.colors.carbs,
       dateValue: selectedDateTime,
       onTimeChanged: (newTime) => setState(
-        () => selectedDateTime = DateTime(
+        () => selectedDateTime = appDateTime(
           selectedDateTime.year,
           selectedDateTime.month,
           selectedDateTime.day,

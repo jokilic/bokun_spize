@@ -27,6 +27,8 @@ enum MealType {
 }
 
 class Meal {
+  static const maximumFoods = 100;
+
   final String id;
   final String? name;
   final String? emoji;

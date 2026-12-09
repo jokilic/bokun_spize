@@ -15,6 +15,7 @@ import '../../models/steps_with_date/steps_with_date.dart';
 import '../../util/crashlytics.dart';
 import '../../util/null_state.dart';
 import '../../util/steps_history.dart';
+import '../../util/timezone.dart';
 
 class WalksController
     extends
@@ -210,8 +211,8 @@ class WalksController
     isRefreshingCurrentDaySteps = true;
 
     try {
-      final now = DateTime.now();
-      final startOfDay = DateUtils.dateOnly(now);
+      final now = appNow();
+      final startOfDay = appDateOnly(now);
 
       /// Fetch today's total and replace only today's entry
       final steps = await health.getTotalStepsInInterval(
@@ -266,7 +267,7 @@ class WalksController
       return;
     }
 
-    final now = DateTime.now();
+    final now = appNow();
     final lastLoggedAt = lastStepRefreshErrorLoggedAt;
     if (code == lastStepRefreshErrorCode && lastLoggedAt != null && now.difference(lastLoggedAt) < const Duration(minutes: 1)) {
       return;
@@ -421,10 +422,10 @@ class WalksController
         permissionAuthorized: true,
       );
 
-      final now = DateTime.now();
-      final today = DateUtils.dateOnly(now);
+      final now = appNow();
+      final today = appDateOnly(now);
 
-      final recentHistoryStart = DateTime(
+      final recentHistoryStart = appDateTime(
         today.year,
         today.month,
         today.day - 4,
@@ -448,7 +449,7 @@ class WalksController
       }
 
       for (final entry in recentSteps) {
-        final date = DateUtils.dateOnly(
+        final date = appDateOnly(
           entry.dateTime,
         );
 
@@ -539,7 +540,7 @@ class WalksController
           return;
         }
 
-        latestCompletedDate = latestDate == null ? null : DateUtils.dateOnly(latestDate);
+        latestCompletedDate = latestDate == null ? null : appDateOnly(latestDate);
       }
 
       if (latestCompletedDate == null) {
@@ -550,7 +551,7 @@ class WalksController
       }
 
       /// Include all comparison days before the latest completed date
-      final historyStart = DateTime(
+      final historyStart = appDateTime(
         latestCompletedDate.year,
         latestCompletedDate.month,
         latestCompletedDate.day - graphCalendarDays,
@@ -568,7 +569,7 @@ class WalksController
         }
 
         for (final entry in graphSteps) {
-          final date = DateUtils.dateOnly(entry.dateTime);
+          final date = appDateOnly(entry.dateTime);
 
           if (entry.steps > 0 && date.isBefore(today)) {
             stepsByDate[date] = StepsWithDate(
@@ -633,7 +634,7 @@ class WalksController
         return;
       }
 
-      final historyStart = DateUtils.dateOnly(
+      final historyStart = appDateOnly(
         earliestDate,
       );
       final historicalStepsByDate = <DateTime, StepsWithDate>{};
@@ -645,7 +646,7 @@ class WalksController
           return;
         }
 
-        final proposedStart = DateTime(
+        final proposedStart = appDateTime(
           batchEnd.year,
           batchEnd.month,
           batchEnd.day - 365,
@@ -662,7 +663,7 @@ class WalksController
 
         for (final entry in batch) {
           if (entry.steps > 0) {
-            final date = DateUtils.dateOnly(
+            final date = appDateOnly(
               entry.dateTime,
             );
 

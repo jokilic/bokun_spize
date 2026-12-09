@@ -132,24 +132,19 @@ class FirebaseService {
     /// Get current `NotificationSettings` from [Firebase]
     final storedSettings = await getNotificationSettings();
 
-    /// Get current `timezone`
-    final timezone = await getLocalTimezoneIdentifier(
-      fallback: storedSettings?.timezone ?? 'UTC',
-    );
-
     final settings =
         storedSettings ??
         NotificationSettings.defaults(
-          timezone: timezone,
+          timezone: appTimezone,
           locale: locale.languageCode,
         );
     final synchronizedSettings = settings.copyWith(
-      timezone: timezone,
+      timezone: appTimezone,
       locale: locale.languageCode,
     );
 
     /// Update new `NotificationSettings` in [Firebase]
-    if (storedSettings == null || storedSettings.timezone != timezone || storedSettings.locale != locale.languageCode) {
+    if (storedSettings == null || storedSettings.timezone != appTimezone || storedSettings.locale != locale.languageCode) {
       await writeNotificationSettings(
         settings: synchronizedSettings,
       );
@@ -288,7 +283,7 @@ class FirebaseService {
           return ContactMessage.fromMap(
             data,
             id: document.id,
-            createdAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.parse(createdAt as String),
+            createdAt: inAppTimezone(createdAt is Timestamp ? createdAt.toDate() : DateTime.parse(createdAt as String)),
           );
         }).toList();
       }
@@ -1415,12 +1410,12 @@ class FirebaseService {
       throw StateError('User is not authenticated');
     }
 
-    final startOfDay = DateTime(
+    final startOfDay = appDateTime(
       date.year,
       date.month,
       date.day,
     );
-    final startOfNextDay = DateTime(
+    final startOfNextDay = appDateTime(
       date.year,
       date.month,
       date.day + 1,
@@ -1487,37 +1482,6 @@ class FirebaseService {
     }
   }
 
-  /// Adds a loading meal before invoking backend AI generation
-  Future<bool> writeAIMealRequest({
-    required Meal newMeal,
-    required String languageCode,
-  }) async {
-    try {
-      final user = auth.currentUser;
-
-      if (user == null) {
-        return false;
-      }
-
-      final document = firestore.collection('users').doc(user.uid).collection('meals').doc(newMeal.id);
-
-      await document.set({
-        ...newMeal.toMap(),
-        'aiGenerationLanguage': languageCode,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      return true;
-    } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
-        error: error,
-        stackTrace: stackTrace,
-        message: 'Writing AI meal request failed',
-      );
-      return false;
-    }
-  }
-
   /// Asks the backend whether the user has a free attempt or an active subscription
   Future<bool> checkAIMealAccess() async {
     final response = await functions.httpsCallable('checkAIMealAccess').call();
@@ -1560,7 +1524,7 @@ class FirebaseService {
     List<Timestamp>? completed;
     Timer? weekReset;
 
-    /// Recalculates the allowance after a usage snapshot or at the next UTC Monday
+    /// Recalculates the allowance after a usage snapshot or at the next Monday in Zagreb
     void updateAllowance() {
       weekReset?.cancel();
       final attempts = completed;
@@ -1573,18 +1537,10 @@ class FirebaseService {
         return;
       }
 
-      final now = DateTime.now().toUtc();
-      final midnight = DateTime.utc(
-        now.year,
-        now.month,
-        now.day,
-      );
-
-      final weekStart = midnight.subtract(
-        Duration(
-          days: now.weekday - DateTime.monday,
-        ),
-      );
+      final now = appNow();
+      final daysSinceMonday = now.weekday - DateTime.monday;
+      final weekStart = appDateTime(now.year, now.month, now.day - daysSinceMonday);
+      final nextWeekStart = appDateTime(now.year, now.month, now.day - daysSinceMonday + 7);
 
       final used = attempts
           .where(
@@ -1600,7 +1556,7 @@ class FirebaseService {
       );
 
       weekReset = Timer(
-        weekStart.add(BokunSpizeDurations.week).difference(now),
+        nextWeekStart.difference(now),
         updateAllowance,
       );
     }
@@ -1708,14 +1664,12 @@ class FirebaseService {
       if (data is Map && data['success'] == true) {
         final metrics = switch (data['metrics']) {
           {
-            'attempt': final int attempt,
             'model': final String model,
             'durationMs': final int durationMs,
             'backendDurationMs': final int backendDurationMs,
             'foodCount': final int foodCount,
           } =>
             (
-              attempt: attempt,
               model: model,
               durationMs: durationMs,
               backendDurationMs: backendDurationMs,
@@ -1814,7 +1768,6 @@ class FirebaseService {
       final data = newMeal.toLocalizedMap()
         ..remove('createdAt')
         ..putIfAbsent('mealSummary', FieldValue.delete);
-      data['aiGenerationLanguage'] = FieldValue.delete();
       if (isEdit) {
         data['metadata'] = {
           ...newMeal.metadata.toMap(),

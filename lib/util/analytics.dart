@@ -61,7 +61,6 @@ enum MealAnalyticsMethod {
 
 /// Metadata returned by the callable after a successful AI meal save
 typedef AIMealGenerationMetrics = ({
-  int attempt,
   String model,
   int durationMs,
   int backendDurationMs,

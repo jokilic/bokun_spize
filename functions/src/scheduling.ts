@@ -9,33 +9,20 @@ import {DocumentData, Timestamp} from "firebase-admin/firestore";
 import {DateTime} from "luxon";
 
 import {
-  DEFAULT_TIMEZONE,
   isNotificationDefinitionEnabled,
   NotificationDefinition,
 } from "./notification-config";
-
-/** Returns a valid IANA timezone or the UTC fallback */
-export function getValidTimezone(timezone: unknown): string {
-  // Luxon validates the identifier against the runtime's IANA timezone data
-  if (typeof timezone !== "string" || !DateTime.local().setZone(timezone).isValid) {
-    return DEFAULT_TIMEZONE;
-  }
-
-  return timezone;
-}
+import {APP_TIMEZONE} from "./timezone";
 
 /** Calculates the next local occurrence strictly after the supplied UTC instant */
 export function getNextOccurrence(
   after: Date,
-  timezone: string,
   definition: Pick<NotificationDefinition, "hour" | "minute">,
 ): Date {
-  const zone = getValidTimezone(timezone);
+  // Convert the UTC reference instant to the Zagreb calendar and offset
+  const localAfter = DateTime.fromJSDate(after, {zone: "utc"}).setZone(APP_TIMEZONE);
 
-  // Convert the UTC reference instant to the user's local calendar and offset
-  const localAfter = DateTime.fromJSDate(after, {zone: "utc"}).setZone(zone);
-
-  // First try today's requested wall-clock time in the user's timezone
+  // First try today's requested wall-clock time in the Zagreb timezone
   let next = localAfter.startOf("day").set({
     hour: definition.hour,
     minute: definition.minute,
@@ -58,20 +45,19 @@ export function getNextOccurrence(
   return next.toUTC().toJSDate();
 }
 
-/** Returns the ISO local calendar date for an instant in the user's timezone */
-export function getLocalDate(value: Date, timezone: string): string {
+/** Returns the ISO local calendar date for an instant in the Zagreb timezone */
+export function getLocalDate(value: Date): string {
   return DateTime.fromJSDate(value, {zone: "utc"})
-    .setZone(getValidTimezone(timezone))
+    .setZone(APP_TIMEZONE)
     .toFormat("yyyy-LL-dd");
 }
 
 /** Returns the UTC bounds of the local calendar day containing an instant */
 export function getLocalDayBounds(
   value: Date,
-  timezone: string,
 ): {start: Date; end: Date} {
   const localDay = DateTime.fromJSDate(value, {zone: "utc"})
-    .setZone(getValidTimezone(timezone))
+    .setZone(APP_TIMEZONE)
     .startOf("day");
 
   return {
@@ -111,10 +97,9 @@ export function isNotificationDue(
 export function getDispatchId(
   definition: NotificationDefinition,
   scheduledAt: Date,
-  timezone: string,
 ): string {
   const localOccurrence = DateTime.fromJSDate(scheduledAt, {zone: "utc"})
-    .setZone(getValidTimezone(timezone));
+    .setZone(APP_TIMEZONE);
 
   // Including the time allows another configured occurrence later on the same local day
   const occurrenceKey = localOccurrence.toFormat("yyyy-LL-dd_HH-mm");

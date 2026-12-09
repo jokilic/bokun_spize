@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/meal/food.dart';
 import '../models/meal/meal.dart';
+import 'timezone.dart';
 
 /// Reads a plain string or selects the requested language from a localized pair
 String? getLocalizedString(
@@ -77,7 +78,7 @@ Meal? parseMealDocument(
     return Meal.fromMap(
       hasLocalizedName ? {...data, 'name': localizedName} : data,
       id: document.id,
-      mealDateTime: (data['mealDateTime'] as Timestamp).toDate(),
+      mealDateTime: inAppTimezone((data['mealDateTime'] as Timestamp).toDate()),
       originalText: data['originalText'] as String?,
       isLoading: data['isLoading'] as bool,
       errors: (data['errors'] as List?)?.whereType<String>().toList(),

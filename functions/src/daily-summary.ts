@@ -22,7 +22,7 @@ import {
   generateDailySummaryBodies,
 } from "./daily-summary-ai";
 import { SupportedLocale } from "./notification-config";
-import { getValidTimezone } from "./scheduling";
+import { APP_TIMEZONE } from "./timezone";
 
 /** Calendar-day interval used by the summary query */
 export interface DailySummaryPeriod {
@@ -167,15 +167,13 @@ export function readDailySummaryMeal(data: DocumentData): DailySummaryMeal | und
 /** Resolves yesterday's exact local-day bounds for a summary occurrence */
 export function getDailySummaryPeriod(
   scheduledAt: Date,
-  timezone: string,
 ): DailySummaryPeriod {
-  const zone = getValidTimezone(timezone);
   const summaryOccurrence = DateTime.fromJSDate(scheduledAt, { zone: "utc" })
-    .setZone(zone);
+    .setZone(APP_TIMEZONE);
   const mealDay = summaryOccurrence.startOf("day").minus({ days: 1 });
 
   return {
-    timezone: zone,
+    timezone: APP_TIMEZONE,
     start: mealDay.toUTC().toJSDate(),
     end: mealDay.plus({ days: 1 }).toUTC().toJSDate(),
     summaryAt: summaryOccurrence.toUTC().toJSDate(),

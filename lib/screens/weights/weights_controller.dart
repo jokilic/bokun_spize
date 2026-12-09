@@ -11,6 +11,7 @@ import '../../models/weight_track/weight_track.dart';
 import '../../services/firebase_service.dart';
 import '../../util/null_state.dart';
 import '../../util/snackbars.dart';
+import '../../util/timezone.dart';
 import '../../util/weight_track.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import 'widgets/weights_add_weight_sheet.dart';
@@ -231,14 +232,14 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
 
         /// Match the graph's inclusive date range anchored to the latest measurement
         final latestDate = latestWeightTrack.dateTime;
-        final graphHistoryStart = DateTime(
+        final graphHistoryStart = appDateTime(
           latestDate.year,
           latestDate.month,
           latestDate.day - graphCalendarDays,
         );
 
         /// Entries on the boundary day can span multiple pages, so fetch until strictly before it
-        if (DateUtils.dateOnly(cursor.dateTime).isBefore(graphHistoryStart)) {
+        if (appDateOnly(cursor.dateTime).isBefore(graphHistoryStart)) {
           break;
         }
 

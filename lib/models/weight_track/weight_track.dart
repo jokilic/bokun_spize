@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../util/timezone.dart';
+
 class WeightTrack {
   final String id;
   final DateTime dateTime;
@@ -30,9 +32,9 @@ class WeightTrack {
     return WeightTrack(
       id: id,
       dateTime: switch (dateTime) {
-        final Timestamp value => value.toDate(),
-        final DateTime value => value,
-        final String value => DateTime.parse(value),
+        final Timestamp value => inAppTimezone(value.toDate()),
+        final DateTime value => inAppTimezone(value),
+        final String value => inAppTimezone(DateTime.parse(value)),
         _ => throw FormatException('Invalid WeightTrack dateTime: $dateTime'),
       },
       weight: (map['weight'] as num).toDouble(),
