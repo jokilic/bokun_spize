@@ -22,6 +22,7 @@ Server payloads must use one of these stable `android.notification.channel_id` v
 | --- | --- | --- |
 | `reminders` | Weigh-in and activity reminders | High |
 | `daily_summaries` | Previous-day and progress summaries | Default |
+| `support_replies` | Replies to contact messages | Default |
 | `announcements` | Product announcements and fallback notifications | Default |
 
 Android uses `announcements` when a payload does not specify a channel. The app creates all channels before Firebase processes messages and requests `POST_NOTIFICATIONS` through `FirebaseMessaging.requestPermission()` only after the user presses **Allow notifications** in Account → Notifications.
@@ -40,7 +41,13 @@ The `dispatchScheduledNotifications` Cloud Function runs every 10 minutes. It qu
 
 ### Daily meal summary
 
-At the scheduled time, the dispatcher queries complete meal documents from the previous calendar day in the saved account timezone. Gemini analyzes the full records and generates a short qualitative summary in English and Croatian. The localized notification bodies are stored directly as `notification.en` and `notification.hr`, together with the summary date and timezone, at `users/{uid}/dailySummaries/{yyyy-MM-dd_HH-mm}`; localized titles come from the source-controlled notification definitions when the summary is sent to each device. Meal counts and nutrition totals are not aggregated or stored in the summary.
+At the scheduled time, the dispatcher queries complete meal documents from the previous calendar day in the saved account timezone. Gemini analyzes the full records and generates a short qualitative summary in English and Croatian. The localized notification bodies are stored directly as `notification.en` and `notification.hr`, together with the summary date and timezone, at `users/{uid}/notificationDailySummaries/{yyyy-MM-dd_HH-mm}`. Localized titles come from the source-controlled notification definitions when the summary is sent to each device. Meal counts and nutrition totals are not aggregated or stored in the summary.
+
+### Support replies
+
+The admin-only `replyToContactMessage` callable records one reply per contact message. It stores the text and sending time at `users/{uid}/notificationSupportReplies/{contactMessageId}` and keeps the replying admin and push status on the original contact message. The reply is visible in notification history as soon as it is saved, including for users without active push registrations. Repeating the callable returns the saved reply without resending the push.
+
+FCM sends a generic alert to the account's active devices using the `support_replies` Android channel and APNs thread. The payload includes the contact message ID so the app can open the user's saved reply. FCM acceptance indicates that the provider accepted the push request.
 
 Server-side generation uses Vertex AI with the Cloud Function's Application Default Credentials. Model fallback order, system instructions, and response schemas for meal generation and daily summaries are source-controlled in the backend. The Google Cloud project must have the Vertex AI API enabled, and the function runtime service account must have permission to generate model content.
 
@@ -82,7 +89,7 @@ Never write a complete FID to application, function or crash logs. Use the devic
 
 Registrations expire 30 days after their latest successful client synchronization. Enable a Firestore TTL policy for the `lastActiveAt` field on the `notificationDevices` collection group with a 30-day expiration offset. Senders must also ignore documents whose `lastActiveAt` is more than 30 days old because Firestore TTL deletion is asynchronous. Active clients continuously refresh `lastActiveAt`; expired or invalid documents are safe to delete.
 
-Account deletion removes `dailySummaries` and notification dispatch records as part of deleting the user's Firestore data.
+Account deletion removes `notificationDailySummaries`, `notificationSupportReplies`, and notification dispatch records as part of deleting the user's Firestore data.
 
 ## Data payload contract
 
@@ -90,12 +97,13 @@ Every actionable message uses these stable string fields in its FCM `data` paylo
 
 | Field | Required | Supported values |
 | --- | --- | --- |
-| `type` | Yes | `weightReminder`, `dailySummary`, `announcement` |
+| `type` | Yes | `weightReminder`, `dailySummary`, `announcement`, `supportReply` |
 | `route` | Yes | `meals`, `weights`, `walks`, `account` |
 | `sentAt` | Yes | An ISO-8601 timestamp |
-| `idempotencyKey` | Server notifications | A stable occurrence key: `{type}_{localDay}_{HH-mm}` |
+| `idempotencyKey` | Scheduled notifications | A stable occurrence key `{type}_{localDay}_{HH-mm}` |
+| `messageId` | Support replies | The contact message ID used to open the saved reply |
 
-Unknown, missing or malformed values are ignored safely. Notification taps route to the matching primary application screen. More specific entity routing can be added without changing the base contract.
+Unknown, missing or malformed values are ignored safely. Notification taps route to the matching primary application screen. Support reply notifications open the specific reply from Account.
 
 ## Physical-device verification
 

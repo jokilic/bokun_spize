@@ -26,6 +26,7 @@ enum NotificationType {
   weightReminder,
   dailySummary,
   announcement,
+  supportReply,
 }
 
 class NotificationService extends ValueNotifier<AuthorizationStatus> with WidgetsBindingObserver implements Disposable {
@@ -89,6 +90,7 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
     await notificationSettingsSubscription?.cancel();
 
     registrationRetryTimer?.cancel();
+    pendingSupportReplyId.dispose();
 
     isInitialized = false;
 
@@ -100,6 +102,8 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   ///
 
   var isInitialized = false;
+
+  final pendingSupportReplyId = ValueNotifier<String?>(null);
 
   StreamSubscription<RemoteMessage>? openedMessageSubscription;
 
@@ -592,6 +596,7 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
     bool unregisterMessaging = false,
     bool removeDocument = true,
   }) async {
+    pendingSupportReplyId.value = null;
     activeUserId = null;
     registrationRetryTimer?.cancel();
     registrationRetryAttempt = 0;
@@ -807,6 +812,9 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
 
   /// Opens the supported application destination from a parsed payload
   void openPayload(NotificationPayload payload) {
+    if (payload.supportMessageId != null && auth.currentUser != null) {
+      pendingSupportReplyId.value = payload.supportMessageId;
+    }
     screen.changeNavigationBarItem(
       payload.route,
     );

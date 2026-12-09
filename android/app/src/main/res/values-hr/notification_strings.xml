@@ -4,6 +4,8 @@
     <string name="notification_channel_reminders_description">Podsjetnici za unos težine</string>
     <string name="notification_channel_daily_summaries_name">Dnevni napredak</string>
     <string name="notification_channel_daily_summaries_description">Objašnjenje o dnevnom napretku</string>
+    <string name="notification_channel_support_replies_name">Odgovori podrške</string>
+    <string name="notification_channel_support_replies_description">Odgovori na poruke koje pošalješ podršci</string>
     <string name="notification_channel_announcements_name">Obavijesti</string>
     <string name="notification_channel_announcements_description">Važne novosti aplikacije</string>
 </resources>

@@ -7,11 +7,13 @@ class NotificationPayload {
   final NotificationType type;
   final MainScreenItem route;
   final DateTime sentAt;
+  final String? supportMessageId;
 
   const NotificationPayload({
     required this.type,
     required this.route,
     required this.sentAt,
+    this.supportMessageId,
   });
 
   /// Parses the stable data contract from an FCM message
@@ -34,10 +36,20 @@ class NotificationPayload {
       return null;
     }
 
+    final messageId = data['messageId'];
+    String? supportMessageId;
+    if (type == NotificationType.supportReply) {
+      if (route != MainScreenItem.account || messageId is! String || messageId.isEmpty || messageId.contains('/') || messageId == '.' || messageId == '..') {
+        return null;
+      }
+      supportMessageId = messageId;
+    }
+
     return NotificationPayload(
       type: type,
       route: route,
       sentAt: sentAt,
+      supportMessageId: supportMessageId,
     );
   }
 

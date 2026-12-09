@@ -27,6 +27,7 @@ import 'sheets/language_sheet.dart';
 import 'sheets/macro_goals/macro_goals_sheet.dart';
 import 'sheets/messages/messages_sheet.dart';
 import 'sheets/notification_history/notification_history_sheet.dart';
+import 'sheets/notification_history/view_notification_history_sheet.dart';
 import 'sheets/notifications/notifications_sheet.dart';
 import 'sheets/theme_sheet.dart';
 import 'sheets/user_metrics/user_metrics_sheet.dart';
@@ -325,6 +326,32 @@ class AccountController extends ValueNotifier<SettingsValues> {
     await showBlurredModalBottomSheet(
       context: context,
       builder: (sheetContext) => NotificationHistorySheet(),
+    );
+  }
+
+  /// Loads and opens one support reply from a push notification
+  Future<void> openSupportReplyFromNotification({
+    required BuildContext context,
+    required String messageId,
+  }) async {
+    final reply = await firebase.getSupportReply(messageId);
+    if (!context.mounted) {
+      return;
+    }
+
+    if (reply == null) {
+      showSnackbar(
+        context,
+        text: 'notificationSupportReplyUnavailable'.tr(),
+        icon: PhosphorIconsBold.warningOctagon,
+      );
+      return;
+    }
+
+    await openSupportReplySheet(
+      context,
+      firebase: firebase,
+      reply: reply,
     );
   }
 

@@ -309,9 +309,21 @@ export async function reserveDueNotification(
 export async function getActiveDevices(
   dispatch: ReservedDispatch,
 ): Promise<DeviceRegistration[]> {
+  return getActiveNotificationDevices(
+    getUserReference(dispatch.settingsReference),
+    dispatch.reservedAt,
+    dispatch.defaultLocale,
+  );
+}
+
+/** Loads current registrations for both scheduled and on-demand notifications */
+export async function getActiveNotificationDevices(
+  userReference: DocumentReference<DocumentData>,
+  now: Date,
+  defaultLocale: SupportedLocale,
+): Promise<DeviceRegistration[]> {
   // Firestore TTL deletion is asynchronous so enforce the 30-day window in the query too
-  const cutoff = new Date(dispatch.reservedAt.getTime() - DEVICE_ACTIVE_DAYS * 24 * 60 * 60 * 1000);
-  const userReference = getUserReference(dispatch.settingsReference);
+  const cutoff = new Date(now.getTime() - DEVICE_ACTIVE_DAYS * 24 * 60 * 60 * 1000);
   const snapshot = await userReference
     .collection("notificationDevices")
     .where("lastActiveAt", ">=", Timestamp.fromDate(cutoff))
@@ -332,7 +344,7 @@ export async function getActiveDevices(
       fid: data.fid,
 
       // Device locale is more current and specific than the settings fallback
-      locale: getSupportedLocale(data.locale ?? dispatch.defaultLocale),
+      locale: getSupportedLocale(data.locale ?? defaultLocale),
     }];
   });
 

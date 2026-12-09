@@ -7,6 +7,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../models/contact_message/contact_message.dart';
+import '../../../../models/notification/support_reply.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
 import '../../../../util/email.dart';
@@ -14,17 +15,89 @@ import '../../../../util/spacing.dart';
 import '../../../../widgets/text_field_widget.dart';
 import 'view_message_list_tile.dart';
 
-class ViewMessageSheet extends StatelessWidget {
+class ViewMessageSheet extends StatefulWidget {
   final ContactMessage message;
   final Function() onDeletePressed;
+  final Future<ContactReply?> Function(String text) onReplyPressed;
 
   const ViewMessageSheet({
     required this.message,
     required this.onDeletePressed,
+    required this.onReplyPressed,
   });
 
   @override
+  State<ViewMessageSheet> createState() => ViewMessageSheetState();
+}
+
+class ViewMessageSheetState extends State<ViewMessageSheet> {
+  static const replyLengthLimit = 5000;
+
+  late final TextEditingController messageController;
+  late final TextEditingController replyController;
+
+  ContactReply? reply;
+  bool isSendingReply = false;
+  bool replyFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    reply = widget.message.reply;
+
+    messageController = TextEditingController(
+      text: widget.message.message,
+    );
+    replyController = TextEditingController(
+      text: reply?.text,
+    );
+  }
+
+  @override
+  void dispose() {
+    messageController.dispose();
+    replyController.dispose();
+    super.dispose();
+  }
+
+  /// Sends one reply and displays the saved text and push result
+  Future<void> sendReply() async {
+    final text = replyController.text.trim();
+
+    if (reply != null || isSendingReply || text.isEmpty || text.length > replyLengthLimit) {
+      return;
+    }
+
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    setState(() {
+      isSendingReply = true;
+      replyFailed = false;
+    });
+
+    final savedReply = await widget.onReplyPressed(text);
+
+    if (mounted) {
+      if (savedReply != null) {
+        replyController.text = savedReply.text;
+      }
+
+      setState(() {
+        reply = savedReply;
+        replyFailed = savedReply == null;
+        isSendingReply = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final message = widget.message;
+    final reply = this.reply;
+    final draft = replyController.text.trim();
+    final isTooLong = draft.length > replyLengthLimit;
+
     final date = getDateString(
       date: message.createdAt,
       dateFormat: 'dd MMM',
@@ -79,10 +152,12 @@ class ViewMessageSheet extends StatelessWidget {
                       /// DELETE BUTTON
                       ///
                       IconButton(
-                        onPressed: () {
-                          onDeletePressed();
-                          Navigator.of(context).pop();
-                        },
+                        onPressed: isSendingReply
+                            ? null
+                            : () {
+                                widget.onDeletePressed();
+                                Navigator.of(context).pop();
+                              },
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.trash,
                           size: 22,
@@ -216,9 +291,7 @@ class ViewMessageSheet extends StatelessWidget {
                     readOnly: true,
                     minLines: 3,
                     maxLines: 3,
-                    controller: TextEditingController(
-                      text: message.message,
-                    ),
+                    controller: messageController,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
                     title: 'message'.tr(),
@@ -270,6 +343,55 @@ class ViewMessageSheet extends StatelessWidget {
               iconBackgroundColor: context.colors.fat,
               title: 'v${message.appVersion}',
               subtitle: 'appVersion'.tr(),
+            ),
+
+            ///
+            /// ADMIN REPLY
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal, vertical: 8),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFieldWidget(
+                      controller: replyController,
+                      title: 'supportReplyText'.tr(),
+                      hintText: 'supportReplyHint'.tr(),
+                      minLines: 3,
+                      maxLines: 6,
+                      readOnly: reply != null || isSendingReply,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      textColor: context.colors.text,
+                      onChanged: (_) => setState(() => replyFailed = false),
+                    ),
+                    const SizedBox(height: 12),
+                    if (reply != null)
+                      Text(
+                        'supportReplyPush_${reply.pushStatus.name}'.tr(),
+                        style: context.textStyles.listTileSubtitle,
+                      )
+                    else ...[
+                      if (replyFailed || isTooLong)
+                        Text(
+                          isTooLong ? 'supportReplyTooLong'.tr() : 'supportReplySaveFailure'.tr(),
+                          style: context.textStyles.listTileSubtitle.copyWith(color: context.colors.delete),
+                        ),
+                      ElevatedButton(
+                        onPressed: isSendingReply || draft.isEmpty || isTooLong ? null : sendReply,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: context.colors.account,
+                          foregroundColor: context.colors.buttonText,
+                        ),
+                        child: Text(
+                          (isSendingReply ? 'supportReplySending' : 'supportReplySend').tr(),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
 
             ///

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../notification/support_reply.dart';
+
 class ContactMessage {
   final String id;
   final String message;
@@ -10,6 +12,7 @@ class ContactMessage {
   final String appVersion;
   final String platform;
   final DateTime createdAt;
+  final ContactReply? reply;
 
   ContactMessage({
     required this.id,
@@ -19,6 +22,7 @@ class ContactMessage {
     required this.appVersion,
     required this.platform,
     required this.createdAt,
+    this.reply,
   });
 
   factory ContactMessage.fromMap(
@@ -33,6 +37,7 @@ class ContactMessage {
     appVersion: map['appVersion'],
     platform: map['platform'],
     createdAt: createdAt,
+    reply: parseContactReply(map['reply']),
   );
 
   String toJson() => json.encode({
@@ -64,8 +69,9 @@ class ContactMessage {
           userEmail == other.userEmail &&
           appVersion == other.appVersion &&
           platform == other.platform &&
-          createdAt == other.createdAt;
+          createdAt == other.createdAt &&
+          reply == other.reply;
 
   @override
-  int get hashCode => id.hashCode ^ message.hashCode ^ userUid.hashCode ^ userEmail.hashCode ^ appVersion.hashCode ^ platform.hashCode ^ createdAt.hashCode;
+  int get hashCode => Object.hash(id, message, userUid, userEmail, appVersion, platform, createdAt, reply);
 }

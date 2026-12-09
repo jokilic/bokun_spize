@@ -25,6 +25,7 @@ import {
 import {dispatchDueNotifications} from "./dispatcher";
 import {synchronizeNotificationSchedule} from "./schedule-sync";
 import {DEFAULT_TIMEZONE} from "./timezone";
+import {saveAndNotifySupportReply} from "./support-reply";
 import {
   APP_STORAGE_BUCKET,
   getAIMealWeeklyLimit,
@@ -45,6 +46,19 @@ export const revenueCatWebhookSecret = defineSecret("REVENUECAT_WEBHOOK_SECRET")
 
 // Use Application Default Credentials supplied by the Cloud Functions runtime
 initializeApp();
+
+/** Lets an authenticated admin send one reply to the owner of a contact message */
+export const replyToContactMessage = onCall(
+  {region: "europe-west8", enforceAppCheck: true},
+  async (request) => {
+    const adminUid = request.auth?.uid;
+    if (adminUid === undefined) {
+      throw new HttpsError("unauthenticated", "Authentication is required");
+    }
+
+    return saveAndNotifySupportReply(getFirestore(), getMessaging(), adminUid, request.data);
+  },
+);
 
 /** Queues cleanup when a Firebase Auth account is deleted directly */
 export const cleanupDeletedUser = region("europe-west1")

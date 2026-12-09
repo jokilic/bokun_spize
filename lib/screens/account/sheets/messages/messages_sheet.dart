@@ -50,6 +50,10 @@ class _MessagesSheetState extends State<MessagesSheet> {
     context: context,
     builder: (sheetContext) => ViewMessageSheet(
       message: message,
+      onReplyPressed: (text) => getIt.get<FirebaseService>().replyToContactMessage(
+        messageId: message.id,
+        text: text,
+      ),
       onDeletePressed: () {
         HapticFeedback.lightImpact();
         deleteContactMessage(

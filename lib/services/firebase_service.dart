@@ -22,6 +22,7 @@ import '../models/meal/meal.dart';
 import '../models/meal/meal_metadata.dart';
 import '../models/notification/daily_summary.dart';
 import '../models/notification/notification_settings.dart';
+import '../models/notification/support_reply.dart';
 import '../models/user_metrics/user_metrics.dart';
 import '../models/weight_track/weight_track.dart';
 import '../util/analytics.dart';
@@ -297,7 +298,24 @@ class FirebaseService {
     }
   }
 
-  /// Listens for real-time changes to the current user's `dailySummaries` in [Firebase]
+  /// Submits an admin reply and returns the saved text and push status
+  Future<ContactReply?> replyToContactMessage({
+    required String messageId,
+    required String text,
+  }) async {
+    try {
+      final response = await functions.httpsCallable('replyToContactMessage').call({
+        'messageId': messageId,
+        'text': text,
+      });
+      return parseContactReply(response.data);
+    } on FirebaseFunctionsException catch (error) {
+      log('Saving the support reply failed', error: error.code);
+      return null;
+    }
+  }
+
+  /// Listens to the current user's daily summary notifications
   Stream<List<DailySummary>> listenToDailySummaries() async* {
     final user = auth.currentUser;
 
@@ -310,7 +328,7 @@ class FirebaseService {
       final query = firestore
           .collection('users')
           .doc(user.uid)
-          .collection('dailySummaries')
+          .collection('notificationDailySummaries')
           .orderBy(
             'summaryAt',
             descending: true,
@@ -344,7 +362,7 @@ class FirebaseService {
     }
 
     try {
-      await firestore.collection('users').doc(user.uid).collection('dailySummaries').doc(dailySummary.id).delete();
+      await firestore.collection('users').doc(user.uid).collection('notificationDailySummaries').doc(dailySummary.id).delete();
 
       return true;
     } catch (error) {
@@ -352,6 +370,60 @@ class FirebaseService {
         'Deleting daily summary failed',
         error: error,
       );
+      return false;
+    }
+  }
+
+  /// Returns the support reply collection belonging to a signed-in user
+  CollectionReference<Map<String, dynamic>> supportRepliesFor(String uid) => firestore.collection('users').doc(uid).collection('notificationSupportReplies');
+
+  /// Listens for support replies shown in the current user's notification history
+  Stream<List<SupportReply>> listenToSupportReplies() async* {
+    final uid = userUid;
+    if (uid == null) {
+      yield const <SupportReply>[];
+      return;
+    }
+
+    try {
+      await for (final snapshot in supportRepliesFor(uid).orderBy('sentAt', descending: true).snapshots()) {
+        yield snapshot.docs.map((document) => SupportReply.fromMap(document.data(), id: document.id)).toList();
+      }
+    } on FirebaseException catch (error) {
+      log('Listening to support replies failed', error: error.code);
+      yield const <SupportReply>[];
+    }
+  }
+
+  /// Loads a reply by the ID supplied in the notification payload
+  Future<SupportReply?> getSupportReply(String messageId) async {
+    final uid = userUid;
+    if (uid == null) {
+      return null;
+    }
+
+    try {
+      final document = await supportRepliesFor(uid).doc(messageId).get();
+      final data = document.data();
+      return data == null || uid != userUid ? null : SupportReply.fromMap(data, id: document.id);
+    } on FirebaseException catch (error) {
+      log('Loading the support reply failed', error: error.code);
+      return null;
+    }
+  }
+
+  /// Removes a support reply from the current user's history
+  Future<bool> deleteSupportReply(SupportReply reply) async {
+    final uid = userUid;
+    if (uid == null) {
+      return false;
+    }
+
+    try {
+      await supportRepliesFor(uid).doc(reply.id).delete();
+      return true;
+    } on FirebaseException catch (error) {
+      log('Deleting the support reply failed', error: error.code);
       return false;
     }
   }

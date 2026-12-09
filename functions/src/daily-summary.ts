@@ -225,7 +225,7 @@ export async function buildAndStoreDailySummary(
 
   const firestore = userReference.firestore;
   const deletionReference = firestore.collection(ACCOUNT_DELETION_JOBS).doc(userReference.id);
-  const summaryReference = userReference.collection("dailySummaries").doc(period.summaryKey);
+  const summaryReference = userReference.collection("notificationDailySummaries").doc(period.summaryKey);
   return firestore.runTransaction(async (transaction) => {
     // Generation may finish after an account deletion has been accepted
     if ((await transaction.get(deletionReference)).exists) {

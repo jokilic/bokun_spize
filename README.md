@@ -1,7 +1,5 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] Ask AI what other data can be used in `contactMessages` Perhaps we can use `fid` so I can directly answer to the user via `ViewMessageSheet` and it will send him a notification with the answer
-- [x] Use device-local calendars and notifications, with Europe/Zagreb as the fallback and AI quota timezone
 - [ ] Implement anouncement notifications
 - [ ] Add simplified info how calories are counted
 - [ ] Perhaps anonymous sign-in

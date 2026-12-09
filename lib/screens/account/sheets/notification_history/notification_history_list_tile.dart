@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -10,7 +9,8 @@ class NotificationHistoryListTile extends StatelessWidget {
   final Color color;
   final IconData icon;
   final String title;
-  final String titleDate;
+  final String body;
+  final int? bodyMaxLines;
   final String date;
   final String time;
 
@@ -18,10 +18,11 @@ class NotificationHistoryListTile extends StatelessWidget {
     required this.onPressed,
     required this.color,
     required this.icon,
-    required this.titleDate,
     required this.title,
+    required this.body,
     required this.date,
     required this.time,
+    this.bodyMaxLines,
   });
 
   @override
@@ -76,15 +77,15 @@ class NotificationHistoryListTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'notificationHistoryListTileTitle'.tr(
-                        args: [titleDate],
-                      ),
+                      title,
                       style: context.textStyles.listTileTitle,
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      title,
+                      body,
                       style: context.textStyles.listTileSubtitle,
+                      maxLines: bodyMaxLines,
+                      overflow: bodyMaxLines == null ? null : TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 10),
                     Text.rich(

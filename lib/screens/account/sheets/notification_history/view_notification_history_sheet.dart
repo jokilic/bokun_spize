@@ -1,42 +1,97 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
-import '../../../../models/notification/daily_summary.dart';
+import '../../../../models/notification/support_reply.dart';
+import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
+import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
+import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../../widgets/text_field_widget.dart';
 
-class ViewNotificationHistorySheet extends StatelessWidget {
-  final DailySummary dailySummary;
-  final Function() onDeletePressed;
+/// Opens the same support reply detail whether reached from history or a push
+Future<void> openSupportReplySheet(
+  BuildContext context, {
+  required FirebaseService firebase,
+  required SupportReply reply,
+}) async {
+  await showBlurredModalBottomSheet(
+    context: context,
+    builder: (_) => ViewNotificationHistorySheet(
+      title: 'notificationSupportReplyTitle'.tr(),
+      bodyTitle: 'supportReplyText'.tr(),
+      body: reply.text,
+      date: reply.sentAt,
+      sentAt: reply.sentAt,
+      onDeletePressed: () async {
+        final success = await firebase.deleteSupportReply(reply);
+
+        if (!success && context.mounted) {
+          showSnackbar(
+            context,
+            text: 'notificationSupportReplyDeleteFailure'.tr(),
+            icon: PhosphorIconsBold.warningOctagon,
+          );
+        }
+      },
+    ),
+  );
+}
+
+class ViewNotificationHistorySheet extends StatefulWidget {
+  final String title;
+  final String bodyTitle;
+  final String body;
+  final DateTime date;
+  final DateTime sentAt;
+  final Future<void> Function() onDeletePressed;
 
   const ViewNotificationHistorySheet({
-    required this.dailySummary,
+    required this.title,
+    required this.bodyTitle,
+    required this.body,
+    required this.date,
+    required this.sentAt,
     required this.onDeletePressed,
   });
 
   @override
+  State<ViewNotificationHistorySheet> createState() => ViewNotificationHistorySheetState();
+}
+
+class ViewNotificationHistorySheetState extends State<ViewNotificationHistorySheet> {
+  late final TextEditingController bodyController;
+
+  @override
+  void initState() {
+    super.initState();
+    bodyController = TextEditingController(text: widget.body);
+  }
+
+  @override
+  void dispose() {
+    bodyController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final titleDate = getDateString(
-      date: dailySummary.dayBeingSummarized,
-      dateFormat: 'dd MMM',
-      languageCode: context.locale.languageCode,
-      includeYearIfNotCurrentYear: true,
-      lowercaseTodayYesterdayTomorrow: true,
-    );
     final date = getDateString(
-      date: dailySummary.dayBeingSummarized,
+      date: widget.date,
       dateFormat: 'dd MMM',
       languageCode: context.locale.languageCode,
       includeYearIfNotCurrentYear: true,
     );
     final time = getDateString(
-      date: dailySummary.summaryAt,
+      date: widget.sentAt,
       dateFormat: 'HH:mm',
       useTodayYesterdayTomorrow: false,
       languageCode: context.locale.languageCode,
@@ -83,7 +138,8 @@ class ViewNotificationHistorySheet extends StatelessWidget {
                       ///
                       IconButton(
                         onPressed: () {
-                          onDeletePressed();
+                          HapticFeedback.lightImpact();
+                          widget.onDeletePressed();
                           Navigator.of(context).pop();
                         },
                         icon: const PhosphorIcon(
@@ -107,9 +163,7 @@ class ViewNotificationHistorySheet extends StatelessWidget {
                       ///
                       Expanded(
                         child: Text(
-                          'notificationHistoryListTileTitle'.tr(
-                            args: [titleDate],
-                          ),
+                          widget.title,
                           style: context.textStyles.sheetTitle,
                           textAlign: TextAlign.center,
                         ),
@@ -221,14 +275,10 @@ class ViewNotificationHistorySheet extends StatelessWidget {
                     readOnly: true,
                     minLines: 5,
                     maxLines: 8,
-                    controller: TextEditingController(
-                      text: dailySummary.notificationForLanguage(
-                        context.locale.languageCode,
-                      ),
-                    ),
+                    controller: bodyController,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
-                    title: 'notificationsDailySummaryTitle'.tr(),
+                    title: widget.bodyTitle,
                     textColor: context.colors.text,
                   ),
                 ),

@@ -404,7 +404,12 @@ service cloud.firestore {
           && isValidNotificationDeviceUpdate(deviceId);
       }
 
-      match /dailySummaries/{summaryKey} {
+      match /notificationDailySummaries/{summaryKey} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if false;
+      }
+
+      match /notificationSupportReplies/{contactMessageId} {
         allow read, delete: if isOwner(userId);
         allow create, update: if false;
       }

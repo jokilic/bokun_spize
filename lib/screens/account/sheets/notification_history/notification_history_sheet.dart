@@ -8,6 +8,7 @@ import 'package:watch_it/watch_it.dart';
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../models/notification/daily_summary.dart';
+import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
@@ -43,33 +44,89 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
     }
   }
 
-  /// Opens [ViewNotificationHistorySheet]
-  Future<void> openViewNotificationHistorySheet(
+  /// Opens the full daily summary with the original summary date
+  Future<void> openDailySummarySheet(
     BuildContext context, {
     required DailySummary dailySummary,
+    required String title,
+    required String body,
   }) async => await showBlurredModalBottomSheet(
     context: context,
     builder: (sheetContext) => ViewNotificationHistorySheet(
-      dailySummary: dailySummary,
-      onDeletePressed: () {
-        HapticFeedback.lightImpact();
-        deleteDailySummary(
-          context,
-          dailySummary: dailySummary,
-        );
-      },
+      title: title,
+      bodyTitle: 'notificationsDailySummaryTitle'.tr(),
+      body: body,
+      date: dailySummary.dayBeingSummarized,
+      sentAt: dailySummary.summaryAt,
+      onDeletePressed: () => deleteDailySummary(
+        context,
+        dailySummary: dailySummary,
+      ),
     ),
   );
 
+  /// Combines the user's replies and daily summaries in delivery order
   @override
   Widget build(BuildContext context) {
-    /// Listens to any changes in the current user's `dailySummaries` from [Firebase]
-    final dailySummaries =
-        watchStream<FirebaseService, List<DailySummary>>(
-          (firebaseService) => firebaseService.listenToDailySummaries(),
-          initialValue: const <DailySummary>[],
-        ).data ??
-        const <DailySummary>[];
+    final dailySummaries = watchStream<FirebaseService, List<DailySummary>>(
+      (firebaseService) => firebaseService.listenToDailySummaries(),
+      initialValue: const <DailySummary>[],
+    ).requireData;
+    final supportReplies = watchStream<FirebaseService, List<SupportReply>>(
+      (firebaseService) => firebaseService.listenToSupportReplies(),
+      initialValue: const <SupportReply>[],
+    ).requireData;
+
+    final languageCode = context.locale.languageCode;
+    final entries =
+        [
+          ...dailySummaries.map((summary) {
+            final title = 'notificationHistoryListTileTitle'.tr(
+              args: [
+                getDateString(
+                  date: summary.dayBeingSummarized,
+                  dateFormat: 'dd MMM',
+                  languageCode: languageCode,
+                  includeYearIfNotCurrentYear: true,
+                  lowercaseTodayYesterdayTomorrow: true,
+                ),
+              ],
+            );
+            final body = summary.notificationForLanguage(languageCode);
+            return (
+              key: ValueKey('dailySummary/${summary.id}'),
+              title: title,
+              body: body,
+              bodyMaxLines: null,
+              date: summary.dayBeingSummarized,
+              sentAt: summary.summaryAt,
+              icon: PhosphorIconsBold.chartLine,
+              color: context.colors.protein,
+              onPressed: () => openDailySummarySheet(context, dailySummary: summary, title: title, body: body),
+            );
+          }),
+
+          for (final reply in supportReplies)
+            (
+              key: ValueKey('supportReply/${reply.id}'),
+              title: 'notificationSupportReplyTitle'.tr(),
+              body: reply.text,
+              bodyMaxLines: 3,
+              date: reply.sentAt,
+              sentAt: reply.sentAt,
+              icon: PhosphorIconsBold.envelope,
+              color: context.colors.account,
+              onPressed: () => openSupportReplySheet(
+                context,
+                firebase: getIt.get<FirebaseService>(),
+                reply: reply,
+              ),
+            ),
+        ]..sort(
+          (first, second) => second.sentAt.compareTo(
+            first.sentAt,
+          ),
+        );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -203,65 +260,54 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
             ),
 
             ///
-            /// DAILY SUMMARIES
+            /// NOTIFICATIONS
             ///
-            if (dailySummaries.isNotEmpty)
+            if (entries.isNotEmpty)
               SliverList.builder(
-                itemCount: dailySummaries.length,
+                itemCount: entries.length,
                 findChildIndexCallback: (key) {
-                  final index = dailySummaries.indexWhere(
-                    (dailySummary) => ValueKey(dailySummary.id) == key,
+                  final index = entries.indexWhere(
+                    (entry) => entry.key == key,
                   );
                   return index == -1 ? null : index;
                 },
                 itemBuilder: (context, index) {
-                  final dailySummary = dailySummaries[index];
+                  final entry = entries[index];
 
-                  final listTileKey = ValueKey(dailySummary.id);
                   final listTile = NotificationHistoryListTile(
                     onPressed: () {
                       HapticFeedback.lightImpact();
-                      openViewNotificationHistorySheet(
-                        context,
-                        dailySummary: dailySummary,
-                      );
+                      entry.onPressed();
                     },
-                    color: context.colors.protein,
-                    icon: PhosphorIconsBold.chartLine,
-                    title: dailySummary.notificationForLanguage(
-                      context.locale.languageCode,
-                    ),
-                    titleDate: getDateString(
-                      date: dailySummary.dayBeingSummarized,
-                      dateFormat: 'dd MMM',
-                      languageCode: context.locale.languageCode,
-                      includeYearIfNotCurrentYear: true,
-                      lowercaseTodayYesterdayTomorrow: true,
-                    ),
+                    color: entry.color,
+                    icon: entry.icon,
+                    title: entry.title,
+                    body: entry.body,
+                    bodyMaxLines: entry.bodyMaxLines,
                     date: getDateString(
-                      date: dailySummary.dayBeingSummarized,
+                      date: entry.date,
                       dateFormat: 'dd MMM',
-                      languageCode: context.locale.languageCode,
+                      languageCode: languageCode,
                       includeYearIfNotCurrentYear: true,
                     ),
                     time: getDateString(
-                      date: dailySummary.summaryAt,
+                      date: entry.sentAt,
                       dateFormat: 'HH:mm',
                       useTodayYesterdayTomorrow: false,
-                      languageCode: context.locale.languageCode,
+                      languageCode: languageCode,
                       lowercaseTodayYesterdayTomorrow: true,
                     ),
                   );
 
                   if (index >= 6) {
                     return KeyedSubtree(
-                      key: listTileKey,
+                      key: entry.key,
                       child: listTile,
                     );
                   }
 
                   return Animate(
-                    key: listTileKey,
+                    key: entry.key,
                     delay: BokunSpizeDurations.stateTransitionStagger * (3 + index),
                     effects: const [
                       FadeEffect(
@@ -290,7 +336,7 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
             ///
             /// EMPTY
             ///
-            if (dailySummaries.isEmpty)
+            if (entries.isEmpty)
               NotificationHistoryEmpty(
                 animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
               ),
