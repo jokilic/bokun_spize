@@ -75,16 +75,31 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
     final store = apiKey.startsWith('test_') ? 'Test Store' : (defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play');
     logSubscription('Configuring $store');
 
+    final revision = accountRevision;
     try {
       await Purchases.configure(
         PurchasesConfiguration(apiKey)..appUserID = auth.currentUser?.uid,
       );
 
+      if (revision != accountRevision) {
+        return;
+      }
+
       isAvailable = true;
 
-      /// Start observing app and auth changes
+      /// Publish the current account before releasing calls waiting for setup
       WidgetsBinding.instance.addObserver(this);
-      authSubscription = auth.authStateChanges().listen(handleAccountChanged);
+      var isInitialAuthEvent = true;
+      authSubscription = auth.authStateChanges().listen(
+        (user) {
+          final alreadyHandled = isInitialAuthEvent && user?.uid == activeUid;
+          isInitialAuthEvent = false;
+          if (!alreadyHandled) {
+            handleAccountChanged(user);
+          }
+        },
+      );
+      handleAccountChanged(auth.currentUser);
       logSubscription('SDK ready. Watching Firebase sign-in and sign-out');
     } catch (error, stackTrace) {
       logSubscription('SDK setup failed', error: error);
@@ -123,6 +138,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   ///
   /// VARIABLES
   ///
+
+  /// Allows startup to continue while billing calls share the same SDK setup
+  late final Future<void> initialization = init();
 
   /// Public RevenueCat SDK keys for App Store and Google Play builds
   static const iosApiKey = '';
@@ -326,8 +344,11 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   Future<T> forCurrentAccount<T>(
     Future<T> Function() operation, {
     void Function(T)? onResult,
-  }) {
+  }) async {
     final uid = auth.currentUser?.uid;
+    if (!isAvailable) {
+      await initialization;
+    }
     final revision = accountRevision;
 
     return enqueue(

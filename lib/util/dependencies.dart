@@ -162,6 +162,19 @@ Future<void> registerServices() async {
   }
 
   ///
+  /// SUBSCRIPTIONS
+  ///
+  if (!getIt.isRegistered<SubscriptionsService>()) {
+    final subscriptions = SubscriptionsService(
+      auth: FirebaseAuth.instance,
+    );
+    getIt.registerSingleton(subscriptions);
+    unawaited(subscriptions.initialization);
+  }
+
+  getIt.get<FirebaseService>().prefetchAIMealWeeklyConfig();
+
+  ///
   /// STORAGE
   ///
   if (!getIt.isRegistered<StorageService>()) {
@@ -231,23 +244,6 @@ Future<void> registerServices() async {
 
   /// Load `NotificationService` so message handlers are ready before `runApp`
   await getIt.getAsync<NotificationService>();
-
-  ///
-  /// SUBSCRIPTIONS
-  ///
-  if (!getIt.isRegistered<SubscriptionsService>()) {
-    getIt.registerLazySingletonAsync<SubscriptionsService>(
-      () async {
-        final subscriptions = SubscriptionsService(
-          auth: FirebaseAuth.instance,
-        );
-        await subscriptions.init();
-        return subscriptions;
-      },
-    );
-  }
-
-  await getIt.getAsync<SubscriptionsService>();
 
   ///
   /// THEME

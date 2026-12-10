@@ -75,6 +75,13 @@ class FirebaseService {
   void init() => deleteAbandonedLoadingMeals();
 
   ///
+  /// VARIABLES
+  ///
+
+  /// Holds the startup request until the first allowance listener takes it
+  ({String uid, Future<AIMealWeeklyConfig?> config})? prefetchedAIMealWeeklyConfig;
+
+  ///
   /// GETTERS
   ///
 
@@ -1547,25 +1554,52 @@ class FirebaseService {
     return response.data as bool;
   }
 
-  /// Fetches the weekly limit settings and watches usage when the limit is enabled
-  Stream<AIMealAllowance?> listenToAIMealAllowance() async* {
+  /// Starts the weekly config request before the first Meals screen is built
+  void prefetchAIMealWeeklyConfig() {
     final uid = userUid;
-
-    if (uid == null) {
-      yield null;
-      return;
+    if (uid != null && prefetchedAIMealWeeklyConfig == null) {
+      prefetchedAIMealWeeklyConfig = (
+        uid: uid,
+        config: fetchAIMealWeeklyConfig(),
+      );
     }
+  }
 
-    final AIMealWeeklyConfig config;
+  /// Fetches and validates the server's weekly limit settings
+  Future<AIMealWeeklyConfig?> fetchAIMealWeeklyConfig() async {
     try {
       final response = await functions.httpsCallable('getAIMealFreeWeeklyConfig').call<Map<Object?, Object?>>();
-      config = AIMealWeeklyConfig.fromMap(response.data);
+      return AIMealWeeklyConfig.fromMap(response.data);
     } catch (error, stackTrace) {
       reportHandledError(
         error: error,
         stackTrace: stackTrace,
         reason: 'get_ai_meal_free_weekly_config',
       );
+      return null;
+    }
+  }
+
+  /// Reuses the startup config request for the same account and watches usage when needed
+  Stream<AIMealAllowance?> listenToAIMealAllowance() async* {
+    final uid = userUid;
+    final prefetched = prefetchedAIMealWeeklyConfig;
+    prefetchedAIMealWeeklyConfig = null;
+
+    if (uid == null) {
+      yield null;
+      return;
+    }
+
+    var config = prefetched != null && prefetched.uid == uid ? await prefetched.config : null;
+    if (uid != userUid) {
+      yield null;
+      return;
+    }
+
+    /// Fetch on demand if there was no startup request or it failed
+    config ??= await fetchAIMealWeeklyConfig();
+    if (config == null || uid != userUid) {
       yield null;
       return;
     }
