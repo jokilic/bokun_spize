@@ -1,5 +1,9 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
+- [ ] Why do we have `accountDeletionJobs` in Firestore? There's one value with `expiresAt
+10 December 2026 at 03:56:00` and now it's December 10th, 12:00. Why is it there still and what's it used altogether?
+- [ ] Implement Plus having access to all data for Walks and free users only latest 7 days
+- [ ] LanguageSheet -> Icons with emoji are not perfect circles, they're a bit too wide
 - [ ] Implement anouncement notifications
 - [ ] Add simplified info how calories are counted
 - [ ] Perhaps anonymous sign-in

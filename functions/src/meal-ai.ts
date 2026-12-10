@@ -189,7 +189,6 @@ export const MEAL_AI_TEXT_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 /** Bounds input length and leaves room for a complete bilingual response */
 export const MAX_AI_MEAL_DESCRIPTION_LENGTH = 2000;
 export const AI_MEAL_MAX_OUTPUT_TOKENS = 4096;
-export const MAX_MEAL_FOODS = 100;
 
 /** Returns the backend description limit shared by request validation and prompt assembly */
 export function getAIMealDescriptionLimit(): number {
@@ -298,7 +297,6 @@ export const MEAL_RESPONSE_SCHEMA: Record<string, unknown> = {
     foods: {
       type: "array",
       description: "Foods in the meal",
-      maxItems: MAX_MEAL_FOODS,
       items: {
         type: "object",
         propertyOrdering: ["name", "emoji", "color", "quantity", "unit", "nutrition"],
@@ -466,11 +464,7 @@ export function parseGeneratedMeal(text: string | undefined): GeneratedMeal {
 
   const meal = response?.status === "meal" ? asRecord(response.meal) : null;
 
-  if (
-    meal === null ||
-    !Array.isArray(meal.foods) ||
-    meal.foods.length > MAX_MEAL_FOODS
-  ) {
+  if (meal === null || !Array.isArray(meal.foods)) {
     throw new MealResponseError("invalid_shape", "AI returned invalid meal data", "meal data");
   }
 
