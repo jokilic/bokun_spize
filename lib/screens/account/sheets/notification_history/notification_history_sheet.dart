@@ -12,10 +12,10 @@ import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
+import '../../../../util/notification_history.dart';
 import '../../../../util/spacing.dart';
 import 'notification_history_empty.dart';
 import 'notification_history_list_tile.dart';
-import 'view_notification_history_sheet.dart';
 
 class NotificationHistorySheet extends WatchingStatefulWidget {
   @override
@@ -35,56 +35,12 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
     ).requireData;
 
     final languageCode = context.locale.languageCode;
-
-    // TODO: This looks so chaotic, what is going on here?
-    final entries =
-        [
-          ...dailySummaries.map((summary) {
-            final title = 'notificationHistoryListTileTitle'.tr(
-              args: [
-                getDateString(
-                  date: summary.dayBeingSummarized,
-                  dateFormat: 'dd MMM',
-                  languageCode: languageCode,
-                  includeYearIfNotCurrentYear: true,
-                  lowercaseTodayYesterdayTomorrow: true,
-                ),
-              ],
-            );
-            final body = summary.notificationForLanguage(languageCode);
-            return (
-              key: ValueKey('dailySummary/${summary.id}'),
-              title: title,
-              body: body,
-              bodyMaxLines: null,
-              date: summary.dayBeingSummarized,
-              sentAt: summary.summaryAt,
-              icon: PhosphorIconsBold.chartLine,
-              color: context.colors.protein,
-              onPressed: () => openDailySummarySheet(context, dailySummary: summary, title: title, body: body),
-            );
-          }),
-
-          for (final supportReply in supportReplies)
-            (
-              key: ValueKey('supportReply/${supportReply.id}'),
-              title: 'notificationSupportReplyTitle'.tr(),
-              body: supportReply.text,
-              bodyMaxLines: 3,
-              date: supportReply.sentAt,
-              sentAt: supportReply.sentAt,
-              icon: PhosphorIconsBold.envelope,
-              color: context.colors.account,
-              onPressed: () => openSupportReplySheet(
-                context,
-                supportReply: supportReply,
-              ),
-            ),
-        ]..sort(
-          (first, second) => second.sentAt.compareTo(
-            first.sentAt,
-          ),
-        );
+    final entries = buildNotificationHistoryEntries(
+      context,
+      dailySummaries: dailySummaries,
+      supportReplies: supportReplies,
+      languageCode: languageCode,
+    );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
