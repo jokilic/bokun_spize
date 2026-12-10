@@ -11,6 +11,11 @@ version: 1.0.0+100
 #
 
 #
+# DEPLOYING CODE TO FIREBASE
+# `firebase deploy --project bokun-spize --force --non-interactive`
+#
+
+#
 # Android
 # `cd android/ && fastlane play_store_release`
 #
