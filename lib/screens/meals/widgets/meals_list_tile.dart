@@ -225,7 +225,10 @@ class MealsListTile extends StatelessWidget {
                                         fit: BoxFit.scaleDown,
                                         child: Text(
                                           meal.emoji!,
-                                          style: context.textStyles.listTileEmoji,
+                                          style: context.textStyles.listTileEmoji.copyWith(
+                                            height: 1,
+                                            leadingDistribution: TextLeadingDistribution.even,
+                                          ),
                                           maxLines: 1,
                                           softWrap: false,
                                         ),

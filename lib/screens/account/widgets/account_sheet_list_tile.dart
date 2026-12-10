@@ -46,33 +46,35 @@ class AccountSheetListTile extends StatelessWidget {
             ///
             /// ICON
             ///
-            ClipRRect(
-              borderRadius: BorderRadius.circular(100),
-              child: Container(
-                padding: const EdgeInsets.all(listTileIconRadius / 4),
+            Container(
+              width: listTileIconRadius,
+              height: listTileIconRadius,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(listTileIconRadius / 8),
+              decoration: BoxDecoration(
                 color: color,
-                child: icon != null
-                    ? PhosphorIcon(
-                        icon!,
-                        color: context.colors.buttonText,
-                        size: listTileIconRadius / 2,
-                      )
-                    : emojiIcon != null
-                    ? Text(
+                shape: BoxShape.circle,
+              ),
+              child: icon != null
+                  ? PhosphorIcon(
+                      icon!,
+                      color: context.colors.buttonText,
+                      size: listTileIconRadius / 2,
+                    )
+                  : emojiIcon != null
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
                         emojiIcon!,
-                        textAlign: TextAlign.center,
                         style: context.textStyles.accountListTileEmoji.copyWith(
                           fontSize: listTileIconRadius / 2,
                           color: context.colors.buttonText,
                         ),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      )
-                    : const SizedBox(
-                        height: listTileIconRadius / 2,
-                        width: listTileIconRadius / 2,
+                        softWrap: false,
                       ),
-              ),
+                    )
+                  : null,
             ),
             const SizedBox(width: 20),
 
