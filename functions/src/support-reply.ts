@@ -66,10 +66,18 @@ export async function saveAndNotifySupportReply(
       throw new HttpsError("failed-precondition", "The sender's account is unavailable");
     }
 
+    const originalMessage = contact.get("message");
+    if (typeof originalMessage !== "string") {
+      throw new HttpsError("failed-precondition", "The original contact message is unavailable");
+    }
+
     const user = users.doc(userUid);
     const sentAt = Timestamp.now();
     const reply = { text, sentAt };
-    transaction.create(user.collection("notificationSupportReplies").doc(messageId), reply);
+    transaction.create(user.collection("notificationSupportReplies").doc(messageId), {
+      ...reply,
+      originalMessage,
+    });
     transaction.update(contactReference, { reply: { ...reply, adminUid, pushStatus: "pending" } });
     return { user, sentAt };
   });

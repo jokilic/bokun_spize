@@ -14,22 +14,23 @@ class SupportReply {
   final String id;
   final String text;
   final DateTime sentAt;
+  final String? originalMessage;
 
   const SupportReply({
     required this.id,
     required this.text,
     required this.sentAt,
+    this.originalMessage,
   });
 
-  /// Reads a reply from the signed-in user's notification history
   factory SupportReply.fromMap(Map<String, dynamic> map, {required String id}) => SupportReply(
     id: id,
     text: map['text'] as String,
     sentAt: (map['sentAt'] as Timestamp).toDate(),
+    originalMessage: map['originalMessage'] as String?,
   );
 }
 
-/// Reads the reply and delivery status returned to the admin
 ContactReply? parseContactReply(Object? data) {
   if (data is! Map || data['text'] is! String || data['pushStatus'] is! String) {
     return null;

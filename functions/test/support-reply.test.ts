@@ -8,7 +8,7 @@ import {saveAndNotifySupportReply} from "../src/support-reply";
 function createReplyFixture({isAdmin = true, hasDevice = true} = {}) {
   const documents = new Map<string, Record<string, unknown>>([
     ["users/admin", {isAdmin}],
-    ["contactMessages/message", {userUid: "sender"}],
+    ["contactMessages/message", {userUid: "sender", message: "My original question\nWith more context"}],
   ]);
   const replyPath = "users/sender/notificationSupportReplies/message";
 
@@ -61,7 +61,10 @@ function createReplyFixture({isAdmin = true, hasDevice = true} = {}) {
   } as unknown as Firestore;
 
   const sendEachForMulticast = vi.fn(async () => {
-    expect(documents.get(replyPath)?.text).toBe("The answer");
+    expect(documents.get(replyPath)).toMatchObject({
+      text: "The answer",
+      originalMessage: "My original question\nWith more context",
+    });
     return {successCount: 1, responses: [{success: true}]};
   });
   const messaging = {sendEachForMulticast} as unknown as Messaging;
@@ -79,7 +82,7 @@ describe("support replies", () => {
     expect(second).toEqual(first);
     expect(sendEachForMulticast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       fids: ["sender-fid"],
-      notification: {title: "Support reply", body: "You have a reply from support."},
+      notification: {title: "Reply from support", body: "View in your notifications"},
       data: {type: "supportReply", route: "account", sentAt: expect.any(String)},
     }));
   });

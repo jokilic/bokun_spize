@@ -87,6 +87,7 @@ Future<void> openSupportReplySheet(
       title: 'notificationSupportReplyTitle'.tr(),
       bodyTitle: 'supportReplyText'.tr(),
       body: supportReply.text,
+      originalMessage: supportReply.originalMessage,
       date: supportReply.sentAt,
       sentAt: supportReply.sentAt,
       onDeletePressed: () => deleteSupportReply(
@@ -101,10 +102,12 @@ class ViewNotificationHistorySheet extends StatefulWidget {
   final String title;
   final String bodyTitle;
   final String body;
+  final String? originalMessage;
   final DateTime date;
   final DateTime sentAt;
   final Future<void> Function() onDeletePressed;
 
+  /// Shows the saved notification with optional support message context
   const ViewNotificationHistorySheet({
     required this.title,
     required this.bodyTitle,
@@ -112,6 +115,7 @@ class ViewNotificationHistorySheet extends StatefulWidget {
     required this.date,
     required this.sentAt,
     required this.onDeletePressed,
+    this.originalMessage,
   });
 
   @override
@@ -120,16 +124,28 @@ class ViewNotificationHistorySheet extends StatefulWidget {
 
 class ViewNotificationHistorySheetState extends State<ViewNotificationHistorySheet> {
   late final TextEditingController bodyController;
+  late final TextEditingController? originalMessageController;
 
   @override
   void initState() {
     super.initState();
-    bodyController = TextEditingController(text: widget.body);
+
+    bodyController = TextEditingController(
+      text: widget.body,
+    );
+
+    final originalMessage = widget.originalMessage;
+    originalMessageController = originalMessage == null
+        ? null
+        : TextEditingController(
+            text: originalMessage,
+          );
   }
 
   @override
   void dispose() {
     bodyController.dispose();
+    originalMessageController?.dispose();
     super.dispose();
   }
 
@@ -293,7 +309,7 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
             ),
 
             ///
-            /// SUMMARY
+            /// NOTIFICATION CONTENT
             ///
             SliverPadding(
               padding: const EdgeInsets.symmetric(
@@ -322,15 +338,31 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
                       curve: Curves.easeOutCubic,
                     ),
                   ],
-                  child: TextFieldWidget(
-                    readOnly: true,
-                    minLines: 5,
-                    maxLines: 8,
-                    controller: bodyController,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
-                    title: widget.bodyTitle,
-                    textColor: context.colors.text,
+                  child: Column(
+                    children: [
+                      if (originalMessageController != null) ...[
+                        TextFieldWidget(
+                          readOnly: true,
+                          maxLines: 8,
+                          controller: originalMessageController!,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          title: 'accountContactSheetTextFieldTitle'.tr(),
+                          textColor: context.colors.text,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      TextFieldWidget(
+                        readOnly: true,
+                        minLines: 5,
+                        maxLines: 8,
+                        controller: bodyController,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        title: widget.bodyTitle,
+                        textColor: context.colors.text,
+                      ),
+                    ],
                   ),
                 ),
               ),
