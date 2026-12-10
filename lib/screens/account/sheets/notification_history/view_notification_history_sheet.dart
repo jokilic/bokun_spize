@@ -163,6 +163,8 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
       languageCode: context.locale.languageCode,
     );
 
+    final bodyAnimationStep = originalMessageController == null ? 3 : 4;
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
       child: ColoredBox(
@@ -366,7 +368,7 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
               ),
               sliver: SliverToBoxAdapter(
                 child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 4,
+                  delay: BokunSpizeDurations.stateTransitionStagger * bodyAnimationStep,
                   effects: const [
                     FadeEffect(
                       duration: BokunSpizeDurations.animation,

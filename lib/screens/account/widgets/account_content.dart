@@ -37,8 +37,11 @@ class AccountContent extends WatchingWidget {
   Widget build(BuildContext context) {
     final firebaseService = getIt.get<FirebaseService>();
     final accountController = getIt.get<AccountController>();
+
     final subscriptions = watchIt<SubscriptionsService>();
+
     final subscriptionStatus = subscriptions.value;
+    final showSubscription = subscriptions.isAvailable;
 
     final state = watchIt<AccountController>().value;
 
@@ -63,6 +66,12 @@ class AccountContent extends WatchingWidget {
     final hasUserMetrics = userMetrics?.age != null && userMetrics?.height != null && userMetrics?.weight != null && userMetrics?.gender != null;
 
     final hasMacroValues = userMetrics?.dailyCalories != null && userMetrics?.dailyProtein != null && userMetrics?.dailyCarbs != null && userMetrics?.dailyFat != null;
+
+    final showMessages = userMetrics?.isAdmin ?? false;
+
+    final userMetricsAnimationStep = showSubscription ? 2 : 1;
+    final messagesAnimationStep = userMetricsAnimationStep + 6;
+    final logoutAnimationStep = messagesAnimationStep + (showMessages ? 1 : 0);
 
     return Scaffold(
       backgroundColor: context.colors.scaffoldBackground,
@@ -119,9 +128,9 @@ class AccountContent extends WatchingWidget {
               ///
               /// SUBSCRIPTIONS
               ///
-              if (subscriptions.isAvailable)
+              if (showSubscription)
                 AccountListTile(
-                  animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
+                  animationDelay: BokunSpizeDurations.stateTransitionStagger,
                   onPressed: () => showBlurredModalBottomSheet(
                     context: context,
                     builder: (_) => const PaywallSheet(
@@ -138,7 +147,7 @@ class AccountContent extends WatchingWidget {
               /// USER METRICS
               ///
               AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger,
+                animationDelay: BokunSpizeDurations.stateTransitionStagger * userMetricsAnimationStep,
                 onPressed: () {
                   if (userMetrics == null) {
                     return;
@@ -220,7 +229,7 @@ class AccountContent extends WatchingWidget {
               /// GOALS
               ///
               AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * 2,
+                animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 1),
                 onPressed: () {
                   if (userMetrics == null) {
                     return;
@@ -330,7 +339,7 @@ class AccountContent extends WatchingWidget {
               /// THEME
               ///
               AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
+                animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 2),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   accountController.openThemeSheet(
@@ -348,7 +357,7 @@ class AccountContent extends WatchingWidget {
               /// LANGUAGE
               ///
               AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * 4,
+                animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 3),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   accountController.openLanguageSheet(
@@ -366,7 +375,7 @@ class AccountContent extends WatchingWidget {
               /// NOTIFICATIONS
               ///
               AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * 5,
+                animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 4),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   accountController.openNotificationsSheet(context);
@@ -381,7 +390,7 @@ class AccountContent extends WatchingWidget {
               /// CONTACT
               ///
               AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * 6,
+                animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 5),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   accountController.openContactSheet(context);
@@ -395,9 +404,9 @@ class AccountContent extends WatchingWidget {
               ///
               /// MESSAGES
               ///
-              if (userMetrics?.isAdmin ?? false)
+              if (showMessages)
                 AccountListTile(
-                  animationDelay: BokunSpizeDurations.stateTransitionStagger * 7,
+                  animationDelay: BokunSpizeDurations.stateTransitionStagger * messagesAnimationStep,
                   onPressed: () {
                     HapticFeedback.lightImpact();
                     accountController.openMessagesSheet(context);
@@ -412,7 +421,7 @@ class AccountContent extends WatchingWidget {
               /// LOGOUT
               ///
               AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetrics?.isAdmin ?? false ? 8 : 7),
+                animationDelay: BokunSpizeDurations.stateTransitionStagger * logoutAnimationStep,
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   onLogOut();
@@ -427,7 +436,7 @@ class AccountContent extends WatchingWidget {
               /// DELETE ACCOUNT
               ///
               AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetrics?.isAdmin ?? false ? 9 : 8),
+                animationDelay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 1),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   accountController.openDeleteAccountSheet(
@@ -459,7 +468,7 @@ class AccountContent extends WatchingWidget {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * (userMetrics?.isAdmin ?? false ? 11 : 10),
+                    delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 3),
                     effects: const [
                       FadeEffect(
                         duration: BokunSpizeDurations.stateTransition,
