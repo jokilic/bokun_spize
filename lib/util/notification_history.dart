@@ -76,8 +76,8 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
         bodyMaxLines: 3,
         date: supportReply.sentAt,
         sentAt: supportReply.sentAt,
-        icon: PhosphorIconsBold.envelopeSimple,
-        color: context.colors.account,
+        icon: PhosphorIconsBold.chatCircleText,
+        color: context.colors.fat,
         onPressed: () => openSupportReplySheet(
           context,
           supportReply: supportReply,
