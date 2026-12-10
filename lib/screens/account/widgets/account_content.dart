@@ -117,6 +117,24 @@ class AccountContent extends WatchingWidget {
               ),
 
               ///
+              /// SUBSCRIPTIONS
+              ///
+              if (subscriptions.isAvailable)
+                AccountListTile(
+                  animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
+                  onPressed: () => showBlurredModalBottomSheet(
+                    context: context,
+                    builder: (_) => const PaywallSheet(
+                      showAIMealWeeklyLimit: false,
+                    ),
+                  ),
+                  icon: PhosphorIconsBold.star,
+                  iconBackgroundColor: context.colors.protein,
+                  title: '${'appName'.tr()}+',
+                  subtitle: subscriptionStatus == SubscriptionStatus.subscribed ? 'accountSubscriptionActive'.tr() : 'accountSubscriptionSubtitle'.tr(),
+                ),
+
+              ///
               /// USER METRICS
               ///
               AccountListTile(
@@ -134,7 +152,7 @@ class AccountContent extends WatchingWidget {
                   );
                 },
                 icon: PhosphorIconsBold.personSimple,
-                iconBackgroundColor: context.colors.protein,
+                iconBackgroundColor: context.colors.carbs,
                 title: 'accountUserMetricsTitle'.tr(),
                 subtitle: 'accountUserMetricsSubtitle'.tr(),
                 customSubtitle: hasUserMetrics
@@ -228,7 +246,7 @@ class AccountContent extends WatchingWidget {
                   );
                 },
                 icon: PhosphorIconsBold.target,
-                iconBackgroundColor: context.colors.carbs,
+                iconBackgroundColor: context.colors.fat,
                 title: 'accountGoalsTitle'.tr(),
                 subtitle: hasUserMetrics ? 'accountGoalsSubtitle'.tr() : 'accountGoalsMissingMetricsSubtitle'.tr(),
                 customSubtitle: hasUserMetrics && hasMacroValues
@@ -309,24 +327,6 @@ class AccountContent extends WatchingWidget {
               ),
 
               ///
-              /// SUBSCRIPTIONS
-              ///
-              if (subscriptions.isAvailable)
-                AccountListTile(
-                  animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
-                  onPressed: () => showBlurredModalBottomSheet(
-                    context: context,
-                    builder: (_) => const PaywallSheet(
-                      showAIMealWeeklyLimit: false,
-                    ),
-                  ),
-                  icon: PhosphorIconsBold.star,
-                  iconBackgroundColor: context.colors.account,
-                  title: '${'appName'.tr()}+',
-                  subtitle: subscriptionStatus == SubscriptionStatus.subscribed ? 'accountSubscriptionActive'.tr() : 'accountSubscriptionSubtitle'.tr(),
-                ),
-
-              ///
               /// THEME
               ///
               AccountListTile(
@@ -339,7 +339,7 @@ class AccountContent extends WatchingWidget {
                   );
                 },
                 icon: PhosphorIconsBold.palette,
-                iconBackgroundColor: context.colors.fat,
+                iconBackgroundColor: context.colors.account,
                 title: 'theme'.tr(),
                 subtitle: 'accountThemeSubtitle'.tr(),
               ),
@@ -357,7 +357,7 @@ class AccountContent extends WatchingWidget {
                   );
                 },
                 icon: PhosphorIconsBold.globeStand,
-                iconBackgroundColor: context.colors.account,
+                iconBackgroundColor: context.colors.protein,
                 title: 'language'.tr(),
                 subtitle: 'accountLanguageSubtitle'.tr(),
               ),
@@ -372,7 +372,7 @@ class AccountContent extends WatchingWidget {
                   accountController.openNotificationsSheet(context);
                 },
                 icon: PhosphorIconsBold.notification,
-                iconBackgroundColor: context.colors.protein,
+                iconBackgroundColor: context.colors.carbs,
                 title: 'notificationsTitle'.tr(),
                 subtitle: 'notificationsAccountSubtitle'.tr(),
               ),
@@ -387,7 +387,7 @@ class AccountContent extends WatchingWidget {
                   accountController.openContactSheet(context);
                 },
                 icon: PhosphorIconsBold.envelopeSimple,
-                iconBackgroundColor: context.colors.carbs,
+                iconBackgroundColor: context.colors.fat,
                 title: 'accountContactMeTitle'.tr(),
                 subtitle: 'accountContactMeSubtitle'.tr(),
               ),
@@ -403,7 +403,7 @@ class AccountContent extends WatchingWidget {
                     accountController.openMessagesSheet(context);
                   },
                   icon: PhosphorIconsBold.chatCircleText,
-                  iconBackgroundColor: context.colors.fat,
+                  iconBackgroundColor: context.colors.account,
                   title: 'messages'.tr(),
                   subtitle: 'accountMessagesSubtitle'.tr(),
                 ),
@@ -418,7 +418,7 @@ class AccountContent extends WatchingWidget {
                   onLogOut();
                 },
                 icon: PhosphorIconsBold.signOut,
-                iconBackgroundColor: context.colors.account,
+                iconBackgroundColor: context.colors.protein,
                 title: 'accountLogoutTitle'.tr(),
                 subtitle: 'accountLogoutSubtitle'.tr(),
               ),

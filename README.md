@@ -1,7 +1,5 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] Move Bokun+ in `AccountScreen` and perhaps change icon color
-- [ ] Update staggered animations when happy with positions
 - [ ] Implement anouncement notifications
 - [ ] Add simplified info how calories are counted
 - [ ] Perhaps anonymous sign-in
