@@ -107,7 +107,6 @@ class ViewNotificationHistorySheet extends StatefulWidget {
   final DateTime sentAt;
   final Future<void> Function() onDeletePressed;
 
-  /// Shows the saved notification with optional support message context
   const ViewNotificationHistorySheet({
     required this.title,
     required this.bodyTitle,
@@ -309,7 +308,56 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
             ),
 
             ///
-            /// NOTIFICATION CONTENT
+            /// ORIGINAL MESSAGE
+            ///
+            if (originalMessageController != null) ...[
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: marginHorizontal,
+                  vertical: 8,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Animate(
+                    delay: BokunSpizeDurations.stateTransitionStagger * 3,
+                    effects: const [
+                      FadeEffect(
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOut,
+                      ),
+                      MoveEffect(
+                        begin: Offset(0, 18),
+                        end: Offset.zero,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                      ScaleEffect(
+                        begin: Offset(0.98, 0.98),
+                        end: Offset(1, 1),
+                        alignment: Alignment.topCenter,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ],
+                    child: TextFieldWidget(
+                      readOnly: true,
+                      minLines: 3,
+                      maxLines: 3,
+                      controller: originalMessageController!,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      title: 'accountContactSheetTextFieldTitle'.tr(),
+                      textColor: context.colors.text,
+                    ),
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 12),
+              ),
+            ],
+
+            ///
+            /// REPLY MESSAGE
             ///
             SliverPadding(
               padding: const EdgeInsets.symmetric(
@@ -318,7 +366,7 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
               ),
               sliver: SliverToBoxAdapter(
                 child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 3,
+                  delay: BokunSpizeDurations.stateTransitionStagger * 4,
                   effects: const [
                     FadeEffect(
                       duration: BokunSpizeDurations.animation,
@@ -338,31 +386,15 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
                       curve: Curves.easeOutCubic,
                     ),
                   ],
-                  child: Column(
-                    children: [
-                      if (originalMessageController != null) ...[
-                        TextFieldWidget(
-                          readOnly: true,
-                          maxLines: 8,
-                          controller: originalMessageController!,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                          title: 'accountContactSheetTextFieldTitle'.tr(),
-                          textColor: context.colors.text,
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      TextFieldWidget(
-                        readOnly: true,
-                        minLines: 5,
-                        maxLines: 8,
-                        controller: bodyController,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        title: widget.bodyTitle,
-                        textColor: context.colors.text,
-                      ),
-                    ],
+                  child: TextFieldWidget(
+                    readOnly: true,
+                    minLines: 3,
+                    maxLines: 3,
+                    controller: bodyController,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    title: widget.bodyTitle,
+                    textColor: context.colors.text,
                   ),
                 ),
               ),
