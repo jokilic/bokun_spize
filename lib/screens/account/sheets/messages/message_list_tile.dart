@@ -62,9 +62,9 @@ class MessageListTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(100),
                   child: Container(
                     padding: const EdgeInsets.all(listTileIconRadius / 4),
-                    color: context.colors.protein,
+                    color: context.colors.account,
                     child: PhosphorIcon(
-                      PhosphorIconsBold.chatCircleText,
+                      PhosphorIconsBold.envelopeSimple,
                       color: context.colors.buttonText,
                       size: listTileIconRadius / 2,
                     ),

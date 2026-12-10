@@ -56,13 +56,11 @@ class NotificationHistoryListTile extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(100),
                 child: Container(
-                  width: listTileIconRadius,
-                  height: listTileIconRadius,
-                  alignment: Alignment.center,
-                  color: color.withValues(alpha: 0.25),
+                  padding: const EdgeInsets.all(listTileIconRadius / 4),
+                  color: color,
                   child: PhosphorIcon(
                     icon,
-                    color: color,
+                    color: context.colors.buttonText,
                     size: listTileIconRadius / 2,
                   ),
                 ),

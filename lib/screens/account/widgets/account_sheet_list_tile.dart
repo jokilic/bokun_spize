@@ -49,14 +49,12 @@ class AccountSheetListTile extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(100),
               child: Container(
-                width: listTileIconRadius,
-                height: listTileIconRadius,
-                alignment: Alignment.center,
-                color: color.withValues(alpha: 0.25),
+                padding: const EdgeInsets.all(listTileIconRadius / 4),
+                color: color,
                 child: icon != null
                     ? PhosphorIcon(
                         icon!,
-                        color: color,
+                        color: context.colors.buttonText,
                         size: listTileIconRadius / 2,
                       )
                     : emojiIcon != null
@@ -65,7 +63,7 @@ class AccountSheetListTile extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: context.textStyles.accountListTileEmoji.copyWith(
                           fontSize: listTileIconRadius / 2,
-                          color: context.colors.text.withValues(alpha: 0.7),
+                          color: context.colors.buttonText,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
