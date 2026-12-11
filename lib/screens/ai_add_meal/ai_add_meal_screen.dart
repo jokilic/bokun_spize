@@ -15,7 +15,9 @@ import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/meal.dart';
 import '../../util/spacing.dart';
+import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/text_field_widget.dart';
+import '../account/sheets/paywall/paywall_sheet.dart';
 import 'ai_add_meal_controller.dart';
 
 class AIAddMealScreen extends WatchingStatefulWidget {
@@ -898,28 +900,47 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: validation && aiMealAccess == true
-                          ? () => handleOnPressed(
-                              onPressed: () {
-                                if (!validation || aiMealAccess != true) {
-                                  return;
-                                }
+                      onPressed: switch (aiMealAccess) {
+                        /// User doesn't have access to AI meals, open `PaywallSheet`
+                        false => () => handleOnPressed(
+                          onPressed: () {
+                            if (subscriptions.aiMealAccess != false || ModalRoute.of(context)?.isCurrent != true) {
+                              return;
+                            }
 
-                                final words = mealController.textEditingController.text.trim();
+                            showBlurredModalBottomSheet<bool>(
+                              context: context,
+                              builder: (_) => const PaywallSheet(
+                                showAIMealWeeklyLimit: true,
+                              ),
+                            );
+                          },
+                        ),
 
-                                Navigator.of(context).pop(
-                                  (
-                                    words: words.isEmpty ? null : words,
-                                    dateTime: getMealDateTime(
-                                      mealDate: mealDate,
-                                      mealTime: mealTime,
-                                    ),
-                                    imageFile: imageFile,
-                                  ),
-                                );
-                              },
-                            )
-                          : null,
+                        /// User has access to AI meals & validation has passed, finish adding `meal`
+                        true when validation => () => handleOnPressed(
+                          onPressed: () {
+                            if (!mealController.value.validation || subscriptions.aiMealAccess != true) {
+                              return;
+                            }
+
+                            final words = mealController.textEditingController.text.trim();
+
+                            Navigator.of(context).pop(
+                              (
+                                words: words.isEmpty ? null : words,
+                                dateTime: getMealDateTime(
+                                  mealDate: mealDate,
+                                  mealTime: mealTime,
+                                ),
+                                imageFile: imageFile,
+                              ),
+                            );
+                          },
+                        ),
+
+                        _ => null,
+                      },
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
                         shape: const StadiumBorder(),

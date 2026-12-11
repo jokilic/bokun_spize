@@ -15,7 +15,6 @@ import '../../models/meal/meal_metadata.dart';
 import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
-import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/analytics.dart';
 import '../../util/crashlytics.dart';
@@ -26,7 +25,6 @@ import '../../util/snackbars.dart';
 import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
-import '../account/sheets/paywall/paywall_sheet.dart';
 import '../ai_add_meal/ai_add_meal_screen.dart';
 import '../manual_add_meal/manual_add_meal_screen.dart';
 
@@ -197,30 +195,13 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     );
   }
 
-  /// Opens the AI meal form or paywall using the access results available when tapped
+  /// Opens the AI meal form and submits the draft returned by the form
   Future<void> onAddAIMealPressed(
     BuildContext context, {
     required String languageCode,
-    required SubscriptionStatus subscriptionStatus,
-    required AIMealAllowance? allowance,
   }) async {
     final uid = firebase.auth.currentUser?.uid;
     if (uid == null || !context.mounted) {
-      return;
-    }
-
-    final hasUnlimitedAccess = subscriptionStatus == SubscriptionStatus.subscribed || allowance?.weeklyLimitEnabled == false;
-    final remainingFreeAICalls = allowance?.remainingFreeAICalls;
-    final exhaustedAllowance = remainingFreeAICalls == 0;
-    final confirmedFreeWithPendingAllowance = subscriptionStatus == SubscriptionStatus.free && remainingFreeAICalls == null;
-
-    if (!hasUnlimitedAccess && (exhaustedAllowance || confirmedFreeWithPendingAllowance)) {
-      await showBlurredModalBottomSheet<bool>(
-        context: context,
-        builder: (_) => PaywallSheet(
-          showAIMealWeeklyLimit: exhaustedAllowance,
-        ),
-      );
       return;
     }
 

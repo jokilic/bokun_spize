@@ -214,8 +214,6 @@ class _MealsScreenState extends State<MealsScreen> {
                               mealsController.onAddAIMealPressed(
                                 context,
                                 languageCode: context.locale.languageCode,
-                                subscriptionStatus: subscriptions.value.status,
-                                allowance: subscriptions.value.aiMealAllowance,
                               );
                             },
                             child: PhosphorIcon(
