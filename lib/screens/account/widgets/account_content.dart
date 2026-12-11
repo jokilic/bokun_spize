@@ -40,7 +40,7 @@ class AccountContent extends WatchingWidget {
 
     final subscriptions = watchIt<SubscriptionsService>();
 
-    final subscriptionStatus = subscriptions.value;
+    final subscriptionStatus = subscriptions.value.status;
     final showSubscription = subscriptions.isAvailable;
 
     final state = watchIt<AccountController>().value;

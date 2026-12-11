@@ -78,9 +78,6 @@ class FirebaseService {
   /// VARIABLES
   ///
 
-  /// Holds the startup request until the first allowance listener takes it
-  ({String uid, Future<AIMealWeeklyConfig?> config})? prefetchedAIMealWeeklyConfig;
-
   ///
   /// GETTERS
   ///
@@ -1554,17 +1551,6 @@ class FirebaseService {
     return response.data as bool;
   }
 
-  /// Starts the weekly config request before the first Meals screen is built
-  void prefetchAIMealWeeklyConfig() {
-    final uid = userUid;
-    if (uid != null && prefetchedAIMealWeeklyConfig == null) {
-      prefetchedAIMealWeeklyConfig = (
-        uid: uid,
-        config: fetchAIMealWeeklyConfig(),
-      );
-    }
-  }
-
   /// Fetches and validates the server's weekly limit settings
   Future<AIMealWeeklyConfig?> fetchAIMealWeeklyConfig() async {
     try {
@@ -1580,25 +1566,16 @@ class FirebaseService {
     }
   }
 
-  /// Reuses the startup config request for the same account and watches usage when needed
+  /// Fetches weekly settings and watches usage for the current account when needed
   Stream<AIMealAllowance?> listenToAIMealAllowance() async* {
     final uid = userUid;
-    final prefetched = prefetchedAIMealWeeklyConfig;
-    prefetchedAIMealWeeklyConfig = null;
 
     if (uid == null) {
       yield null;
       return;
     }
 
-    var config = prefetched != null && prefetched.uid == uid ? await prefetched.config : null;
-    if (uid != userUid) {
-      yield null;
-      return;
-    }
-
-    /// Fetch on demand if there was no startup request or it failed
-    config ??= await fetchAIMealWeeklyConfig();
+    final config = await fetchAIMealWeeklyConfig();
     if (config == null || uid != userUid) {
       yield null;
       return;

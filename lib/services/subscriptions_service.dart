@@ -7,7 +7,10 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../constants/durations.dart';
 import '../util/crashlytics.dart';
+import '../util/typedefs.dart';
+import 'firebase_service.dart';
 
 /// Checkout outcomes the paywall can handle directly
 enum SubscriptionPurchaseResult {
@@ -39,26 +42,53 @@ enum SubscriptionStatus {
   unavailable,
 }
 
-class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with WidgetsBindingObserver implements Disposable {
+typedef SubscriptionsState = ({SubscriptionStatus status, AIMealAllowance? aiMealAllowance});
+
+class SubscriptionsService extends ValueNotifier<SubscriptionsState> with WidgetsBindingObserver implements Disposable {
   ///
   /// CONSTRUCTOR
   ///
 
-  final FirebaseAuth auth;
+  final FirebaseService firebase;
+  FirebaseAuth get auth => firebase.auth;
 
   SubscriptionsService({
-    required this.auth,
-  }) : super(SubscriptionStatus.unavailable);
+    required this.firebase,
+  }) : super((
+         status: SubscriptionStatus.unavailable,
+         aiMealAllowance: null,
+       ));
 
   ///
   /// INIT
   ///
 
-  /// Configures [RevenueCat] on `iOS` or `Android` and starts observing [Firebase] sign-in and app resume
+  /// Starts observing allowance changes before configuring RevenueCat
   Future<void> init() async {
+    WidgetsBinding.instance.addObserver(this);
+
+    handleAccountChanged(auth.currentUser);
+
+    authSubscription = auth.authStateChanges().listen(
+      (user) {
+        if (user?.uid != activeUid) {
+          handleAccountChanged(user);
+        }
+      },
+    );
+
+    await configureBilling();
+    isBillingInitializing = false;
+
+    if (!isDisposed) {
+      syncBillingAccount();
+    }
+  }
+
+  /// Configures RevenueCat on supported platforms with a usable SDK key
+  Future<void> configureBilling() async {
     /// Platform is not `iOS` or `Android`, don't do anything
     if (kIsWeb || (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.android)) {
-      logSubscription('SDK setup skipped on an unsupported platform');
       return;
     }
 
@@ -68,41 +98,18 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
 
     /// Error with `apiKey`, don't do anything
     if (apiKey.isEmpty || (!kDebugMode && apiKey.startsWith('test_'))) {
-      logSubscription('SDK setup skipped because the build has no usable SDK key');
       return;
     }
 
     final store = apiKey.startsWith('test_') ? 'Test Store' : (defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play');
-    logSubscription('Configuring $store');
 
-    final revision = accountRevision;
     try {
       await Purchases.configure(
         PurchasesConfiguration(apiKey)..appUserID = auth.currentUser?.uid,
       );
 
-      if (revision != accountRevision) {
-        return;
-      }
-
-      isAvailable = true;
-
-      /// Publish the current account before releasing calls waiting for setup
-      WidgetsBinding.instance.addObserver(this);
-      var isInitialAuthEvent = true;
-      authSubscription = auth.authStateChanges().listen(
-        (user) {
-          final alreadyHandled = isInitialAuthEvent && user?.uid == activeUid;
-          isInitialAuthEvent = false;
-          if (!alreadyHandled) {
-            handleAccountChanged(user);
-          }
-        },
-      );
-      handleAccountChanged(auth.currentUser);
-      logSubscription('SDK ready. Watching Firebase sign-in and sign-out');
+      isAvailable = !isDisposed;
     } catch (error, stackTrace) {
-      logSubscription('SDK setup failed', error: error);
       reportHandledError(
         error: error,
         stackTrace: stackTrace,
@@ -115,7 +122,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && activeUid != null) {
-      logSubscription('App resumed. Refreshing subscription access');
       refreshStatus();
     }
   }
@@ -128,9 +134,18 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   @override
   Future<void> onDispose() async {
     WidgetsBinding.instance.removeObserver(this);
+
+    isDisposed = true;
     isAvailable = false;
     accountRevision++;
+
+    value = (
+      status: SubscriptionStatus.unavailable,
+      aiMealAllowance: null,
+    );
+
     await authSubscription?.cancel();
+    await allowanceSubscription?.cancel();
 
     super.dispose();
   }
@@ -153,39 +168,80 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
 
   /// Indicates whether the [RevenueCat] SDK was configured successfully
   var isAvailable = false;
+  var isBillingInitializing = true;
+  var isDisposed = false;
 
   /// Invalidates work across sign-out and sign-in, including a return to the same UID
   var accountRevision = 0;
 
   String? activeUid;
   StreamSubscription<User?>? authSubscription;
+  StreamSubscription<AIMealAllowance?>? allowanceSubscription;
 
   /// Completes when all previously queued SDK operations have finished
   Future<void> accountQueue = Future<void>.value();
 
   ///
+  /// GETTERS
+  ///
+
+  /// Resolves access as soon as the shared state can prove eligibility or exhaustion
+  bool? get aiMealAccess {
+    final allowance = value.aiMealAllowance;
+    final remaining = allowance?.remainingFreeAICalls;
+
+    if (value.status == SubscriptionStatus.subscribed || allowance?.weeklyLimitEnabled == false || (remaining != null && remaining > 0)) {
+      return true;
+    }
+
+    return value.status == SubscriptionStatus.free && remaining == 0 ? false : null;
+  }
+
+  ///
   /// METHODS
   ///
 
-  /// Writes debug billing diagnostics using fixed messages and safe error metadata
-  // TODO: Remove this when finished
-  void logSubscription(String message, {Object? error}) {
-    if (kDebugMode) {
-      final errorCode = error is PlatformException ? int.tryParse(error.code) : null;
-      final errorDetails = error == null ? '' : ' (${error.runtimeType}${errorCode == null ? '' : ', code $errorCode'})';
-      debugPrint('[SUBS] $message$errorDetails');
-    }
-  }
-
-  /// Clears the previous account's status immediately and schedules a refresh or SDK sign-out
+  /// Clears the previous account's state and starts a fresh allowance subscription
   void handleAccountChanged(User? user) {
     final uid = user?.uid;
     activeUid = uid;
     final revision = ++accountRevision;
-    value = uid == null ? SubscriptionStatus.unavailable : SubscriptionStatus.unknown;
-    logSubscription('Firebase auth changed. Signed in: ${uid != null}. Status: ${value.name}');
+    allowanceSubscription?.cancel();
+    allowanceSubscription = null;
+    value = (
+      status: uid != null && (isAvailable || isBillingInitializing) ? SubscriptionStatus.unknown : SubscriptionStatus.unavailable,
+      aiMealAllowance: null,
+    );
 
     if (uid != null) {
+      allowanceSubscription = firebase.listenToAIMealAllowance().listen(
+        (allowance) {
+          if (revision == accountRevision && uid == auth.currentUser?.uid) {
+            value = (
+              status: value.status,
+              aiMealAllowance: allowance,
+            );
+          }
+        },
+      );
+    }
+
+    if (!isBillingInitializing) {
+      syncBillingAccount();
+    }
+  }
+
+  /// Refreshes the current entitlement or signs out the previous RevenueCat customer
+  void syncBillingAccount() {
+    if (!isAvailable) {
+      setSubscriptionStatus(
+        SubscriptionStatus.unavailable,
+      );
+      return;
+    }
+
+    final revision = accountRevision;
+    if (activeUid != null) {
       refreshStatus();
     } else {
       enqueue(
@@ -194,10 +250,8 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
             // Log out an identified SDK customer only while this sign-out is still current
             if (revision == accountRevision && auth.currentUser == null && !(await Purchases.isAnonymous)) {
               await Purchases.logOut();
-              logSubscription('Signed out of RevenueCat');
             }
           } catch (error, stackTrace) {
-            logSubscription('RevenueCat sign-out failed', error: error);
             reportHandledError(
               error: error,
               stackTrace: stackTrace,
@@ -212,7 +266,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
   /// Refreshes shared access and returns unavailable if the current account's check fails
   Future<SubscriptionStatus> refreshStatus() async {
     if (!isAvailable || auth.currentUser == null) {
-      logSubscription('Status check skipped because billing or sign-in is unavailable');
       return SubscriptionStatus.unavailable;
     }
 
@@ -221,8 +274,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
       await hasSubscriptionAccess();
     } catch (error, stackTrace) {
       if (revision == accountRevision) {
-        value = SubscriptionStatus.unavailable;
-        logSubscription('Status refresh failed. Status: ${value.name}', error: error);
+        setSubscriptionStatus(SubscriptionStatus.unavailable);
         reportHandledError(
           error: error,
           stackTrace: stackTrace,
@@ -230,38 +282,86 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
         );
       }
     }
-    return value;
+    return value.status;
+  }
+
+  /// Publishes an entitlement result while retaining the current allowance
+  void setSubscriptionStatus(SubscriptionStatus status) => value = (
+    status: status,
+    aiMealAllowance: value.aiMealAllowance,
+  );
+
+  /// Waits for current access and asks Firebase directly if the shared checks stay unresolved
+  Future<bool> waitForAIMealAccess() async {
+    final uid = auth.currentUser?.uid;
+    final revision = accountRevision;
+
+    /// Validates that a pending result still belongs to the account that started it
+    bool isCurrentAccount() => !isDisposed && uid != null && uid == auth.currentUser?.uid && uid == activeUid && revision == accountRevision;
+
+    if (!isCurrentAccount()) {
+      throw StateError('The signed-in account changed');
+    }
+
+    final result = Completer<void>();
+
+    /// Wakes the submit action once access resolves or the account changes
+    void handleChange() {
+      final needsBackendCheck = value.status == SubscriptionStatus.unavailable && value.aiMealAllowance?.remainingFreeAICalls == 0;
+      if (!result.isCompleted && (!isCurrentAccount() || aiMealAccess != null || needsBackendCheck)) {
+        result.complete();
+      }
+    }
+
+    addListener(handleChange);
+    try {
+      handleChange();
+      await result.future.timeout(BokunSpizeDurations.firebaseTimeout, onTimeout: result.complete);
+    } finally {
+      removeListener(handleChange);
+    }
+
+    if (!isCurrentAccount()) {
+      throw StateError('The signed-in account changed');
+    }
+
+    final allowed =
+        aiMealAccess ??
+        await firebase.checkAIMealAccess().timeout(
+          BokunSpizeDurations.firebaseTimeout,
+        );
+
+    if (!isCurrentAccount()) {
+      throw StateError('The signed-in account changed');
+    }
+    return allowed;
   }
 
   /// Reads the latest customer info available to the SDK and publishes subscription access
   Future<bool> hasSubscriptionAccess() async {
-    logSubscription('Checking subscription access');
     final customerInfo = await forCurrentAccount(Purchases.getCustomerInfo, onResult: updateStatus);
     return hasSubscriptionEntitlement(customerInfo);
   }
 
   /// Restores purchases from the current store account and publishes the resulting subscription status
   Future<bool> restorePurchases() async {
-    logSubscription('Restoring purchases');
     try {
-      final customerInfo = await forCurrentAccount(Purchases.restorePurchases, onResult: updateStatus);
+      final customerInfo = await forCurrentAccount(
+        Purchases.restorePurchases,
+        onResult: updateStatus,
+      );
       final hasAccess = hasSubscriptionEntitlement(customerInfo);
-      logSubscription('Restore completed. Subscription active: $hasAccess');
+
       return hasAccess;
     } catch (error) {
-      logSubscription('Restore failed', error: error);
       rethrow;
     }
   }
 
   /// Updates listeners with the entitlement returned by a successful check, purchase, or restore
-  void updateStatus(CustomerInfo customerInfo) {
-    value = hasSubscriptionEntitlement(customerInfo) ? SubscriptionStatus.subscribed : SubscriptionStatus.free;
-    final sandbox = customerInfo.entitlements.active[subscriptionEntitlementId]?.isSandbox;
-    logSubscription(
-      'Subscription status: ${value.name}. Active sandbox entitlement: ${sandbox == true}',
-    );
-  }
+  void updateStatus(CustomerInfo customerInfo) => setSubscriptionStatus(
+    hasSubscriptionEntitlement(customerInfo) ? SubscriptionStatus.subscribed : SubscriptionStatus.free,
+  );
 
   /// Checks the active subscription entitlement and accepts sandbox access only in debug builds
   bool hasSubscriptionEntitlement(CustomerInfo customerInfo) {
@@ -278,21 +378,17 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
 
   /// Loads the current offering's packages and localized prices, with an empty list when no offering is available
   Future<List<Package>> getAvailablePackages() async {
-    logSubscription('Loading subscription packages');
     try {
       final offerings = await forCurrentAccount(Purchases.getOfferings);
       final packages = offerings.current?.availablePackages ?? const <Package>[];
-      logSubscription('Current offering: ${offerings.current?.identifier ?? 'none'}. Packages: ${packages.length}');
       return packages;
     } catch (error) {
-      logSubscription('Loading subscription packages failed', error: error);
       rethrow;
     }
   }
 
   /// Opens checkout, updates access from the result, and forwards unexpected SDK errors to the caller
   Future<SubscriptionPurchaseResult> purchasePackage(Package package) async {
-    logSubscription('Opening checkout for package ${package.identifier}');
     try {
       final result = await forCurrentAccount(
         () => Purchases.purchase(
@@ -304,23 +400,19 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
       );
 
       final outcome = hasSubscriptionEntitlement(result.customerInfo) ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive;
-      logSubscription('Checkout completed. Result: ${outcome.name}');
+
       return outcome;
     } on PlatformException catch (error) {
       final errorCode = PurchasesErrorHelper.getErrorCode(error);
       switch (errorCode) {
         case PurchasesErrorCode.purchaseCancelledError:
-          logSubscription('Checkout cancelled');
           return SubscriptionPurchaseResult.cancelled;
         case PurchasesErrorCode.paymentPendingError:
-          logSubscription('Checkout payment pending');
           return SubscriptionPurchaseResult.pending;
         default:
-          logSubscription('Checkout failed: ${errorCode.name}', error: error);
           rethrow;
       }
     } catch (error) {
-      logSubscription('Checkout failed', error: error);
       rethrow;
     }
   }
@@ -355,26 +447,21 @@ class SubscriptionsService extends ValueNotifier<SubscriptionStatus> with Widget
       () async {
         ensureAvailable();
         if (uid == null || uid != auth.currentUser?.uid || revision != accountRevision) {
-          logSubscription('SDK operation skipped because the Firebase session changed or ended');
           throw StateError('The signed-in account changed');
         }
 
         if (await Purchases.appUserID != uid) {
-          logSubscription('Linking RevenueCat to the signed-in Firebase account');
           await Purchases.logIn(uid);
-          logSubscription('RevenueCat account linked');
         }
 
         // Firebase can change while the RevenueCat login or store operation is in flight
         if (uid != auth.currentUser?.uid || revision != accountRevision) {
-          logSubscription('SDK operation skipped after an account change during identification');
           throw StateError('The signed-in account changed');
         }
 
         final result = await operation();
 
         if (uid != auth.currentUser?.uid || revision != accountRevision) {
-          logSubscription('SDK result discarded because the Firebase session changed');
           throw StateError('The signed-in account changed');
         }
 

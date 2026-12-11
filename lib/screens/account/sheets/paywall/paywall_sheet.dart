@@ -479,7 +479,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                         style: context.textStyles.sheetSubtitle,
                         textAlign: TextAlign.center,
                       ),
-                    if (watchIt<SubscriptionsService>().value == SubscriptionStatus.subscribed)
+                    if (watchIt<SubscriptionsService>().value.status == SubscriptionStatus.subscribed)
                       Text(
                         'accountSubscriptionActive'.tr(
                           args: ['appName'.tr()],

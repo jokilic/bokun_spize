@@ -9,12 +9,15 @@ import '../../constants/constants.dart';
 import '../../constants/durations.dart';
 import '../../services/analytics_service.dart';
 import '../../services/speech_to_text_service.dart';
+import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/meal.dart';
 import '../../util/spacing.dart';
+import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/text_field_widget.dart';
+import '../account/sheets/paywall/paywall_sheet.dart';
 import 'ai_add_meal_controller.dart';
 
 class AIAddMealScreen extends WatchingStatefulWidget {
@@ -32,6 +35,9 @@ class AIAddMealScreen extends WatchingStatefulWidget {
 
 class _AIAddMealScreenState extends State<AIAddMealScreen> {
   final randomMeal = getRandomAIMealExample();
+
+  var isSubmitting = false;
+  var accessCheckFailed = false;
 
   @override
   void initState() {
@@ -55,6 +61,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
     super.dispose();
   }
 
+  /// Dismisses the keyboard and provides haptic feedback before a form action
   void handleOnPressed({
     required Function() onPressed,
   }) {
@@ -65,6 +72,61 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
     HapticFeedback.lightImpact();
 
     onPressed();
+  }
+
+  /// Keeps the draft open while access is pending or the paywall is displayed
+  Future<void> submitMeal(AIAddMealController mealController, SubscriptionsService subscriptions) async {
+    if (isSubmitting || !mealController.value.validation) {
+      return;
+    }
+
+    final uid = subscriptions.auth.currentUser?.uid;
+    final accountRevision = subscriptions.accountRevision;
+
+    setState(() {
+      isSubmitting = true;
+      accessCheckFailed = false;
+    });
+
+    try {
+      final bool hasAccess;
+      try {
+        hasAccess = await subscriptions.waitForAIMealAccess();
+      } catch (_) {
+        if (mounted && uid == subscriptions.auth.currentUser?.uid && accountRevision == subscriptions.accountRevision) {
+          setState(() => accessCheckFailed = true);
+        }
+        return;
+      }
+
+      if (!mounted || uid != subscriptions.auth.currentUser?.uid || accountRevision != subscriptions.accountRevision || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      if (!hasAccess) {
+        await showBlurredModalBottomSheet<bool>(
+          context: context,
+          builder: (_) => const PaywallSheet(showAIMealWeeklyLimit: true),
+        );
+        return;
+      }
+
+      final draft = mealController.value;
+      if (!draft.validation) {
+        return;
+      }
+
+      final words = mealController.textEditingController.text.trim();
+      Navigator.of(context).pop((
+        words: words.isEmpty ? null : words,
+        dateTime: getMealDateTime(mealDate: draft.mealDate, mealTime: draft.mealTime),
+        imageFile: draft.imageFile,
+      ));
+    } finally {
+      if (mounted) {
+        setState(() => isSubmitting = false);
+      }
+    }
   }
 
   @override
@@ -78,6 +140,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
       instanceName: widget.mealId,
     ).value;
     final speechToTextState = watchIt<SpeechToTextService>().value;
+    final subscriptions = watchIt<SubscriptionsService>();
 
     final available = speechToTextState.available;
     final isListening = speechToTextState.isListening;
@@ -893,24 +956,9 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: validation
+                      onPressed: validation && !isSubmitting
                           ? () => handleOnPressed(
-                              onPressed: () {
-                                /// Get `words` from [TextEditingController]
-                                final words = mealController.textEditingController.text.trim();
-
-                                /// Dismiss sheet
-                                Navigator.of(context).pop(
-                                  (
-                                    words: words.isEmpty ? null : words,
-                                    dateTime: getMealDateTime(
-                                      mealDate: mealDate,
-                                      mealTime: mealTime,
-                                    ),
-                                    imageFile: imageFile,
-                                  ),
-                                );
-                              },
+                              onPressed: () => submitMeal(mealController, subscriptions),
                             )
                           : null,
                       style: ElevatedButton.styleFrom(
@@ -923,15 +971,37 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                         disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
                         disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                       ),
-                      child: Text(
-                        'logMeal'.tr(),
-                        textAlign: TextAlign.center,
-                      ),
+                      child: isSubmitting
+                          ? SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: context.colors.buttonText,
+                              ),
+                            )
+                          : Text(
+                              'logMeal'.tr(),
+                              textAlign: TextAlign.center,
+                            ),
                     ),
                   ),
                 ),
               ),
             ),
+            if (accessCheckFailed)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(marginHorizontal, 8, marginHorizontal, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'subscriptionCheckUnavailable'.tr(),
+                      style: context.textStyles.sheetSubtitle,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
 
             ///
             /// BOTTOM SPACING

@@ -19,7 +19,6 @@ import '../../util/analytics.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
-import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
 import '../search/search_screen.dart';
@@ -66,12 +65,11 @@ class _MealsScreenState extends State<MealsScreen> {
 
     final state = watchIt<MealsController>().value;
     final subscriptions = watchIt<SubscriptionsService>();
-    final isPlus = subscriptions.value == SubscriptionStatus.subscribed;
+
+    final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
 
     /// Tracks whether the backend enforces the weekly limit and how many free meals remain
-    final aiMealAllowance = watchStream<FirebaseService, AIMealAllowance?>(
-      (firebaseService) => firebaseService.listenToAIMealAllowance(),
-    ).data;
+    final aiMealAllowance = subscriptions.value.aiMealAllowance;
     final remainingFreeAICalls = aiMealAllowance?.remainingFreeAICalls;
     final weeklyLimitDisabled = aiMealAllowance?.weeklyLimitEnabled == false;
 
@@ -216,8 +214,8 @@ class _MealsScreenState extends State<MealsScreen> {
                               mealsController.onAddAIMealPressed(
                                 context,
                                 languageCode: context.locale.languageCode,
-                                subscriptionStatus: subscriptions.value,
-                                allowance: aiMealAllowance,
+                                subscriptionStatus: subscriptions.value.status,
+                                allowance: subscriptions.value.aiMealAllowance,
                               );
                             },
                             child: PhosphorIcon(
