@@ -15,6 +15,7 @@ import '../../models/meal/meal_metadata.dart';
 import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/analytics.dart';
 import '../../util/crashlytics.dart';
@@ -196,28 +197,28 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     );
   }
 
-  /// Opens the AI meal form or paywall based on Plus status and the weekly limit settings
+  /// Opens the AI meal form or paywall using the access results available when tapped
   Future<void> onAddAIMealPressed(
     BuildContext context, {
     required String languageCode,
-    required bool isPlus,
-    required bool weeklyLimitDisabled,
-    required int? remainingFreeAICalls,
+    required SubscriptionStatus subscriptionStatus,
+    required AIMealAllowance? allowance,
   }) async {
     final uid = firebase.auth.currentUser?.uid;
-    final needsFreeMeal = !isPlus && !weeklyLimitDisabled;
-
-    /// Wait for the remaining count when the weekly limit applies to this user
-    if (uid == null || !context.mounted || (needsFreeMeal && remainingFreeAICalls == null)) {
+    if (uid == null || !context.mounted) {
       return;
     }
 
-    /// Open [PaywallSheet] when the user has exhausted their weekly allowance
-    if (needsFreeMeal && remainingFreeAICalls == 0) {
+    final hasUnlimitedAccess = subscriptionStatus == SubscriptionStatus.subscribed || allowance?.weeklyLimitEnabled == false;
+    final remainingFreeAICalls = allowance?.remainingFreeAICalls;
+    final exhaustedAllowance = remainingFreeAICalls == 0;
+    final confirmedFreeWithPendingAllowance = subscriptionStatus == SubscriptionStatus.free && remainingFreeAICalls == null;
+
+    if (!hasUnlimitedAccess && (exhaustedAllowance || confirmedFreeWithPendingAllowance)) {
       await showBlurredModalBottomSheet<bool>(
         context: context,
-        builder: (_) => const PaywallSheet(
-          showAIMealWeeklyLimit: true,
+        builder: (_) => PaywallSheet(
+          showAIMealWeeklyLimit: exhaustedAllowance,
         ),
       );
       return;

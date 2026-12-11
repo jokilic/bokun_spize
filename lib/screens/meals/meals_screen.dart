@@ -65,7 +65,8 @@ class _MealsScreenState extends State<MealsScreen> {
     final mealsController = getIt.get<MealsController>();
 
     final state = watchIt<MealsController>().value;
-    final isPlus = watchIt<SubscriptionsService>().value == SubscriptionStatus.subscribed;
+    final subscriptions = watchIt<SubscriptionsService>();
+    final isPlus = subscriptions.value == SubscriptionStatus.subscribed;
 
     /// Tracks whether the backend enforces the weekly limit and how many free meals remain
     final aiMealAllowance = watchStream<FirebaseService, AIMealAllowance?>(
@@ -76,7 +77,7 @@ class _MealsScreenState extends State<MealsScreen> {
 
     /// Show infinity when the weekly allowance does not apply to the user
     final showUnlimitedAIMeals = isPlus || weeklyLimitDisabled;
-    final canPressAIMealButton = showUnlimitedAIMeals || remainingFreeAICalls != null;
+    final showAllowanceBadge = showUnlimitedAIMeals || remainingFreeAICalls != null;
     final useRedAllowanceBadge = weeklyLimitDisabled || (!isPlus && remainingFreeAICalls == 0);
 
     final requestedDate = state.requestedDate;
@@ -210,18 +211,15 @@ class _MealsScreenState extends State<MealsScreen> {
                             hoverColor: Colors.transparent,
                             focusColor: Colors.transparent,
                             shape: const CircleBorder(),
-                            onPressed: canPressAIMealButton
-                                ? () {
-                                    HapticFeedback.lightImpact();
-                                    mealsController.onAddAIMealPressed(
-                                      context,
-                                      languageCode: context.locale.languageCode,
-                                      isPlus: isPlus,
-                                      weeklyLimitDisabled: weeklyLimitDisabled,
-                                      remainingFreeAICalls: remainingFreeAICalls,
-                                    );
-                                  }
-                                : null,
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              mealsController.onAddAIMealPressed(
+                                context,
+                                languageCode: context.locale.languageCode,
+                                subscriptionStatus: subscriptions.value,
+                                allowance: aiMealAllowance,
+                              );
+                            },
                             child: PhosphorIcon(
                               PhosphorIconsBold.sparkle,
                               color: context.colors.buttonText,
@@ -238,7 +236,7 @@ class _MealsScreenState extends State<MealsScreen> {
                           right: -4,
                           child: IgnorePointer(
                             child: AnimatedOpacity(
-                              opacity: canPressAIMealButton ? 1 : 0,
+                              opacity: showAllowanceBadge ? 1 : 0,
                               duration: BokunSpizeDurations.animation,
                               curve: Curves.easeIn,
                               child: Container(
