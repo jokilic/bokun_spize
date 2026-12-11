@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
-import '../constants/durations.dart';
 import '../util/crashlytics.dart';
 import '../util/typedefs.dart';
 import 'firebase_service.dart';
@@ -49,10 +48,11 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// CONSTRUCTOR
   ///
 
+  final FirebaseAuth auth;
   final FirebaseService firebase;
-  FirebaseAuth get auth => firebase.auth;
 
   SubscriptionsService({
+    required this.auth,
     required this.firebase,
   }) : super((
          status: SubscriptionStatus.unavailable,
@@ -100,8 +100,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     if (apiKey.isEmpty || (!kDebugMode && apiKey.startsWith('test_'))) {
       return;
     }
-
-    final store = apiKey.startsWith('test_') ? 'Test Store' : (defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play');
 
     try {
       await Purchases.configure(
@@ -187,6 +185,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
   /// Resolves access as soon as the shared state can prove eligibility or exhaustion
   bool? get aiMealAccess {
+    if (isDisposed || activeUid == null || activeUid != auth.currentUser?.uid) {
+      return null;
+    }
+
     final allowance = value.aiMealAllowance;
     final remaining = allowance?.remainingFreeAICalls;
 
@@ -290,52 +292,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     status: status,
     aiMealAllowance: value.aiMealAllowance,
   );
-
-  /// Waits for current access and asks Firebase directly if the shared checks stay unresolved
-  Future<bool> waitForAIMealAccess() async {
-    final uid = auth.currentUser?.uid;
-    final revision = accountRevision;
-
-    /// Validates that a pending result still belongs to the account that started it
-    bool isCurrentAccount() => !isDisposed && uid != null && uid == auth.currentUser?.uid && uid == activeUid && revision == accountRevision;
-
-    if (!isCurrentAccount()) {
-      throw StateError('The signed-in account changed');
-    }
-
-    final result = Completer<void>();
-
-    /// Wakes the submit action once access resolves or the account changes
-    void handleChange() {
-      final needsBackendCheck = value.status == SubscriptionStatus.unavailable && value.aiMealAllowance?.remainingFreeAICalls == 0;
-      if (!result.isCompleted && (!isCurrentAccount() || aiMealAccess != null || needsBackendCheck)) {
-        result.complete();
-      }
-    }
-
-    addListener(handleChange);
-    try {
-      handleChange();
-      await result.future.timeout(BokunSpizeDurations.firebaseTimeout, onTimeout: result.complete);
-    } finally {
-      removeListener(handleChange);
-    }
-
-    if (!isCurrentAccount()) {
-      throw StateError('The signed-in account changed');
-    }
-
-    final allowed =
-        aiMealAccess ??
-        await firebase.checkAIMealAccess().timeout(
-          BokunSpizeDurations.firebaseTimeout,
-        );
-
-    if (!isCurrentAccount()) {
-      throw StateError('The signed-in account changed');
-    }
-    return allowed;
-  }
 
   /// Reads the latest customer info available to the SDK and publishes subscription access
   Future<bool> hasSubscriptionAccess() async {

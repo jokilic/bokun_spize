@@ -4,15 +4,25 @@ publish_to: 'none'
 version: 1.0.0+100
 
 #
-# DEPLOYING APP
-# 1. `pubspec.yaml` -> Bump version number
-# 2. `release_notes.txt` -> Update changelog for all languages
-# 3. `default.txt` -> Update changelog for all languages
+# BUILDING RELEASE APK
+# `flutter clean && flutter pub get && flutter build apk --target-platform=android-arm64`
 #
 
 #
 # DEPLOYING CODE TO FIREBASE
 # `firebase deploy --project bokun-spize --force --non-interactive`
+#
+
+#
+# GENERATING LOCALIZATION FILE
+# `flutter pub run easy_localization:generate -S assets/translations`
+#
+
+#
+# DEPLOYING APP
+# 1. `pubspec.yaml` -> Bump version number
+# 2. `release_notes.txt` -> Update changelog for all languages
+# 3. `default.txt` -> Update changelog for all languages
 #
 
 #

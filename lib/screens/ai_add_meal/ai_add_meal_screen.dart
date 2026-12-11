@@ -15,9 +15,7 @@ import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/meal.dart';
 import '../../util/spacing.dart';
-import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/text_field_widget.dart';
-import '../account/sheets/paywall/paywall_sheet.dart';
 import 'ai_add_meal_controller.dart';
 
 class AIAddMealScreen extends WatchingStatefulWidget {
@@ -35,9 +33,6 @@ class AIAddMealScreen extends WatchingStatefulWidget {
 
 class _AIAddMealScreenState extends State<AIAddMealScreen> {
   final randomMeal = getRandomAIMealExample();
-
-  var isSubmitting = false;
-  var accessCheckFailed = false;
 
   @override
   void initState() {
@@ -74,73 +69,20 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
     onPressed();
   }
 
-  /// Keeps the draft open while access is pending or the paywall is displayed
-  Future<void> submitMeal(AIAddMealController mealController, SubscriptionsService subscriptions) async {
-    if (isSubmitting || !mealController.value.validation) {
-      return;
-    }
-
-    final uid = subscriptions.auth.currentUser?.uid;
-    final accountRevision = subscriptions.accountRevision;
-
-    setState(() {
-      isSubmitting = true;
-      accessCheckFailed = false;
-    });
-
-    try {
-      final bool hasAccess;
-      try {
-        hasAccess = await subscriptions.waitForAIMealAccess();
-      } catch (_) {
-        if (mounted && uid == subscriptions.auth.currentUser?.uid && accountRevision == subscriptions.accountRevision) {
-          setState(() => accessCheckFailed = true);
-        }
-        return;
-      }
-
-      if (!mounted || uid != subscriptions.auth.currentUser?.uid || accountRevision != subscriptions.accountRevision || ModalRoute.of(context)?.isCurrent != true) {
-        return;
-      }
-
-      if (!hasAccess) {
-        await showBlurredModalBottomSheet<bool>(
-          context: context,
-          builder: (_) => const PaywallSheet(showAIMealWeeklyLimit: true),
-        );
-        return;
-      }
-
-      final draft = mealController.value;
-      if (!draft.validation) {
-        return;
-      }
-
-      final words = mealController.textEditingController.text.trim();
-      Navigator.of(context).pop((
-        words: words.isEmpty ? null : words,
-        dateTime: getMealDateTime(mealDate: draft.mealDate, mealTime: draft.mealTime),
-        imageFile: draft.imageFile,
-      ));
-    } finally {
-      if (mounted) {
-        setState(() => isSubmitting = false);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final mealController = getIt.get<AIAddMealController>(
       instanceName: widget.mealId,
     );
 
-    /// Reference to `state`
+    /// References to `state`
     final state = watchIt<AIAddMealController>(
       instanceName: widget.mealId,
     ).value;
     final speechToTextState = watchIt<SpeechToTextService>().value;
     final subscriptions = watchIt<SubscriptionsService>();
+
+    final aiMealAccess = subscriptions.aiMealAccess;
 
     final available = speechToTextState.available;
     final isListening = speechToTextState.isListening;
@@ -956,9 +898,26 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: validation && !isSubmitting
+                      onPressed: validation && aiMealAccess == true
                           ? () => handleOnPressed(
-                              onPressed: () => submitMeal(mealController, subscriptions),
+                              onPressed: () {
+                                if (!validation || aiMealAccess != true) {
+                                  return;
+                                }
+
+                                final words = mealController.textEditingController.text.trim();
+
+                                Navigator.of(context).pop(
+                                  (
+                                    words: words.isEmpty ? null : words,
+                                    dateTime: getMealDateTime(
+                                      mealDate: mealDate,
+                                      mealTime: mealTime,
+                                    ),
+                                    imageFile: imageFile,
+                                  ),
+                                );
+                              },
                             )
                           : null,
                       style: ElevatedButton.styleFrom(
@@ -971,37 +930,19 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                         disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
                         disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                       ),
-                      child: isSubmitting
-                          ? SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: context.colors.buttonText,
-                              ),
-                            )
-                          : Text(
-                              'logMeal'.tr(),
-                              textAlign: TextAlign.center,
-                            ),
+                      child: Text(
+                        aiMealAccess == false
+                            ? 'upgradeToBokunPlus'.tr(
+                                args: ['appName'.tr()],
+                              )
+                            : 'logMeal'.tr(),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-            if (accessCheckFailed)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(marginHorizontal, 8, marginHorizontal, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      'subscriptionCheckUnavailable'.tr(),
-                      style: context.textStyles.sheetSubtitle,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              ),
 
             ///
             /// BOTTOM SPACING

@@ -166,6 +166,7 @@ Future<void> registerServices() async {
   ///
   if (!getIt.isRegistered<SubscriptionsService>()) {
     final subscriptions = SubscriptionsService(
+      auth: FirebaseAuth.instance,
       firebase: getIt.get<FirebaseService>(),
     );
     getIt.registerSingleton(subscriptions);

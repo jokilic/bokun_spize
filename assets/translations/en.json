@@ -56,6 +56,7 @@
     "date": "Date",
     "time": "Time",
     "logMeal": "Log meal",
+    "upgradeToBokunPlus": "Upgrade to {}+",
     "editMeal": "Edit meal",
     "recentProgress": "Recent progress",
     "recentLogs": "Recent logs",
