@@ -64,7 +64,7 @@ dependencies:
   flutter_animate: 4.5.2
   flutter_blurhash: 0.9.1
   flutter_displaymode: 0.7.0
-  flutter_swipe_action_cell: 3.1.9
+  flutter_swipe_action_cell: 3.2.0
   flutter_timezone: 5.1.1
   fuzzywuzzy: 1.2.0
   get_it: 9.3.0
@@ -79,7 +79,7 @@ dependencies:
   pedometer: 4.2.0
   permission_handler: 13.1.1
   phosphor_icons: 3.0.1
-  purchases_flutter: 12.1.0
+  purchases_flutter: 12.2.0
   scroll_datetime_picker: 0.2.2
   shared_preferences: 2.5.6
   sign_in_with_apple: 8.2.0
@@ -88,7 +88,7 @@ dependencies:
   timezone: 0.11.2
   uuid: 4.7.0
   url_launcher: 6.3.3
-  watch_it: 2.5.0
+  watch_it: 2.6.0
 
   calendar_date_picker2:
     git:

@@ -664,10 +664,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_swipe_action_cell
-      sha256: "578d8b452a0cbd6e058a510660ee8de88d3d7953ddd4d81e2ef1e292b0ec69a2"
+      sha256: f86198235a4cb53afb9f8517cc5c4340a4ec6060804f4005037466b6c0138c4c
       url: "https://pub.dev"
     source: hosted
-    version: "3.1.9"
+    version: "3.2.0"
   flutter_timezone:
     dependency: "direct main"
     description:
@@ -953,14 +953,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.1"
-  listen_it:
-    dependency: transitive
-    description:
-      name: listen_it
-      sha256: "137f2576048c1982863141547db0a3c5a200541f47216b507f9fe6545ea696f5"
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.0.0"
   logging:
     dependency: transitive
     description:
@@ -1237,10 +1229,10 @@ packages:
     dependency: "direct main"
     description:
       name: purchases_flutter
-      sha256: "2f07558d725c0c6f84a00b8e60803bf9fb9d91eef7c163b6bb577a3249245ca0"
+      sha256: "931b6c927c80ddaee9915e494d5387b696c64c3f9569d90ef628fac8d7edbb88"
       url: "https://pub.dev"
     source: hosted
-    version: "12.1.0"
+    version: "12.2.0"
   record_use:
     dependency: transitive
     description:
@@ -1562,10 +1554,10 @@ packages:
     dependency: "direct main"
     description:
       name: watch_it
-      sha256: "623695dc6d108e4f317827bf61632c31da4282547879e9a92a90a15538872f9c"
+      sha256: "158698da124ac8b0c91af37bbe2f48bf36fd53ec7f2292bfa339d72860cba336"
       url: "https://pub.dev"
     source: hosted
-    version: "2.5.0"
+    version: "2.6.0"
   watcher:
     dependency: transitive
     description:

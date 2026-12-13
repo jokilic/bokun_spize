@@ -13,7 +13,6 @@ import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
-import '../../theme/colors.dart';
 import '../../theme/extensions.dart';
 import '../../util/analytics.dart';
 import '../../util/date_time.dart';
@@ -76,7 +75,9 @@ class _MealsScreenState extends State<MealsScreen> {
     /// Show infinity when the weekly allowance does not apply to the user
     final showUnlimitedAIMeals = isPlus || weeklyLimitDisabled;
     final showAllowanceBadge = showUnlimitedAIMeals || remainingFreeAICalls != null;
-    final useRedAllowanceBadge = weeklyLimitDisabled || (!isPlus && remainingFreeAICalls == 0);
+
+    final useYellowAllowanceBadge = weeklyLimitDisabled;
+    final useRedAllowanceBadge = !isPlus && remainingFreeAICalls == 0;
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
@@ -238,7 +239,11 @@ class _MealsScreenState extends State<MealsScreen> {
                               child: Badge(
                                 alignment: Alignment.center,
                                 padding: const EdgeInsets.all(4),
-                                backgroundColor: useRedAllowanceBadge ? BokunSpizeColors.red : context.colors.protein,
+                                backgroundColor: useYellowAllowanceBadge
+                                    ? context.colors.account
+                                    : useRedAllowanceBadge
+                                    ? context.colors.delete
+                                    : context.colors.protein,
                                 textColor: context.colors.buttonText,
                                 textStyle: context.textStyles.fabText,
                                 label: showUnlimitedAIMeals

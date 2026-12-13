@@ -1,6 +1,5 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] Why does adding manual meal take so long, especially when I'm not using a photo, only text?
 - [ ] Implement Plus having access to all data for Walks and free users only latest 7 days
 - [ ] Implement anouncement notifications
 - [ ] Add simplified info how calories are counted
