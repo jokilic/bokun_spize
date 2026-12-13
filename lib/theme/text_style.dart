@@ -206,8 +206,8 @@ class BokunSpizeTextStyles {
 
   static const TextStyle fabText = TextStyle(
     fontFamily: epilogueFontFamily,
-    fontSize: 16,
-    fontWeight: FontWeight.w900,
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
   );
 
   ///

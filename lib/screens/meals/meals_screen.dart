@@ -228,8 +228,8 @@ class _MealsScreenState extends State<MealsScreen> {
                         /// FREE AI CALLS
                         ///
                         Positioned(
-                          top: -10,
-                          right: -4,
+                          top: -8,
+                          right: -2,
                           child: IgnorePointer(
                             child: AnimatedOpacity(
                               opacity: showAllowanceBadge ? 1 : 0,
@@ -237,7 +237,7 @@ class _MealsScreenState extends State<MealsScreen> {
                               curve: Curves.easeIn,
                               child: Container(
                                 alignment: Alignment.center,
-                                padding: const EdgeInsets.all(8),
+                                padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
                                   color: useRedAllowanceBadge ? BokunSpizeColors.red : context.colors.protein,
                                   shape: BoxShape.circle,
