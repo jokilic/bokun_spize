@@ -1,10 +1,11 @@
 import {ApiError, type GenerateContentResponse} from "@google/genai";
 import {randomUUID} from "node:crypto";
 import {deleteApp, initializeApp} from "firebase-admin/app";
-import {type Firestore, getFirestore, Timestamp} from "firebase-admin/firestore";
+import {type DocumentReference, type Firestore, getFirestore, Timestamp, type Transaction} from "firebase-admin/firestore";
 import {afterAll, describe, expect, it, vi} from "vitest";
 
 import {AI_MODEL_NAMES} from "../src/ai-config";
+import {getLocalizedAIMealErrorMessage} from "../src/error-messages";
 import {
   buildMealContentParts,
   claimPendingAIMeal,
@@ -101,6 +102,43 @@ describe("localized AI meals", () => {
       },
     ]);
   });
+
+  /** Rejects a blank description without a photo before reserving quota */
+  it("writes bilingual guidance when the meal has no input", async () => {
+    const transaction = {
+      get: vi.fn()
+        .mockResolvedValueOnce({exists: false})
+        .mockResolvedValueOnce({
+          data: () => ({isLoading: true, metadata: {methodOfCreation: "ai"}, originalText: "  "}),
+        })
+        .mockResolvedValueOnce({exists: false, data: () => undefined}),
+      set: vi.fn(),
+      update: vi.fn(),
+    };
+    const user = {id: "user", collection: vi.fn()};
+    const claims = {parent: user, doc: vi.fn()};
+    claims.doc.mockReturnValue({parent: claims});
+    user.collection.mockReturnValue(claims);
+    const meal = {
+      id: "meal",
+      parent: {parent: user},
+      firestore: {
+        collection: () => ({doc: vi.fn()}),
+        runTransaction: (run: (transaction: Transaction) => Promise<unknown>) =>
+          run(transaction as unknown as Transaction),
+      },
+    } as unknown as DocumentReference;
+
+    await expect(claimPendingAIMeal(meal, "empty-lease", false, "unchecked"))
+      .resolves.toEqual({status: "invalid-input"});
+    expect(transaction.get).toHaveBeenCalledTimes(3);
+    expect(transaction.set).not.toHaveBeenCalled();
+    expect(transaction.update).toHaveBeenCalledWith(meal, {
+      isLoading: false,
+      errors: [getLocalizedAIMealErrorMessage("MISSING_INPUT")],
+      metadata: {methodOfCreation: "ai"},
+    });
+  });
 });
 
 describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outcome storage", () => {
@@ -191,11 +229,12 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
 
       expect(await claimPendingAIMeal(meal, "invalid-lease", false, "unchecked"))
         .toEqual({status: "invalid-input"});
+      const descriptionLimitMessage = getLocalizedAIMealErrorMessage("DESCRIPTION_LIMIT");
       expect((await meal.get()).data()).toMatchObject({
         isLoading: false,
         errors: [{
-          en: "Use at most 3 characters to describe your meal",
-          hr: "Za opis obroka upotrijebi najviše 3 znakova",
+          en: descriptionLimitMessage.en.replace("{limit}", "3"),
+          hr: descriptionLimitMessage.hr.replace("{limit}", "3"),
         }],
       });
     } finally {

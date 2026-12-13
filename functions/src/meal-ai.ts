@@ -868,7 +868,7 @@ export async function claimPendingAIMeal(
       rejectPendingAIMeal(
         transaction,
         mealReference,
-        getMealGenerationError(),
+        getLocalizedAIMealErrorMessage("MISSING_INPUT"),
       );
       return { status: "invalid-input" };
     }
