@@ -129,9 +129,7 @@ class WalksGraph extends StatelessWidget {
                           (calendarDays) => PopupMenuItem<int>(
                             value: calendarDays,
                             child: Text(
-                              'calendarDays'.tr(
-                                args: ['$calendarDays'],
-                              ),
+                              getCalendarDaysLabel(calendarDays),
                               style: context.textStyles.graphMenuItem,
                             ),
                           ),
@@ -154,9 +152,7 @@ class WalksGraph extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'calendarDays'.tr(
-                                args: ['$calendarDays'],
-                              ),
+                              getCalendarDaysLabel(calendarDays),
                               style: context.textStyles.graphMenuButton,
                             ),
                           ],
@@ -339,9 +335,11 @@ class WalksGraphWidgetState extends State<WalksGraphWidget> with SingleTickerPro
     required BuildContext context,
   }) {
     final lastDateTime = stepsWithDate.last.dateTime;
-    final firstDateTime = lastDateTime.subtract(
-      Duration(days: calendarDays - 1),
-    );
+    final firstDateTime = calendarDays == allWalksCalendarDays
+        ? stepsWithDate.first.dateTime
+        : lastDateTime.subtract(
+            Duration(days: calendarDays - 1),
+          );
 
     final timeSpan = lastDateTime.difference(firstDateTime);
     final timeSpanInDays = timeSpan.inMilliseconds / Duration.millisecondsPerDay;

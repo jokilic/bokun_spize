@@ -1,7 +1,20 @@
 import 'dart:core';
 
+import 'package:easy_localization/easy_localization.dart';
+
 import '../models/steps_with_date/steps_with_date.dart';
 
+/// Stores the unbounded walks range alongside the fixed day counts
+const allWalksCalendarDays = 0;
+
+/// Formats both fixed ranges and the All range for the graph menu
+String getCalendarDaysLabel(int days) => days == allWalksCalendarDays
+    ? 'allCalendarDays'.tr()
+    : 'calendarDays'.tr(
+        args: ['$days'],
+      );
+
+/// Gets step totals in chart order for the selected range
 List<StepsWithDate> getStepsWithDateForGraph({
   required List<StepsWithDate> stepsWithDate,
   required int calendarDays,
@@ -10,6 +23,10 @@ List<StepsWithDate> getStepsWithDateForGraph({
     ..sort(
       (a, b) => b.dateTime.compareTo(a.dateTime),
     );
+
+  if (calendarDays == allWalksCalendarDays) {
+    return sortedStepsWithDate.reversed.toList();
+  }
 
   final latestDateTime = sortedStepsWithDate.firstOrNull?.dateTime;
   final latestDate = latestDateTime == null
@@ -46,7 +63,7 @@ List<StepsWithDate> getPreviousStepsWithinDays({
   required List<StepsWithDate> stepsWithDate,
   required int calendarDays,
 }) {
-  if (stepsWithDate.isEmpty || calendarDays <= 0) {
+  if (stepsWithDate.isEmpty || calendarDays < allWalksCalendarDays) {
     return [];
   }
 
@@ -66,7 +83,7 @@ List<StepsWithDate> getPreviousStepsWithinDays({
     final date = DateTime.utc(dateTime.year, dateTime.month, dateTime.day);
     final differenceInDays = currentDate.difference(date).inDays;
 
-    return differenceInDays >= 1 && differenceInDays <= calendarDays;
+    return differenceInDays >= 1 && (calendarDays == allWalksCalendarDays || differenceInDays <= calendarDays);
   }).toList();
 }
 

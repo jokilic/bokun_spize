@@ -82,6 +82,7 @@
     "walksVsPreviousDay": "{} vs. previous day",
     "walksVsPriorDays": "{} vs. prior {} days",
     "calendarDays": "{} days",
+    "allCalendarDays": "All days",
     "genderMale": "Male",
     "genderFemale": "Female",
     "firebaseErrorLoginError": "Couldn't sign in",

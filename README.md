@@ -1,5 +1,6 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
+- [ ] Implement 'All' for graph in Walks
 - [ ] Implement Plus having access to all data for Walks and free users only latest 7 days
 - [ ] Implement anouncement notifications
 - [ ] Perhaps anonymous sign-in

@@ -15,6 +15,7 @@ import '../../models/steps_with_date/steps_with_date.dart';
 import '../../util/crashlytics.dart';
 import '../../util/null_state.dart';
 import '../../util/steps_history.dart';
+import '../../util/steps_with_date.dart';
 
 class WalksController
     extends
@@ -73,7 +74,7 @@ class WalksController
   /// VARIABLES
   ///
 
-  final graphCalendarDayOptions = [3, 7, 14, 30, 60, 90];
+  final graphCalendarDayOptions = [3, 7, 14, 30, 60, 90, allWalksCalendarDays];
 
   final stepsHistory = const StepsHistory();
 
@@ -549,7 +550,7 @@ class WalksController
         return;
       }
 
-      /// Include all comparison days before the latest completed date
+      /// For All, load the latest completed day first and let the existing backfill load older days
       final historyStart = DateTime(
         latestCompletedDate.year,
         latestCompletedDate.month,
@@ -595,10 +596,10 @@ class WalksController
         isHistoryLoading: false,
       );
 
-      /// Start fetching history older than the completed graph range without awaiting it
+      /// Start the backfill at the oldest boundary already covered
       unawaited(
         fetchRemainingStepHistory(
-          historyEnd: historyStart,
+          historyEnd: historyStart.isBefore(historyEnd) ? historyStart : historyEnd,
         ),
       );
     } catch (error) {
@@ -613,7 +614,7 @@ class WalksController
     }
   }
 
-  /// Fetches all accessible older history after the graph has finished loading
+  /// Publishes all accessible older history in batches for the logs and All graph range
   Future<void> fetchRemainingStepHistory({
     required DateTime historyEnd,
   }) async {

@@ -82,6 +82,7 @@
     "walksVsPreviousDay": "{} vs prethodni dan",
     "walksVsPriorDays": "{} vs prethodnih {} dana",
     "calendarDays": "{} dana",
+    "allCalendarDays": "Svi dani",
     "genderMale": "Muško",
     "genderFemale": "Žensko",
     "firebaseErrorLoginError": "Prijava nije uspjela",
