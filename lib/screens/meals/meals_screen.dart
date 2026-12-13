@@ -236,6 +236,7 @@ class _MealsScreenState extends State<MealsScreen> {
                               duration: BokunSpizeDurations.animation,
                               curve: Curves.easeIn,
                               child: Container(
+                                alignment: Alignment.center,
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: useRedAllowanceBadge ? BokunSpizeColors.red : context.colors.protein,
@@ -247,10 +248,13 @@ class _MealsScreenState extends State<MealsScreen> {
                                         color: context.colors.buttonText,
                                         size: 16,
                                       )
-                                    : Text(
-                                        remainingFreeAICalls?.toString() ?? '',
-                                        style: context.textStyles.fabText,
-                                        textAlign: TextAlign.center,
+                                    : FractionalTranslation(
+                                        translation: const Offset(0, 0.09),
+                                        child: Text(
+                                          remainingFreeAICalls?.toString() ?? '',
+                                          style: context.textStyles.fabText,
+                                          textAlign: TextAlign.center,
+                                        ),
                                       ),
                               ),
                             ),

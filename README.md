@@ -1,7 +1,5 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] If user has 0 free meals (and is not plus), the
-- [ ] The number of free meals in FAB of `MealsScreen` isn't properly centered
 - [ ] I had a situation where I tried adding only text Manual meal and got error ListTile with getNoFoodInImageError() text. This doesn't make sense, since I didn't send any image.
 - [ ] Why does adding manual meal take so long, especially when I'm not using a photo, only text?
 - [ ] Implement Plus having access to all data for Walks and free users only latest 7 days
