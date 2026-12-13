@@ -505,25 +505,20 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                           color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
                                         ),
                                         child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             ///
                                             /// ICON
                                             ///
                                             ClipRRect(
                                               borderRadius: BorderRadius.circular(100),
-                                              child: Container(
-                                                width: listTileIconRadius,
-                                                height: listTileIconRadius,
-                                                alignment: Alignment.center,
-                                                color: context.colors.carbs.withValues(alpha: 0.25),
-                                                child: PhosphorIcon(
-                                                  PhosphorIconsBold.mathOperations,
-                                                  color: context.colors.carbs,
-                                                  size: listTileIconRadius / 2,
-                                                ),
+                                              child: PhosphorIcon(
+                                                PhosphorIconsBold.mathOperations,
+                                                color: widget.activeColor,
+                                                size: listTileIconRadius / 2.5,
                                               ),
                                             ),
-                                            const SizedBox(width: 20),
+                                            const SizedBox(width: 12),
 
                                             ///
                                             /// TEXT
@@ -534,7 +529,9 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                                 children: [
                                                   Text(
                                                     'goalsExplanationTitle'.tr(),
-                                                    style: context.textStyles.infoCardTitle,
+                                                    style: context.textStyles.infoCardTitle.copyWith(
+                                                      color: widget.activeColor,
+                                                    ),
                                                   ),
                                                   const SizedBox(height: 4),
                                                   Text(
@@ -705,7 +702,9 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                                           suffix: 'gramUnit'.tr(),
                                                           loop: false,
                                                           curve: Curves.easeIn,
-                                                          textStyle: context.textStyles.macroCardValue,
+                                                          textStyle: context.textStyles.macroCardValue.copyWith(
+                                                            color: context.colors.protein,
+                                                          ),
                                                         ),
                                                       ),
 
@@ -733,14 +732,12 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                             /// EXPLANATION
                                             ///
                                             Text(
-                                              // TODO
-                                              'Daily protein is calculated at 1.6g per kilogram of your body weight.',
+                                              'goalsProteinCalculation'.tr(),
                                               style: context.textStyles.macroCardInfo,
                                             ),
                                             const SizedBox(height: 6),
                                             Text(
-                                              // TODO
-                                              'Each gram of protein counts as 4 calories toward your daily calorie goal.',
+                                              'goalsProteinCalories'.tr(),
                                               style: context.textStyles.macroCardInfo,
                                             ),
                                           ],
@@ -838,7 +835,9 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                                           suffix: 'gramUnit'.tr(),
                                                           loop: false,
                                                           curve: Curves.easeIn,
-                                                          textStyle: context.textStyles.macroCardValue,
+                                                          textStyle: context.textStyles.macroCardValue.copyWith(
+                                                            color: context.colors.carbs,
+                                                          ),
                                                         ),
                                                       ),
 
@@ -866,14 +865,12 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                             /// EXPLANATION
                                             ///
                                             Text(
-                                              // TODO
-                                              'Calories are subtracted from protein & fat calculated from your daily calorie goal.',
+                                              'goalsCarbsRemainingCalories'.tr(),
                                               style: context.textStyles.macroCardInfo,
                                             ),
                                             const SizedBox(height: 6),
                                             Text(
-                                              // TODO
-                                              'Remaining calories are divided by 4 to get your carb goal in grams.',
+                                              'goalsCarbsCalculation'.tr(),
                                               style: context.textStyles.macroCardInfo,
                                             ),
                                           ],
@@ -971,7 +968,9 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                                           suffix: 'gramUnit'.tr(),
                                                           loop: false,
                                                           curve: Curves.easeIn,
-                                                          textStyle: context.textStyles.macroCardValue,
+                                                          textStyle: context.textStyles.macroCardValue.copyWith(
+                                                            color: context.colors.fat,
+                                                          ),
                                                         ),
                                                       ),
 
@@ -999,14 +998,12 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                             /// EXPLANATION
                                             ///
                                             Text(
-                                              // TODO
-                                              'Daily fat is calculated at 0.8g per kilogram of your body weight.',
+                                              'goalsFatCalculation'.tr(),
                                               style: context.textStyles.macroCardInfo,
                                             ),
                                             const SizedBox(height: 6),
                                             Text(
-                                              // TODO
-                                              'Each gram of fat counts as 9 calories toward your daily calorie goal.',
+                                              'goalsFatCalories'.tr(),
                                               style: context.textStyles.macroCardInfo,
                                             ),
                                           ],

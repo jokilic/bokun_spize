@@ -3,7 +3,6 @@
 - [ ] Properly test AI & Manual meal generation - enter error text and such...
 - [ ] Implement Plus having access to all data for Walks and free users only latest 7 days
 - [ ] Implement anouncement notifications
-- [ ] Add simplified info how calories are counted
 - [ ] Perhaps anonymous sign-in
 - [ ] App purchases
     - [ ] Finish entitlements in RevenueCat - `plus`
@@ -12,6 +11,7 @@
 - [ ] Update `Readme.md`
 - [ ] Forgot password email
 - [ ] Check `.env` and `.env.bokun-spize`
+- [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database
 - [ ] Firebase App Check
