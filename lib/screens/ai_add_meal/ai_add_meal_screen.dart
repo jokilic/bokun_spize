@@ -910,9 +910,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
 
                             showBlurredModalBottomSheet<bool>(
                               context: context,
-                              builder: (_) => const PaywallSheet(
-                                showAIMealWeeklyLimit: true,
-                              ),
+                              builder: (_) => PaywallSheet(),
                             );
                           },
                         ),

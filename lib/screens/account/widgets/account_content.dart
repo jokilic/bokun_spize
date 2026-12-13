@@ -40,7 +40,8 @@ class AccountContent extends WatchingWidget {
 
     final subscriptions = watchIt<SubscriptionsService>();
 
-    final subscriptionStatus = subscriptions.value.status;
+    final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
+
     final showSubscription = subscriptions.isAvailable;
 
     final state = watchIt<AccountController>().value;
@@ -133,14 +134,12 @@ class AccountContent extends WatchingWidget {
                   animationDelay: BokunSpizeDurations.stateTransitionStagger,
                   onPressed: () => showBlurredModalBottomSheet(
                     context: context,
-                    builder: (_) => const PaywallSheet(
-                      showAIMealWeeklyLimit: false,
-                    ),
+                    builder: (_) => PaywallSheet(),
                   ),
                   icon: PhosphorIconsBold.star,
                   iconBackgroundColor: context.colors.protein,
                   title: '${'appName'.tr()}+',
-                  subtitle: subscriptionStatus == SubscriptionStatus.subscribed ? 'accountSubscriptionActive'.tr() : 'accountSubscriptionSubtitle'.tr(),
+                  subtitle: isPlus ? 'accountSubscriptionActive'.tr() : 'accountSubscriptionSubtitle'.tr(),
                 ),
 
               ///

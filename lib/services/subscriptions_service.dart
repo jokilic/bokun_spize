@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -196,7 +197,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       return true;
     }
 
-    return value.status == SubscriptionStatus.free && remaining == 0 ? false : null;
+    final calculation = value.status == SubscriptionStatus.free && remaining == 0 ? false : null;
+    log('Hey -> $calculation');
+
+    return calculation;
   }
 
   ///
