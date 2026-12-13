@@ -6,7 +6,9 @@ import { ApiError, GoogleGenAI } from "@google/genai";
 import { getApp } from "firebase-admin/app";
 import * as logger from "firebase-functions/logger";
 
-import { getAIIntegerSetting } from "./ai-config";
+import { generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config";
+
+export { AI_MODEL_NAMES } from "./ai-config";
 
 /** Bounded label from a manual meal or a localized AI meal */
 export type DailySummaryLabel = string | { en?: string; hr?: string };
@@ -44,16 +46,6 @@ export interface GeneratedDailySummaryResult {
   bodies: GeneratedDailySummaryBodies;
   modelName: string;
 }
-
-/** Model fallback order for daily summaries */
-export const AI_MODEL_NAMES = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-3.8-flash",
-  "gemini-3.7-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash",
-];
 
 /** Global Vertex AI location supports the broadest Gemini model selection */
 export const DAILY_SUMMARY_AI_LOCATION = "global";
@@ -241,40 +233,44 @@ export async function generateDailySummaryBodies(
   });
   const maxOutputTokens = getAIIntegerSetting("AI_DAILY_SUMMARY_MAX_OUTPUT_TOKENS", DAILY_SUMMARY_MAX_OUTPUT_TOKENS);
   const failures: string[] = [];
+  let stage = "request";
 
-  for (const model of AI_MODEL_NAMES) {
-    let stage = "request";
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          httpOptions: { retryOptions: { attempts: 1 } },
-          systemInstruction: DAILY_SUMMARY_SYSTEM_INSTRUCTION,
-          responseMimeType: "application/json",
-          responseJsonSchema: DAILY_SUMMARY_RESPONSE_SCHEMA,
-          temperature: 0.4,
-          maxOutputTokens,
-        },
-      });
+  try {
+    return await generateWithAIModelFallback(
+      async (model) => {
+        stage = "request";
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            httpOptions: { retryOptions: { attempts: 1 } },
+            systemInstruction: DAILY_SUMMARY_SYSTEM_INSTRUCTION,
+            responseMimeType: "application/json",
+            responseJsonSchema: DAILY_SUMMARY_RESPONSE_SCHEMA,
+            temperature: 0.4,
+            maxOutputTokens,
+          },
+        });
 
-      stage = "validate_response";
-      return {
-        bodies: parseDailySummaryResponse(response.text),
-        modelName: model,
-      };
-    } catch (error) {
-      const errorType = error instanceof Error ? error.name : "unknown";
-      const httpStatus = error instanceof ApiError ? error.status : undefined;
-      failures.push(`${model}: ${stage} (${httpStatus ?? errorType})`);
-      logger.warn("Daily summary model failed", {
-        model,
-        stage,
-        errorType,
-        httpStatus,
-      });
-    }
+        stage = "validate_response";
+        return {
+          bodies: parseDailySummaryResponse(response.text),
+          modelName: model,
+        };
+      },
+      (model, error) => {
+        const errorType = error instanceof Error ? error.name : "unknown";
+        const httpStatus = error instanceof ApiError ? error.status : undefined;
+        failures.push(`${model}: ${stage} (${httpStatus ?? errorType})`);
+        logger.warn("Daily summary model failed", {
+          model,
+          stage,
+          errorType,
+          httpStatus,
+        });
+      },
+    );
+  } catch {
+    throw new Error(`Generating the daily summary failed: ${failures.join(" | ").slice(0, 900)}`);
   }
-
-  throw new Error(`Generating the daily summary failed: ${failures.join(" | ").slice(0, 900)}`);
 }

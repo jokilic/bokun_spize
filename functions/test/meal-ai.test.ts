@@ -4,6 +4,7 @@ import {deleteApp, initializeApp} from "firebase-admin/app";
 import {type Firestore, getFirestore, Timestamp} from "firebase-admin/firestore";
 import {afterAll, describe, expect, it, vi} from "vitest";
 
+import {AI_MODEL_NAMES} from "../src/ai-config";
 import {
   buildMealContentParts,
   claimPendingAIMeal,
@@ -15,8 +16,6 @@ import {
   hasFreeAIMealAttempt,
   isPendingAIMeal,
   MAX_AI_MEAL_DESCRIPTION_LENGTH,
-  MEAL_AI_PRIMARY_MODEL,
-  MEAL_AI_TEXT_FALLBACK_MODEL,
   NoFoodInImageError,
   parseAIMealCallableInput,
   parseGeneratedMeal,
@@ -206,9 +205,9 @@ describe("AI meal generation cost controls", () => {
 
   /** Keeps the successful model available for analytics */
   it.each([
-    {usesFallback: false, modelName: MEAL_AI_PRIMARY_MODEL},
-    {usesFallback: true, modelName: MEAL_AI_TEXT_FALLBACK_MODEL},
-  ])("reports the successful model $modelName", async ({usesFallback, modelName}) => {
+    {kind: "text", input: textMeal, failedAttempts: 0},
+    {kind: "photo", input: photoMeal, failedAttempts: 3},
+  ])("reports the successful model for a $kind meal", async ({input, failedAttempts}) => {
     const text = JSON.stringify({
       status: "meal",
       meal: {
@@ -216,7 +215,14 @@ describe("AI meal generation cost controls", () => {
         emoji: "🍗",
         color: "#C98B62",
         nutrition,
-        foods: [],
+        foods: [{
+          name: {en: "Chicken", hr: "Piletina"},
+          emoji: "🍗",
+          color: "#C98B62",
+          quantity: 150,
+          unit: {en: "g", hr: "g"},
+          nutrition,
+        }],
         mealSummary: {
           en: "The chicken provides protein. The rice supplies most of the carbohydrates.",
           hr: "Piletina je izvor proteina. Riža daje većinu ugljikohidrata.",
@@ -225,73 +231,48 @@ describe("AI meal generation cost controls", () => {
       },
     });
     const generateContent = vi.fn().mockResolvedValue({text} satisfies Pick<GenerateContentResponse, "text">);
-    if (usesFallback) {
-      generateContent.mockRejectedValueOnce(new ApiError({status: 503, message: "Service unavailable"}));
+    if (failedAttempts > 0) {
+      generateContent
+        .mockRejectedValueOnce(new ApiError({status: 400, message: "Invalid request"}))
+        .mockResolvedValueOnce({text: "invalid JSON"})
+        .mockResolvedValueOnce({text: '{"status":"no_food_in_image"}'});
     }
 
-    vi.useFakeTimers();
-    try {
-      const result = expect(generateMeal(textMeal, {generateContent}))
-        .resolves.toMatchObject({modelName});
-
-      await vi.runAllTimersAsync();
-      await result;
-    } finally {
-      vi.useRealTimers();
-    }
+    await expect(generateMeal(input, {generateContent}))
+      .resolves.toMatchObject({modelName: AI_MODEL_NAMES[failedAttempts]});
+    expect(generateContent.mock.calls.map(([request]) => request.model))
+      .toEqual(AI_MODEL_NAMES.slice(0, failedAttempts + 1));
   });
 
-  /** Prevents SDK retries from multiplying the two model calls */
+  /** Tries each model once when every provider request fails */
   it.each([
-    {kind: "text", input: textMeal, fallback: MEAL_AI_TEXT_FALLBACK_MODEL},
-    {kind: "photo", input: photoMeal, fallback: MEAL_AI_PRIMARY_MODEL},
-  ])("makes at most two calls for a $kind meal", async ({input, fallback}) => {
-    vi.useFakeTimers();
-    try {
-      const error = new ApiError({status: 503, message: "Service unavailable"});
-      const generateContent = vi.fn().mockRejectedValue(error);
-      const result = expect(generateMeal(input, {generateContent})).rejects.toBe(error);
-
-      await vi.advanceTimersByTimeAsync(999);
-      expect(generateContent).toHaveBeenCalledTimes(1);
-
-      await vi.runAllTimersAsync();
-      await result;
-      expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual([
-        MEAL_AI_PRIMARY_MODEL,
-        fallback,
-      ]);
-      for (const [request] of generateContent.mock.calls) {
-        expect(request.config).toMatchObject({
-          httpOptions: {retryOptions: {attempts: 1}},
-          mediaResolution: "MEDIA_RESOLUTION_MEDIUM",
-          thinkingConfig: {thinkingLevel: "MINIMAL"},
-          maxOutputTokens: 4096,
-        });
-      }
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  /** Ends a failed request when the provider reports a permanent error */
-  it("does not retry permanent API errors", async () => {
-    const error = new ApiError({status: 400, message: "Invalid request"});
+    {kind: "text", input: textMeal},
+    {kind: "photo", input: photoMeal},
+  ])("tries every model in order for a failed $kind meal", async ({input}) => {
+    const error = new ApiError({status: 503, message: "Service unavailable"});
     const generateContent = vi.fn().mockRejectedValue(error);
 
-    await expect(generateMeal(textMeal, {generateContent})).rejects.toBe(error);
-    expect(generateContent).toHaveBeenCalledTimes(1);
+    await expect(generateMeal(input, {generateContent})).rejects.toBe(error);
+    expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual(AI_MODEL_NAMES);
+    for (const [request] of generateContent.mock.calls) {
+      expect(request.config).toMatchObject({
+        httpOptions: {retryOptions: {attempts: 1}},
+        mediaResolution: "MEDIA_RESOLUTION_MEDIUM",
+        thinkingConfig: {thinkingLevel: "MINIMAL"},
+        maxOutputTokens: 4096,
+      });
+    }
   });
 
-  /** Ends the request after a received response fails meal validation */
+  /** Preserves the response error after every model fails validation */
   it.each([
     {kind: "invalid JSON", text: "invalid JSON", error: SyntaxError},
     {kind: "no food", text: '{"status":"no_food_in_image"}', error: NoFoodInImageError},
-  ])("does not retry a response classified as $kind", async ({text, error}) => {
+  ])("exhausts the model list when every response is classified as $kind", async ({text, error}) => {
     const generateContent = vi.fn().mockResolvedValue({text} satisfies Pick<GenerateContentResponse, "text">);
 
     await expect(generateMeal(photoMeal, {generateContent})).rejects.toThrow(error);
-    expect(generateContent).toHaveBeenCalledTimes(1);
+    expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual(AI_MODEL_NAMES);
   });
 });
 

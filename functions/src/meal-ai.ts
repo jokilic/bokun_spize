@@ -29,7 +29,7 @@ import { HttpsError } from "firebase-functions/v2/https";
 
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
-import { getAIIntegerSetting } from "./ai-config.ts";
+import { type AIModelName, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config.ts";
 
 /** Localized text generated once for each supported app language */
 export interface GeneratedLocalizedText {
@@ -87,7 +87,7 @@ export interface GeneratedMeal {
 /** Result of a successful model response */
 export interface GeneratedMealResult {
   meal: GeneratedMeal;
-  modelName: typeof MEAL_AI_PRIMARY_MODEL | typeof MEAL_AI_TEXT_FALLBACK_MODEL;
+  modelName: AIModelName;
 }
 
 /** Signals that the supplied photo has no recognizable food or drink */
@@ -182,10 +182,6 @@ export const APP_STORAGE_BUCKET = "bokun-spize-eu";
 /** Global Vertex AI location supports the broadest Gemini model selection */
 export const MEAL_AI_LOCATION = "global";
 
-/** Primary model for all meals and the alternate model for text-only requests */
-export const MEAL_AI_PRIMARY_MODEL = "gemini-3.5-flash-lite";
-export const MEAL_AI_TEXT_FALLBACK_MODEL = "gemini-3.1-flash-lite";
-
 /** Bounds input length and leaves room for a complete bilingual response */
 export const MAX_AI_MEAL_DESCRIPTION_LENGTH = 2000;
 export const AI_MEAL_MAX_OUTPUT_TOKENS = 4096;
@@ -194,9 +190,6 @@ export const AI_MEAL_MAX_OUTPUT_TOKENS = 4096;
 export function getAIMealDescriptionLimit(): number {
   return getAIIntegerSetting("AI_MEAL_MAX_DESCRIPTION_LENGTH", MAX_AI_MEAL_DESCRIPTION_LENGTH);
 }
-
-/** Transient HTTP statuses eligible for the single delayed fallback */
-export const MEAL_AI_RETRYABLE_STATUSES = [408, 429, 500, 502, 503, 504];
 
 /** Inline images are already compressed to WebP by the Flutter app */
 export const MEAL_IMAGE_CONTENT_TYPE = "image/webp";
@@ -539,7 +532,7 @@ export function createMealAIClient(): GoogleGenAI {
 /** Requests and validates one Gemini response, recording usage before discarding it */
 export async function generateMealWithModel(
   models: Pick<GoogleGenAI["models"], "generateContent">,
-  model: typeof MEAL_AI_PRIMARY_MODEL | typeof MEAL_AI_TEXT_FALLBACK_MODEL,
+  model: AIModelName,
   input: MealGenerationInput,
 ): Promise<GeneratedMealResult> {
   const parts = buildMealContentParts(input);
@@ -592,23 +585,12 @@ export async function generateMealWithModel(
   }
 }
 
-/** Retries once with the fallback model after a transient provider failure */
+/** Tries the shared model order for both text and photo meal generation */
 export async function generateMeal(
   input: MealGenerationInput,
   models: Pick<GoogleGenAI["models"], "generateContent"> = createMealAIClient().models,
 ): Promise<GeneratedMealResult> {
-  try {
-    return await generateMealWithModel(models, MEAL_AI_PRIMARY_MODEL, input);
-  } catch (error) {
-    if (!(error instanceof ApiError) || !MEAL_AI_RETRYABLE_STATUSES.includes(error.status)) {
-      throw error;
-    }
-  }
-
-  // The alternate model can mistake a caption for food in an unrelated photo
-  const fallbackModel = input.imageBase64 === null ? MEAL_AI_TEXT_FALLBACK_MODEL : MEAL_AI_PRIMARY_MODEL;
-  await new Promise((resolve) => setTimeout(resolve, 1000 + Math.random() * 500));
-  return generateMealWithModel(models, fallbackModel, input);
+  return generateWithAIModelFallback((model) => generateMealWithModel(models, model, input));
 }
 
 /** Confirms the decoded bytes contain the WebP file signature */

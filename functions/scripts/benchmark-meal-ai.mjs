@@ -1,11 +1,10 @@
 import {execFileSync} from "node:child_process";
 import {readFile} from "node:fs/promises";
 import {GoogleGenAI} from "@google/genai";
+import {AI_MODEL_NAMES} from "../src/ai-config.ts";
 import {
   generateMealWithModel,
   MEAL_AI_LOCATION,
-  MEAL_AI_PRIMARY_MODEL,
-  MEAL_AI_TEXT_FALLBACK_MODEL,
   MEAL_IMAGE_CONTENT_TYPE,
   NoFoodInImageError,
   parseInlineMealImage,
@@ -90,7 +89,7 @@ const ai = new GoogleGenAI({
   googleAuthOptions: authMode === "--gcloud" ? getGcloudAuthOptions() : undefined,
 });
 
-for (const model of [MEAL_AI_PRIMARY_MODEL, MEAL_AI_TEXT_FALLBACK_MODEL]) {
+for (const model of AI_MODEL_NAMES) {
   for (const {id, expected, expectsNoFood = false, input} of cases) {
     const sample = {model, sample: id, expected};
 
@@ -112,7 +111,7 @@ for (const model of [MEAL_AI_PRIMARY_MODEL, MEAL_AI_TEXT_FALLBACK_MODEL]) {
       console.error(JSON.stringify({...sample, errorType: error.name, httpStatus: error.status}));
       process.exitCode = 1;
 
-      if ([401, 403, 404].includes(error.status) || /default credentials/i.test(error.message)) {
+      if ([401, 403].includes(error.status) || /default credentials/i.test(error.message)) {
         process.exit(1);
       }
     }

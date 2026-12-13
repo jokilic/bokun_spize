@@ -161,8 +161,8 @@ describe("daily meal summary", () => {
     const result = await generateDailySummaryBodies([]);
 
     expect(result.modelName).toBe("template");
-    expect(result.bodies.en).toMatch(/no completed meals/);
-    expect(result.bodies.hr).toMatch(/nije bilo dovršenih zapisa/);
+    expect(result.bodies.en).toMatch(/logged no meals/);
+    expect(result.bodies.hr).toMatch(/nisi zabilježio niti jedan obrok/);
   });
 
   it("includes completed localized AI meals", () => {
