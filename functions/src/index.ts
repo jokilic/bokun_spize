@@ -23,6 +23,7 @@ import {
   processAccountDeletion,
 } from "./account-deletion";
 import {dispatchDueNotifications} from "./dispatcher";
+import {getBackendErrorMessage} from "./error-messages";
 import {synchronizeNotificationSchedule} from "./schedule-sync";
 import {DEFAULT_TIMEZONE} from "./timezone";
 import {saveAndNotifySupportReply} from "./support-reply";
@@ -53,7 +54,7 @@ export const replyToContactMessage = onCall(
   async (request) => {
     const adminUid = request.auth?.uid;
     if (adminUid === undefined) {
-      throw new HttpsError("unauthenticated", "Authentication is required");
+      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
     }
 
     return saveAndNotifySupportReply(getFirestore(), getMessaging(), adminUid, request.data);
@@ -77,10 +78,10 @@ export const requestAccountDeletion = onCall(
   async (request) => {
     const auth = request.auth;
     if (auth === undefined) {
-      throw new HttpsError("unauthenticated", "Authentication is required");
+      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
     }
     if (request.data?.expectedUid !== auth.uid) {
-      throw new HttpsError("permission-denied", "The signed-in account changed");
+      throw new HttpsError("permission-denied", getBackendErrorMessage("ERROR_ACCOUNT_CHANGED"));
     }
 
     const firestore = getFirestore();
@@ -89,7 +90,7 @@ export const requestAccountDeletion = onCall(
       return {accepted: true};
     }
     if (!hasRecentAuthentication(auth.token.auth_time)) {
-      throw new HttpsError("failed-precondition", "Sign in again before deleting your account");
+      throw new HttpsError("failed-precondition", getBackendErrorMessage("ERROR_ACCOUNT_DELETION_REAUTH_REQUIRED"));
     }
 
     // Check revocation before creating a job from a still-unexpired ID token
@@ -99,7 +100,7 @@ export const requestAccountDeletion = onCall(
       if (error instanceof Error && "code" in error &&
         (error.code === "auth/id-token-revoked" || error.code === "auth/id-token-expired" ||
           error.code === "auth/user-not-found" || error.code === "auth/user-disabled")) {
-        throw new HttpsError("unauthenticated", "Sign in again before deleting your account");
+        throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_ACCOUNT_DELETION_REAUTH_REQUIRED"));
       }
       throw error;
     }
@@ -182,7 +183,7 @@ export const getAIMealFreeWeeklyLimit = onCall(
   {region: "europe-west8", enforceAppCheck: true},
   (request) => {
     if (request.auth === undefined) {
-      throw new HttpsError("unauthenticated", "Authentication is required");
+      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
     }
     return getAIMealWeeklyLimit();
   },
@@ -193,7 +194,7 @@ export const getAIMealFreeWeeklyConfig = onCall(
   {region: "europe-west8", enforceAppCheck: true},
   (request) => {
     if (request.auth === undefined) {
-      throw new HttpsError("unauthenticated", "Authentication is required");
+      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
     }
 
     const weeklyLimitEnabled = isAIMealFreeWeeklyLimitEnabled();
@@ -210,7 +211,7 @@ export const checkAIMealAccess = onCall(
   async (request) => {
     const userId = request.auth?.uid;
     if (userId === undefined) {
-      throw new HttpsError("unauthenticated", "Authentication is required");
+      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
     }
 
     if (await hasFreeAIMealAttempt(getFirestore(), userId)) {
@@ -219,7 +220,7 @@ export const checkAIMealAccess = onCall(
 
     const subscriptionAccess = await verifyAIMealSubscriptionAccess(userId);
     if (subscriptionAccess === "unavailable") {
-      throw new HttpsError("unavailable", "Could not verify subscription access");
+      throw new HttpsError("unavailable", getBackendErrorMessage("ERROR_SUBSCRIPTION_UNAVAILABLE"));
     }
     return subscriptionAccess === "subscribed";
   },
@@ -238,7 +239,7 @@ export const generateAIMeal = onCall(
     const userId = request.auth?.uid;
 
     if (userId === undefined) {
-      throw new HttpsError("unauthenticated", "Authentication is required");
+      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
     }
 
     return processCallableAIMeal(

@@ -27,6 +27,7 @@ import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
+import { getBackendErrorMessage, getLocalizedAIMealErrorMessage } from "./error-messages.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
 import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config.ts";
 
@@ -621,7 +622,7 @@ export function parseInlineMealImage(data: Record<string, unknown>): InlineMealI
 
   if (imageBase64 === null || imageBase64 === undefined) {
     if (imageContentType !== null && imageContentType !== undefined) {
-      throw new HttpsError("invalid-argument", "Image content type requires image data");
+      throw new HttpsError("invalid-argument", getBackendErrorMessage("ERROR_AI_MEAL_IMAGE_DATA_REQUIRED"));
     }
 
     return null;
@@ -634,7 +635,7 @@ export function parseInlineMealImage(data: Record<string, unknown>): InlineMealI
     (imageBlurHash !== null && imageBlurHash !== undefined &&
       (typeof imageBlurHash !== "string" || imageBlurHash.length > 100))
   ) {
-    throw new HttpsError("invalid-argument", "Invalid meal image data");
+    throw new HttpsError("invalid-argument", getBackendErrorMessage("ERROR_AI_MEAL_INVALID_IMAGE_DATA"));
   }
 
   const buffer = Buffer.from(imageBase64, "base64");
@@ -644,7 +645,7 @@ export function parseInlineMealImage(data: Record<string, unknown>): InlineMealI
     buffer.length > MAX_INLINE_MEAL_IMAGE_BYTES ||
     !isWebPImage(buffer)
   ) {
-    throw new HttpsError("invalid-argument", "Invalid meal image file");
+    throw new HttpsError("invalid-argument", getBackendErrorMessage("ERROR_AI_MEAL_INVALID_IMAGE_FILE"));
   }
 
   return {
@@ -665,7 +666,7 @@ export function parseAIMealCallableInput(value: unknown): AIMealCallableInput {
   const data = asRecord(value);
 
   if (data === null) {
-    throw new HttpsError("invalid-argument", "Meal request must be an object");
+    throw new HttpsError("invalid-argument", getBackendErrorMessage("ERROR_AI_MEAL_REQUEST_OBJECT_REQUIRED"));
   }
 
   const mealId = data.mealId;
@@ -675,7 +676,7 @@ export function parseAIMealCallableInput(value: unknown): AIMealCallableInput {
     !isAIMealRequestId(mealId) ||
     (languageCode !== "en" && languageCode !== "hr")
   ) {
-    throw new HttpsError("invalid-argument", "Invalid meal request");
+    throw new HttpsError("invalid-argument", getBackendErrorMessage("ERROR_AI_MEAL_INVALID_REQUEST"));
   }
 
   return {
@@ -687,30 +688,22 @@ export function parseAIMealCallableInput(value: unknown): AIMealCallableInput {
 
 /** Returns a short localized meal error suitable for direct display */
 export function getMealGenerationError(languageCode: string): string {
-  return languageCode === "en" ?
-    "Meal generation failed, try again" :
-    "Generiranje obroka nije uspjelo, pokušaj ponovno";
+  return getLocalizedAIMealErrorMessage("GENERATION", languageCode);
 }
 
 /** Returns a localized message when the photo contains no recognizable food or drink */
 export function getNoFoodInImageError(languageCode: string): string {
-  return languageCode === "en" ?
-    "No food or drink was recognized in this photo" :
-    "Na fotografiji nije prepoznata hrana ni piće";
+  return getLocalizedAIMealErrorMessage("NO_FOOD_IN_IMAGE", languageCode);
 }
 
 /** Returns localized guidance when a text description lacks identifiable items */
 export function getNoFoodInTextError(languageCode: string): string {
-  return languageCode === "en" ?
-    "Describe what you ate or drank" :
-    "Navedi hranu ili piće u opisu";
+  return getLocalizedAIMealErrorMessage("NO_FOOD_IN_TEXT", languageCode);
 }
 
 /** Returns a short localized image upload error suitable for direct display */
 export function getMealImageUploadError(languageCode: string): string {
-  return languageCode === "en" ?
-    "Image upload failed" :
-    "Prijenos slike nije uspio";
+  return getLocalizedAIMealErrorMessage("IMAGE_UPLOAD", languageCode);
 }
 
 /** Returns the server-only claim document paired with one meal */
@@ -860,9 +853,8 @@ export async function claimPendingAIMeal(
     const text = typeof mealData.originalText === "string" ? mealData.originalText.trim() : "";
     const descriptionLimit = getAIMealDescriptionLimit();
     if (text.length > descriptionLimit) {
-      const message = languageCode === "en" ?
-        `Use at most ${descriptionLimit} characters to describe your meal` :
-        `Za opis obroka upotrijebi najviše ${descriptionLimit} znakova`;
+      const message = getLocalizedAIMealErrorMessage("DESCRIPTION_LIMIT", languageCode)
+        .replaceAll("{limit}", String(descriptionLimit));
 
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
       rejectPendingAIMeal(transaction, mealReference, message);
@@ -917,9 +909,7 @@ export async function claimPendingAIMeal(
     }
 
     if (quota.retryAtMillis !== null || weeklySlotsReserved) {
-      const message = languageCode === "en" ?
-        "Meal limit reached, try later" :
-        "Dosegnuto je ograničenje obroka, pokušaj kasnije";
+      const message = getLocalizedAIMealErrorMessage("RATE_LIMIT", languageCode);
 
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
       rejectPendingAIMeal(transaction, mealReference, message);
@@ -1136,17 +1126,17 @@ export async function processCallableAIMeal(
   }
 
   if (claim.status === "not-ready") {
-    throw new HttpsError("failed-precondition", "Meal is not ready for generation");
+    throw new HttpsError("failed-precondition", getBackendErrorMessage("ERROR_AI_MEAL_NOT_READY"));
   }
 
   if (claim.status === "subscription-required") {
-    throw new HttpsError("permission-denied", "Weekly free AI meal limit reached", {
+    throw new HttpsError("permission-denied", getBackendErrorMessage("ERROR_AI_MEAL_WEEKLY_LIMIT"), {
       reason: claim.status,
     });
   }
 
   if (claim.status === "subscription-unavailable") {
-    throw new HttpsError("unavailable", "Could not verify subscription access", {
+    throw new HttpsError("unavailable", getBackendErrorMessage("ERROR_SUBSCRIPTION_UNAVAILABLE"), {
       reason: claim.status,
     });
   }

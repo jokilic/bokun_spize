@@ -4,6 +4,7 @@ import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion";
+import { getBackendErrorMessage } from "./error-messages";
 import {
   chunkDevices,
   DeviceRegistration,
@@ -37,7 +38,7 @@ export async function saveAndNotifySupportReply(
     Buffer.byteLength(messageId) > 1500 || messageId.includes("/") ||
     messageId === "." || messageId === ".." ||
     typeof rawText !== "string" || rawText.length > 5000 || rawText.trim().length === 0) {
-    throw new HttpsError("invalid-argument", "A valid contact message and reply are required");
+    throw new HttpsError("invalid-argument", getBackendErrorMessage("ERROR_SUPPORT_INVALID_REPLY"));
   }
 
   const text = rawText.trim();
@@ -47,12 +48,12 @@ export async function saveAndNotifySupportReply(
   const reservation = await firestore.runTransaction(async (transaction) => {
     const [admin, adminDeletion] = await transaction.getAll(users.doc(adminUid), deletionJobs.doc(adminUid));
     if (admin?.get("isAdmin") !== true || adminDeletion?.exists !== false) {
-      throw new HttpsError("permission-denied", "Administrator access is required");
+      throw new HttpsError("permission-denied", getBackendErrorMessage("ERROR_SUPPORT_ADMIN_REQUIRED"));
     }
 
     const contact = await transaction.get(contactReference);
     if (!contact.exists) {
-      throw new HttpsError("not-found", "Contact message no longer exists");
+      throw new HttpsError("not-found", getBackendErrorMessage("ERROR_SUPPORT_MESSAGE_NOT_FOUND"));
     }
 
     const existing = contact.get("reply");
@@ -63,12 +64,12 @@ export async function saveAndNotifySupportReply(
     const userUid = contact.get("userUid");
     if (typeof userUid !== "string" || userUid.length === 0 || userUid === "--" ||
       userUid.includes("/") || (await transaction.get(deletionJobs.doc(userUid))).exists) {
-      throw new HttpsError("failed-precondition", "The sender's account is unavailable");
+      throw new HttpsError("failed-precondition", getBackendErrorMessage("ERROR_SUPPORT_SENDER_UNAVAILABLE"));
     }
 
     const originalMessage = contact.get("message");
     if (typeof originalMessage !== "string") {
-      throw new HttpsError("failed-precondition", "The original contact message is unavailable");
+      throw new HttpsError("failed-precondition", getBackendErrorMessage("ERROR_SUPPORT_ORIGINAL_MESSAGE_UNAVAILABLE"));
     }
 
     const user = users.doc(userUid);
