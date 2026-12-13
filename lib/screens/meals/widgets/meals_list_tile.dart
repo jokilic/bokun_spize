@@ -96,7 +96,7 @@ class MealsListTile extends StatelessWidget {
               ),
           ],
           trailingActions: [
-            if (!isLoading) ...[
+            if (!isLoading && !hasError) ...[
               SwipeAction(
                 onTap: (handler) async {
                   await handler(false);
