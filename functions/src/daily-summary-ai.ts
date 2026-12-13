@@ -6,7 +6,7 @@ import { ApiError, GoogleGenAI } from "@google/genai";
 import { getApp } from "firebase-admin/app";
 import * as logger from "firebase-functions/logger";
 
-import { generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config";
+import { AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config";
 
 export { AI_MODEL_NAMES } from "./ai-config";
 
@@ -245,6 +245,7 @@ export async function generateDailySummaryBodies(
             systemInstruction: DAILY_SUMMARY_SYSTEM_INSTRUCTION,
             responseMimeType: "application/json",
             responseJsonSchema: DAILY_SUMMARY_RESPONSE_SCHEMA,
+            thinkingConfig: { thinkingLevel: AI_THINKING_LEVEL },
             temperature: 0.4,
             maxOutputTokens,
           },

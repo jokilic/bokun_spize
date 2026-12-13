@@ -1,11 +1,16 @@
+import { ThinkingLevel } from "@google/genai";
+
+/** Thinking level for all models and generation requests */
+export const AI_THINKING_LEVEL = ThinkingLevel.LOW;
+
 /** Ordered Gemini models for all AI generation requests */
 export const AI_MODEL_NAMES = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
   "gemini-3.8-flash",
   "gemini-3.7-flash",
   "gemini-3.6-flash",
   "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
 ] as const;
 
 export type AIModelName = typeof AI_MODEL_NAMES[number];

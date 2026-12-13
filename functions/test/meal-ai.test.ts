@@ -254,7 +254,7 @@ describe("AI meal generation cost controls", () => {
       expect(request.config).toMatchObject({
         httpOptions: {retryOptions: {attempts: 1}},
         mediaResolution: "MEDIA_RESOLUTION_MEDIUM",
-        thinkingConfig: {thinkingLevel: "MINIMAL"},
+        thinkingConfig: {thinkingLevel: "LOW"},
         maxOutputTokens: 4096,
       });
       expect(request.config.responseJsonSchema.properties.status.enum)

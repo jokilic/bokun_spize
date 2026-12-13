@@ -8,7 +8,6 @@ import {
   GoogleGenAI,
   MediaResolution,
   type Part,
-  ThinkingLevel,
 } from "@google/genai";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
@@ -29,7 +28,7 @@ import { HttpsError } from "firebase-functions/v2/https";
 
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
-import { type AIModelName, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config.ts";
+import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config.ts";
 
 /** Localized text generated once for each supported app language */
 export interface GeneratedLocalizedText {
@@ -566,7 +565,7 @@ export async function generateMealWithModel(
         responseMimeType: "application/json",
         responseJsonSchema: getMealGenerationResponseSchema(hasImage),
         mediaResolution: MediaResolution.MEDIA_RESOLUTION_MEDIUM,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+        thinkingConfig: { thinkingLevel: AI_THINKING_LEVEL },
         maxOutputTokens,
       },
     });
