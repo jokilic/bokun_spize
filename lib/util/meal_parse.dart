@@ -18,10 +18,9 @@ String? getLocalizedString(
 /// Checks whether a food has a bilingual name or unit
 bool hasLocalizedFoodText(Object? food) => food is Map && (food['name'] is Map || food['unit'] is Map);
 
-/// Reads both error translations or reuses the original message from a legacy meal
+/// Reads the English and Croatian translations of a stored meal error
 MealError? parseMealError(Object? value) => switch (value) {
   {'en': final String en, 'hr': final String hr} => (en: en, hr: hr),
-  final String text => (en: text, hr: text),
   _ => null,
 };
 
