@@ -576,7 +576,11 @@ class _EntranceScreenState extends State<EntranceScreen> {
                           child: Text.rich(
                             key: ValueKey(showLogin),
                             TextSpan(
-                              text: showLogin ? 'entranceNewToBokunSpize'.tr() : 'entranceYouHaveAnAccount'.tr(),
+                              text: showLogin
+                                  ? 'entranceNewToApp'.tr(
+                                      args: ['appName'.tr()],
+                                    )
+                                  : 'entranceYouHaveAnAccount'.tr(),
                               children: [
                                 const WidgetSpan(
                                   child: SizedBox(width: 4),

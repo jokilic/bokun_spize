@@ -281,7 +281,11 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       /// Show whether the subscription check failed or the weekly allowance was used up
       showSnackbar(
         context,
-        text: (error == AIMealAccessError.unavailable ? 'subscriptionCheckUnavailable' : 'aiMealWeeklyLimitReached').tr(),
+        text: error == AIMealAccessError.unavailable
+            ? 'subscriptionCheckUnavailable'.tr()
+            : 'aiMealWeeklyLimitReached'.tr(
+                args: ['appName'.tr()],
+              ),
         icon: PhosphorIconsBold.warningOctagon,
       );
     } on AIMealQuotaError catch (error) {

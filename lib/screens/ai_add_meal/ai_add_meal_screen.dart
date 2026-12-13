@@ -951,7 +951,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                       ),
                       child: Text(
                         aiMealAccess == false
-                            ? 'upgradeToBokunPlus'.tr(
+                            ? 'activateApp'.tr(
                                 args: ['appName'.tr()],
                               )
                             : 'logMeal'.tr(),
