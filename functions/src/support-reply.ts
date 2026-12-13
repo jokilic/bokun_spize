@@ -11,6 +11,7 @@ import {
   getActiveNotificationDevices,
   groupDevicesByLocale,
 } from "./dispatcher";
+import { getSupportedLocale } from "./notification-config";
 
 export type SupportReplyPushStatus = "pending" | "accepted" | "partial" | "noDevices" | "failed";
 
@@ -109,7 +110,9 @@ export async function notifySupportReply(
   sentAt: Date,
 ): Promise<SupportReplyPushStatus> {
   try {
-    const devices = await getActiveNotificationDevices(user, sentAt, "en");
+    const preferences = await user.collection("notificationSettings").doc("preferences").get();
+    const defaultLocale = getSupportedLocale(preferences.get("locale"));
+    const devices = await getActiveNotificationDevices(user, sentAt, defaultLocale);
     if (devices.length === 0) {
       return "noDevices";
     }
@@ -154,7 +157,7 @@ export async function notifySupportReply(
     }
     return accepted > 0 ? "partial" : "failed";
   } catch {
-    logger.warn("Loading support reply notification devices failed", { messageId });
+    logger.warn("Preparing support reply notification delivery failed", { messageId });
     return "failed";
   }
 }
