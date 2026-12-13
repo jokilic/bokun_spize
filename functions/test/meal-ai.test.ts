@@ -16,7 +16,9 @@ import {
   hasFreeAIMealAttempt,
   isPendingAIMeal,
   MAX_AI_MEAL_DESCRIPTION_LENGTH,
+  MealResponseError,
   NoFoodInImageError,
+  NoFoodInTextError,
   parseAIMealCallableInput,
   parseGeneratedMeal,
 } from "../src/meal-ai";
@@ -60,7 +62,7 @@ describe("localized AI meals", () => {
           nutrition,
         }],
       },
-    }));
+    }), false);
 
     expect(meal.name.en).toBe("Chicken salad");
     expect(meal.name.hr).toBe("Pileća salata");
@@ -72,12 +74,6 @@ describe("localized AI meals", () => {
     expect(meal.foods[0].name.en).toBe("Chicken");
     expect(meal.foods[0].name.hr).toBe("Piletina");
     expect(meal.foods[0].nutrition).toEqual(nutrition);
-  });
-
-  it("rejects an image classified as containing no food or drink", () => {
-    expect(() => parseGeneratedMeal(JSON.stringify({
-      status: "no_food_in_image",
-    }))).toThrow(NoFoodInImageError);
   });
 
   it("passes callable WebP bytes to Gemini as inline data", () => {
@@ -261,17 +257,21 @@ describe("AI meal generation cost controls", () => {
         thinkingConfig: {thinkingLevel: "MINIMAL"},
         maxOutputTokens: 4096,
       });
+      expect(request.config.responseJsonSchema.properties.status.enum)
+        .toEqual(["meal", input.imageBase64 === null ? "no_food_in_text" : "no_food_in_image"]);
     }
   });
 
   /** Preserves the response error after every model fails validation */
   it.each([
-    {kind: "invalid JSON", text: "invalid JSON", error: SyntaxError},
-    {kind: "no food", text: '{"status":"no_food_in_image"}', error: NoFoodInImageError},
-  ])("exhausts the model list when every response is classified as $kind", async ({text, error}) => {
+    {kind: "invalid JSON", input: photoMeal, text: "invalid JSON", error: SyntaxError},
+    {kind: "no food in the photo", input: photoMeal, text: '{"status":"no_food_in_image"}', error: NoFoodInImageError},
+    {kind: "no food in the description", input: textMeal, text: '{"status":"no_food_in_text"}', error: NoFoodInTextError},
+    {kind: "a photo response to text", input: textMeal, text: '{"status":"no_food_in_image"}', error: MealResponseError},
+  ])("exhausts the model list when every response is classified as $kind", async ({input, text, error}) => {
     const generateContent = vi.fn().mockResolvedValue({text} satisfies Pick<GenerateContentResponse, "text">);
 
-    await expect(generateMeal(photoMeal, {generateContent})).rejects.toThrow(error);
+    await expect(generateMeal(input, {generateContent})).rejects.toThrow(error);
     expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual(AI_MODEL_NAMES);
   });
 });

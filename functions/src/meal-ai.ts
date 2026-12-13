@@ -93,6 +93,9 @@ export interface GeneratedMealResult {
 /** Signals that the supplied photo has no recognizable food or drink */
 export class NoFoodInImageError extends Error { }
 
+/** Signals that the description does not identify any food or drink */
+export class NoFoodInTextError extends Error { }
+
 /** Identifies a model response validation failure without exposing generated content */
 export class MealResponseError extends Error {
   constructor(
@@ -117,6 +120,9 @@ export function getMealGenerationFailureDetails(error: unknown) {
   }
   if (error instanceof NoFoodInImageError) {
     return { reason: "no_food_in_image" };
+  }
+  if (error instanceof NoFoodInTextError) {
+    return { reason: "no_food_in_text" };
   }
   return { reason: "unexpected_error", errorType: error instanceof Error ? error.name : "unknown" };
 }
@@ -219,7 +225,7 @@ export type AIMealReservation = { mealId: string; claimedAt: Timestamp };
 export const MEAL_SYSTEM_INSTRUCTION = `
 Extract what the user ate or drank from the image, text (in any language), or both.
 
-If an attached image is unrelated or shows no recognizable food, drink, or edible ingredient, return only {"status":"no_food_in_image"}, even if the text describes food. Otherwise return status "meal" with the extracted items and nutrition in the meal object. Include every identified drink, including zero-calorie drinks. Estimate unclear portions and use typical nutrition values when needed.
+If an attached image is unrelated or shows no recognizable food, drink, or edible ingredient, return only {"status":"no_food_in_image"}, even if the text describes food. When there is no attached image and the text does not identify any food or drink, return only {"status":"no_food_in_text"}. Otherwise return status "meal" with the extracted items and nutrition in the meal object. Include every identified drink, including zero-calorie drinks. Estimate unclear portions and use typical nutrition values when needed.
 
 Write equivalent English and Croatian assessments in mealSummary, each with 2-3 short sentences and at most 500 characters. It doesn't have to be literal translation from other language, modify so it fits the relevant language, but the idea is to mostly say the same.
 
@@ -338,17 +344,19 @@ export const MEAL_RESPONSE_SCHEMA: Record<string, unknown> = {
   },
 };
 
-/** Lets Gemini report an unrelated image without supplying meal data */
-export const MEAL_GENERATION_RESPONSE_SCHEMA: Record<string, unknown> = {
-  type: "object",
-  propertyOrdering: ["status", "meal"],
-  required: ["status"],
-  additionalProperties: false,
-  properties: {
-    status: { type: "string", enum: ["meal", "no_food_in_image"] },
-    meal: MEAL_RESPONSE_SCHEMA,
-  },
-};
+/** Limits Gemini's classification to the input supplied with the request */
+export function getMealGenerationResponseSchema(hasImage: boolean): Record<string, unknown> {
+  return {
+    type: "object",
+    propertyOrdering: ["status", "meal"],
+    required: ["status"],
+    additionalProperties: false,
+    properties: {
+      status: { type: "string", enum: ["meal", hasImage ? "no_food_in_image" : "no_food_in_text"] },
+      meal: MEAL_RESPONSE_SCHEMA,
+    },
+  };
+}
 
 /** Returns a record only for non-array object values */
 export function asRecord(value: unknown): Record<string, unknown> | null {
@@ -447,14 +455,17 @@ export function parseGeneratedFood(value: unknown): GeneratedFood {
 }
 
 /** Parses and validates one compact Gemini meal response */
-export function parseGeneratedMeal(text: string | undefined): GeneratedMeal {
+export function parseGeneratedMeal(text: string | undefined, hasImage: boolean): GeneratedMeal {
   if (text === undefined) {
     throw new MealResponseError("missing_response", "AI returned no meal data");
   }
 
   const response = asRecord(JSON.parse(text));
-  if (response?.status === "no_food_in_image") {
+  if (hasImage && response?.status === "no_food_in_image") {
     throw new NoFoodInImageError("Meal photo contains no recognizable food or drink");
+  }
+  if (!hasImage && response?.status === "no_food_in_text") {
+    throw new NoFoodInTextError("Meal description does not identify any food or drink");
   }
 
   const meal = response?.status === "meal" ? asRecord(response.meal) : null;
@@ -538,6 +549,7 @@ export async function generateMealWithModel(
   input: MealGenerationInput,
 ): Promise<GeneratedMealResult> {
   const parts = buildMealContentParts(input);
+  const hasImage = parts.some((part) => part.inlineData !== undefined);
   const maxOutputTokens = getAIIntegerSetting("AI_MEAL_MAX_OUTPUT_TOKENS", AI_MEAL_MAX_OUTPUT_TOKENS);
   const start = Date.now();
   let response: GenerateContentResponse | undefined;
@@ -552,21 +564,21 @@ export async function generateMealWithModel(
         httpOptions: { retryOptions: { attempts: 1 } },
         systemInstruction: MEAL_SYSTEM_INSTRUCTION,
         responseMimeType: "application/json",
-        responseJsonSchema: MEAL_GENERATION_RESPONSE_SCHEMA,
+        responseJsonSchema: getMealGenerationResponseSchema(hasImage),
         mediaResolution: MediaResolution.MEDIA_RESOLUTION_MEDIUM,
         thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         maxOutputTokens,
       },
     });
 
-    const meal = parseGeneratedMeal(response.text);
-    if (input.imageBase64 !== null && meal.foods.length === 0) {
+    const meal = parseGeneratedMeal(response.text, hasImage);
+    if (hasImage && meal.foods.length === 0) {
       throw new MealResponseError("missing_foods", "AI returned an image-based meal without any food or drink items");
     }
 
     return { meal, modelName: model };
   } catch (error) {
-    outcome = error instanceof NoFoodInImageError ? "no-food" : "failed";
+    outcome = error instanceof NoFoodInImageError || error instanceof NoFoodInTextError ? "no-food" : "failed";
     failureDetails = getMealGenerationFailureDetails(error);
     throw error;
   } finally {
@@ -576,7 +588,7 @@ export async function generateMealWithModel(
       outcome,
       ...failureDetails,
       latencyMillis: Date.now() - start,
-      hasImage: input.imageBase64 !== null,
+      hasImage,
       finishReason: response?.candidates?.[0]?.finishReason,
       promptTokenCount: usage?.promptTokenCount,
       cachedContentTokenCount: usage?.cachedContentTokenCount,
@@ -686,6 +698,13 @@ export function getNoFoodInImageError(languageCode: string): string {
   return languageCode === "en" ?
     "No food or drink was recognized in this photo" :
     "Na fotografiji nije prepoznata hrana ni piće";
+}
+
+/** Returns localized guidance when a text description lacks identifiable items */
+export function getNoFoodInTextError(languageCode: string): string {
+  return languageCode === "en" ?
+    "Describe what you ate or drank" :
+    "Navedi hranu ili piće u opisu";
 }
 
 /** Returns a short localized image upload error suitable for direct display */
@@ -1170,8 +1189,12 @@ export async function processCallableAIMeal(
     }
 
     const failure = generationOutcome.reason;
-    const noFoodInImage = failure instanceof NoFoodInImageError;
-    if (!noFoodInImage) {
+    let message = getMealGenerationError(input.languageCode);
+    if (failure instanceof NoFoodInImageError) {
+      message = getNoFoodInImageError(input.languageCode);
+    } else if (failure instanceof NoFoodInTextError) {
+      message = getNoFoodInTextError(input.languageCode);
+    } else {
       logger.write({
         severity: "ERROR",
         message: "AI meal generation failed",
@@ -1181,9 +1204,6 @@ export async function processCallableAIMeal(
       });
     }
 
-    const message = noFoodInImage ?
-      getNoFoodInImageError(input.languageCode) :
-      getMealGenerationError(input.languageCode);
     await finalizePendingAIMeal(mealReference, leaseId, {
       isLoading: false,
       errors: [message],

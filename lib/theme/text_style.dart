@@ -205,9 +205,11 @@ class BokunSpizeTextStyles {
   static const TextStyle smallButton = dateTimeButton;
 
   static const TextStyle fabText = TextStyle(
-    fontFamily: epilogueFontFamily,
-    fontSize: 15,
+    fontFamily: plusJakartaSansFontFamily,
+    fontSize: 14,
     fontWeight: FontWeight.w700,
+    height: 1,
+    leadingDistribution: TextLeadingDistribution.even,
   );
 
   ///

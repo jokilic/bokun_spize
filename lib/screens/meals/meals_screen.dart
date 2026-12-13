@@ -228,33 +228,28 @@ class _MealsScreenState extends State<MealsScreen> {
                         /// FREE AI CALLS
                         ///
                         Positioned(
-                          top: -8,
-                          right: -2,
+                          top: -2,
+                          right: 0,
                           child: IgnorePointer(
                             child: AnimatedOpacity(
                               opacity: showAllowanceBadge ? 1 : 0,
                               duration: BokunSpizeDurations.animation,
                               curve: Curves.easeIn,
-                              child: Container(
+                              child: Badge(
                                 alignment: Alignment.center,
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: useRedAllowanceBadge ? BokunSpizeColors.red : context.colors.protein,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: showUnlimitedAIMeals
+                                padding: const EdgeInsets.all(4),
+                                backgroundColor: useRedAllowanceBadge ? BokunSpizeColors.red : context.colors.protein,
+                                textColor: context.colors.buttonText,
+                                textStyle: context.textStyles.fabText,
+                                label: showUnlimitedAIMeals
                                     ? PhosphorIcon(
                                         PhosphorIconsBold.infinity,
                                         color: context.colors.buttonText,
                                         size: 16,
                                       )
-                                    : FractionalTranslation(
-                                        translation: const Offset(0, 0.09),
-                                        child: Text(
-                                          remainingFreeAICalls?.toString() ?? '',
-                                          style: context.textStyles.fabText,
-                                          textAlign: TextAlign.center,
-                                        ),
+                                    : Text(
+                                        remainingFreeAICalls?.toString() ?? '',
+                                        textAlign: TextAlign.center,
                                       ),
                               ),
                             ),
