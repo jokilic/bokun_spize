@@ -1,5 +1,6 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
+- [ ] Properly test AI & Manual meal generation - enter error text and such...
 - [ ] Implement Plus having access to all data for Walks and free users only latest 7 days
 - [ ] Implement anouncement notifications
 - [ ] Add simplified info how calories are counted

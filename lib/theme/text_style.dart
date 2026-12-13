@@ -431,6 +431,12 @@ class BokunSpizeTextStyles {
     fontWeight: FontWeight.w500,
   );
 
+  static const TextStyle macroCardInfo = TextStyle(
+    fontFamily: plusJakartaSansFontFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+  );
+
   static const TextStyle infoCardTitle = TextStyle(
     fontFamily: epilogueFontFamily,
     fontSize: 16,
@@ -582,6 +588,7 @@ enum BokunSpizeTextStyleToken {
   macroCardTitle(BokunSpizeTextStyles.macroCardTitle),
   macroCardValue(BokunSpizeTextStyles.macroCardValue),
   macroCardDetail(BokunSpizeTextStyles.macroCardDetail),
+  macroCardInfo(BokunSpizeTextStyles.macroCardInfo),
   infoCardTitle(BokunSpizeTextStyles.infoCardTitle),
   infoCardDescription(BokunSpizeTextStyles.infoCardDescription),
   goalCalculationLabel(BokunSpizeTextStyles.goalCalculationLabel),
@@ -683,6 +690,7 @@ class BokunSpizeTextThemesExtension extends ThemeExtension<BokunSpizeTextThemesE
   TextStyle get macroCardTitle => resolve(BokunSpizeTextStyleToken.macroCardTitle);
   TextStyle get macroCardValue => resolve(BokunSpizeTextStyleToken.macroCardValue);
   TextStyle get macroCardDetail => resolve(BokunSpizeTextStyleToken.macroCardDetail);
+  TextStyle get macroCardInfo => resolve(BokunSpizeTextStyleToken.macroCardInfo);
   TextStyle get infoCardTitle => resolve(BokunSpizeTextStyleToken.infoCardTitle);
   TextStyle get infoCardDescription => resolve(BokunSpizeTextStyleToken.infoCardDescription);
   TextStyle get goalCalculationLabel => resolve(BokunSpizeTextStyleToken.goalCalculationLabel);
@@ -813,6 +821,9 @@ BokunSpizeTextThemesExtension getTextThemesExtension({
     color: colorsExtension.text.withValues(alpha: 0.7),
   );
   styles[BokunSpizeTextStyleToken.macroCardDetail] = BokunSpizeTextStyleToken.macroCardDetail.style.copyWith(
+    color: colorsExtension.text.withValues(alpha: 0.75),
+  );
+  styles[BokunSpizeTextStyleToken.macroCardInfo] = BokunSpizeTextStyleToken.macroCardInfo.style.copyWith(
     color: colorsExtension.text.withValues(alpha: 0.75),
   );
   styles[BokunSpizeTextStyleToken.infoCardDescription] = BokunSpizeTextStyleToken.infoCardDescription.style.copyWith(

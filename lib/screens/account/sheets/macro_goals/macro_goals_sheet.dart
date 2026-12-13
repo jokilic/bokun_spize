@@ -635,89 +635,113 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                           borderRadius: BorderRadius.circular(listTileRadius / 2),
                                           color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
                                         ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             ///
-                                            /// NAME
+                                            /// MAIN INFO
                                             ///
-                                            Expanded(
-                                              child: Row(
-                                                children: [
-                                                  Container(
-                                                    height: 12,
-                                                    width: 12,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      color: context.colors.protein,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 10),
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        ///
-                                                        /// TITLE
-                                                        ///
-                                                        Text(
-                                                          'protein'.tr(),
-                                                          style: context.textStyles.macroCardTitle,
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                ///
+                                                /// NAME
+                                                ///
+                                                Expanded(
+                                                  child: Row(
+                                                    children: [
+                                                      Container(
+                                                        height: 12,
+                                                        width: 12,
+                                                        decoration: BoxDecoration(
+                                                          shape: BoxShape.circle,
+                                                          color: context.colors.protein,
                                                         ),
+                                                      ),
+                                                      const SizedBox(width: 10),
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            ///
+                                                            /// TITLE
+                                                            ///
+                                                            Text(
+                                                              'protein'.tr(),
+                                                              style: context.textStyles.macroCardTitle,
+                                                            ),
 
-                                                        ///
-                                                        /// PERCENTAGE
-                                                        ///
-                                                        AnimatedDigitWidget(
-                                                          value: proteinPercentage.round(),
-                                                          suffix: '% ${'dailyIntake'.tr()}',
+                                                            ///
+                                                            /// PERCENTAGE
+                                                            ///
+                                                            AnimatedDigitWidget(
+                                                              value: proteinPercentage.round(),
+                                                              suffix: '% ${'dailyIntake'.tr()}',
+                                                              loop: false,
+                                                              curve: Curves.easeIn,
+                                                              textStyle: context.textStyles.macroCardDetail,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+
+                                                ///
+                                                /// VALUE
+                                                ///
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                                    children: [
+                                                      ///
+                                                      /// GRAMS
+                                                      ///
+                                                      Align(
+                                                        alignment: Alignment.centerRight,
+                                                        child: AnimatedDigitWidget(
+                                                          value: currentProtein.round(),
+                                                          suffix: 'gramUnit'.tr(),
+                                                          loop: false,
+                                                          curve: Curves.easeIn,
+                                                          textStyle: context.textStyles.macroCardValue,
+                                                        ),
+                                                      ),
+
+                                                      ///
+                                                      /// CALORIES
+                                                      ///
+                                                      Align(
+                                                        alignment: Alignment.centerRight,
+                                                        child: AnimatedDigitWidget(
+                                                          value: proteinCalories.round(),
+                                                          suffix: ' ${'caloriesUnit'.tr()}',
                                                           loop: false,
                                                           curve: Curves.easeIn,
                                                           textStyle: context.textStyles.macroCardDetail,
                                                         ),
-                                                      ],
-                                                    ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                ],
-                                              ),
+                                                ),
+                                              ],
                                             ),
+                                            const SizedBox(height: 8),
 
                                             ///
-                                            /// VALUE
+                                            /// EXPLANATION
                                             ///
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.end,
-                                                children: [
-                                                  ///
-                                                  /// GRAMS
-                                                  ///
-                                                  Align(
-                                                    alignment: Alignment.centerRight,
-                                                    child: AnimatedDigitWidget(
-                                                      value: currentProtein.round(),
-                                                      suffix: 'gramUnit'.tr(),
-                                                      loop: false,
-                                                      curve: Curves.easeIn,
-                                                      textStyle: context.textStyles.macroCardValue,
-                                                    ),
-                                                  ),
-
-                                                  ///
-                                                  /// CALORIES
-                                                  ///
-                                                  Align(
-                                                    alignment: Alignment.centerRight,
-                                                    child: AnimatedDigitWidget(
-                                                      value: proteinCalories.round(),
-                                                      suffix: ' ${'caloriesUnit'.tr()}',
-                                                      loop: false,
-                                                      curve: Curves.easeIn,
-                                                      textStyle: context.textStyles.macroCardDetail,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
+                                            Text(
+                                              // TODO
+                                              'Daily protein is calculated at 1.6g per kilogram of your body weight.',
+                                              style: context.textStyles.macroCardInfo,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              // TODO
+                                              'Each gram of protein counts as 4 calories toward your daily calorie goal.',
+                                              style: context.textStyles.macroCardInfo,
                                             ),
                                           ],
                                         ),
@@ -744,89 +768,113 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                           borderRadius: BorderRadius.circular(listTileRadius / 2),
                                           color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
                                         ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             ///
-                                            /// NAME
+                                            /// MAIN INFO
                                             ///
-                                            Expanded(
-                                              child: Row(
-                                                children: [
-                                                  Container(
-                                                    height: 12,
-                                                    width: 12,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      color: context.colors.carbs,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 10),
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        ///
-                                                        /// TITLE
-                                                        ///
-                                                        Text(
-                                                          'carbs'.tr(),
-                                                          style: context.textStyles.macroCardTitle,
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                ///
+                                                /// NAME
+                                                ///
+                                                Expanded(
+                                                  child: Row(
+                                                    children: [
+                                                      Container(
+                                                        height: 12,
+                                                        width: 12,
+                                                        decoration: BoxDecoration(
+                                                          shape: BoxShape.circle,
+                                                          color: context.colors.carbs,
                                                         ),
+                                                      ),
+                                                      const SizedBox(width: 10),
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            ///
+                                                            /// TITLE
+                                                            ///
+                                                            Text(
+                                                              'carbs'.tr(),
+                                                              style: context.textStyles.macroCardTitle,
+                                                            ),
 
-                                                        ///
-                                                        /// PERCENTAGE
-                                                        ///
-                                                        AnimatedDigitWidget(
-                                                          value: carbsPercentage.round(),
-                                                          suffix: '% ${'dailyIntake'.tr()}',
+                                                            ///
+                                                            /// PERCENTAGE
+                                                            ///
+                                                            AnimatedDigitWidget(
+                                                              value: carbsPercentage.round(),
+                                                              suffix: '% ${'dailyIntake'.tr()}',
+                                                              loop: false,
+                                                              curve: Curves.easeIn,
+                                                              textStyle: context.textStyles.macroCardDetail,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+
+                                                ///
+                                                /// VALUE
+                                                ///
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                                    children: [
+                                                      ///
+                                                      /// GRAMS
+                                                      ///
+                                                      Align(
+                                                        alignment: Alignment.centerRight,
+                                                        child: AnimatedDigitWidget(
+                                                          value: currentCarbs.round(),
+                                                          suffix: 'gramUnit'.tr(),
+                                                          loop: false,
+                                                          curve: Curves.easeIn,
+                                                          textStyle: context.textStyles.macroCardValue,
+                                                        ),
+                                                      ),
+
+                                                      ///
+                                                      /// CALORIES
+                                                      ///
+                                                      Align(
+                                                        alignment: Alignment.centerRight,
+                                                        child: AnimatedDigitWidget(
+                                                          value: carbsCalories.round(),
+                                                          suffix: ' ${'caloriesUnit'.tr()}',
                                                           loop: false,
                                                           curve: Curves.easeIn,
                                                           textStyle: context.textStyles.macroCardDetail,
                                                         ),
-                                                      ],
-                                                    ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                ],
-                                              ),
+                                                ),
+                                              ],
                                             ),
+                                            const SizedBox(height: 8),
 
                                             ///
-                                            /// VALUE
+                                            /// EXPLANATION
                                             ///
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.end,
-                                                children: [
-                                                  ///
-                                                  /// GRAMS
-                                                  ///
-                                                  Align(
-                                                    alignment: Alignment.centerRight,
-                                                    child: AnimatedDigitWidget(
-                                                      value: currentCarbs.round(),
-                                                      suffix: 'gramUnit'.tr(),
-                                                      loop: false,
-                                                      curve: Curves.easeIn,
-                                                      textStyle: context.textStyles.macroCardValue,
-                                                    ),
-                                                  ),
-
-                                                  ///
-                                                  /// CALORIES
-                                                  ///
-                                                  Align(
-                                                    alignment: Alignment.centerRight,
-                                                    child: AnimatedDigitWidget(
-                                                      value: carbsCalories.round(),
-                                                      suffix: ' ${'caloriesUnit'.tr()}',
-                                                      loop: false,
-                                                      curve: Curves.easeIn,
-                                                      textStyle: context.textStyles.macroCardDetail,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
+                                            Text(
+                                              // TODO
+                                              'Calories are subtracted from protein & fat calculated from your daily calorie goal.',
+                                              style: context.textStyles.macroCardInfo,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              // TODO
+                                              'Remaining calories are divided by 4 to get your carb goal in grams.',
+                                              style: context.textStyles.macroCardInfo,
                                             ),
                                           ],
                                         ),
@@ -853,89 +901,113 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
                                           borderRadius: BorderRadius.circular(listTileRadius / 2),
                                           color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
                                         ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             ///
-                                            /// NAME
+                                            /// MAIN INFO
                                             ///
-                                            Expanded(
-                                              child: Row(
-                                                children: [
-                                                  Container(
-                                                    height: 12,
-                                                    width: 12,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      color: context.colors.fat,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 10),
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        ///
-                                                        /// TITLE
-                                                        ///
-                                                        Text(
-                                                          'fats'.tr(),
-                                                          style: context.textStyles.macroCardTitle,
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                ///
+                                                /// NAME
+                                                ///
+                                                Expanded(
+                                                  child: Row(
+                                                    children: [
+                                                      Container(
+                                                        height: 12,
+                                                        width: 12,
+                                                        decoration: BoxDecoration(
+                                                          shape: BoxShape.circle,
+                                                          color: context.colors.fat,
                                                         ),
+                                                      ),
+                                                      const SizedBox(width: 10),
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            ///
+                                                            /// TITLE
+                                                            ///
+                                                            Text(
+                                                              'fats'.tr(),
+                                                              style: context.textStyles.macroCardTitle,
+                                                            ),
 
-                                                        ///
-                                                        /// PERCENTAGE
-                                                        ///
-                                                        AnimatedDigitWidget(
-                                                          value: fatPercentage.round(),
-                                                          suffix: '% ${'dailyIntake'.tr()}',
+                                                            ///
+                                                            /// PERCENTAGE
+                                                            ///
+                                                            AnimatedDigitWidget(
+                                                              value: fatPercentage.round(),
+                                                              suffix: '% ${'dailyIntake'.tr()}',
+                                                              loop: false,
+                                                              curve: Curves.easeIn,
+                                                              textStyle: context.textStyles.macroCardDetail,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+
+                                                ///
+                                                /// VALUE
+                                                ///
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                                    children: [
+                                                      ///
+                                                      /// GRAMS
+                                                      ///
+                                                      Align(
+                                                        alignment: Alignment.centerRight,
+                                                        child: AnimatedDigitWidget(
+                                                          value: currentFat.round(),
+                                                          suffix: 'gramUnit'.tr(),
+                                                          loop: false,
+                                                          curve: Curves.easeIn,
+                                                          textStyle: context.textStyles.macroCardValue,
+                                                        ),
+                                                      ),
+
+                                                      ///
+                                                      /// CALORIES
+                                                      ///
+                                                      Align(
+                                                        alignment: Alignment.centerRight,
+                                                        child: AnimatedDigitWidget(
+                                                          value: fatCalories.round(),
+                                                          suffix: ' ${'caloriesUnit'.tr()}',
                                                           loop: false,
                                                           curve: Curves.easeIn,
                                                           textStyle: context.textStyles.macroCardDetail,
                                                         ),
-                                                      ],
-                                                    ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                ],
-                                              ),
+                                                ),
+                                              ],
                                             ),
+                                            const SizedBox(height: 8),
 
                                             ///
-                                            /// VALUE
+                                            /// EXPLANATION
                                             ///
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.end,
-                                                children: [
-                                                  ///
-                                                  /// GRAMS
-                                                  ///
-                                                  Align(
-                                                    alignment: Alignment.centerRight,
-                                                    child: AnimatedDigitWidget(
-                                                      value: currentFat.round(),
-                                                      suffix: 'gramUnit'.tr(),
-                                                      loop: false,
-                                                      curve: Curves.easeIn,
-                                                      textStyle: context.textStyles.macroCardValue,
-                                                    ),
-                                                  ),
-
-                                                  ///
-                                                  /// CALORIES
-                                                  ///
-                                                  Align(
-                                                    alignment: Alignment.centerRight,
-                                                    child: AnimatedDigitWidget(
-                                                      value: fatCalories.round(),
-                                                      suffix: ' ${'caloriesUnit'.tr()}',
-                                                      loop: false,
-                                                      curve: Curves.easeIn,
-                                                      textStyle: context.textStyles.macroCardDetail,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
+                                            Text(
+                                              // TODO
+                                              'Daily fat is calculated at 0.8g per kilogram of your body weight.',
+                                              style: context.textStyles.macroCardInfo,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              // TODO
+                                              'Each gram of fat counts as 9 calories toward your daily calorie goal.',
+                                              style: context.textStyles.macroCardInfo,
                                             ),
                                           ],
                                         ),
