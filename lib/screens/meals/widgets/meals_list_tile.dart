@@ -32,9 +32,10 @@ class MealsListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final languageCode = context.locale.languageCode;
     final isLoading = meal.isLoading;
     final hasError = meal.errors?.isNotEmpty ?? false;
-    final errorText = hasError ? meal.errors!.join('\n') : null;
+    final errorText = hasError ? meal.errors!.map((error) => languageCode == 'hr' ? error.hr : error.en).join('\n') : null;
 
     final titleText = isLoading
         ? meal.originalText ?? '📷'
@@ -46,7 +47,7 @@ class MealsListTile extends StatelessWidget {
       date: meal.mealDateTime,
       dateFormat: 'HH:mm',
       useTodayYesterdayTomorrow: false,
-      languageCode: context.locale.languageCode,
+      languageCode: languageCode,
     );
 
     final primaryColor =

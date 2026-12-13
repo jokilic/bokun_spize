@@ -7,6 +7,8 @@ import '../screens/account/account_controller.dart';
 
 typedef MealSummary = ({String en, String hr, MealType? mealType});
 
+typedef MealError = ({String en, String hr});
+
 typedef AIMealResult = ({String? words, DateTime? dateTime, File? imageFile});
 
 typedef AIMealAllowance = ({bool weeklyLimitEnabled, int? remainingFreeAICalls});

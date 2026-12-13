@@ -40,7 +40,7 @@ class Meal {
   final String? originalText;
   final bool isLoading;
   final DateTime? createdAt;
-  final List<String>? errors;
+  final List<MealError>? errors;
   final String? imageStoragePath;
   final String? imageBlurHash;
   final MealMetadata metadata;
@@ -75,7 +75,7 @@ class Meal {
     List<Food>? foods,
     String? originalText,
     bool? isLoading,
-    List<String>? errors,
+    List<MealError>? errors,
     String? imageStoragePath,
     String? imageBlurHash,
     MealMetadata? metadata,
@@ -105,7 +105,7 @@ class Meal {
     required DateTime mealDateTime,
     required String? originalText,
     required bool isLoading,
-    required List<String>? errors,
+    required List<MealError>? errors,
     required String? imageStoragePath,
     required String? imageBlurHash,
     Map<String, dynamic>? localizedData,
@@ -151,6 +151,7 @@ class Meal {
     });
   }
 
+  /// Serializes meal fields, including both translations of each error
   Map<String, dynamic> toMap() => {
     'id': id,
     'name': name,
@@ -168,7 +169,7 @@ class Meal {
       },
     'originalText': originalText,
     'isLoading': isLoading,
-    'errors': errors,
+    'errors': errors?.map((error) => {'en': error.en, 'hr': error.hr}).toList(),
     'imageStoragePath': imageStoragePath,
     'imageBlurHash': imageBlurHash,
     'metadata': metadata.toMap(),

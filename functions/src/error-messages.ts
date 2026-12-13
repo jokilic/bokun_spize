@@ -7,8 +7,10 @@ export function getBackendErrorMessage(name: `ERROR_${string}`): string {
   return message;
 }
 
-/** Reads AI meal error copy in the request language */
-export function getLocalizedAIMealErrorMessage(name: string, languageCode: string): string {
-  const locale = languageCode === "en" ? "EN" : "HR";
-  return getBackendErrorMessage(`ERROR_AI_MEAL_${name}_${locale}`);
+/** Reads both translations of an AI meal error for storage */
+export function getLocalizedAIMealErrorMessage(name: string): { en: string; hr: string } {
+  return {
+    en: getBackendErrorMessage(`ERROR_AI_MEAL_${name}_EN`),
+    hr: getBackendErrorMessage(`ERROR_AI_MEAL_${name}_HR`),
+  };
 }

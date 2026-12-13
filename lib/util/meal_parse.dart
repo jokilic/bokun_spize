@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/meal/food.dart';
 import '../models/meal/meal.dart';
+import 'typedefs.dart';
 
 /// Reads a plain string or selects the requested language from a localized pair
 String? getLocalizedString(
@@ -16,6 +17,13 @@ String? getLocalizedString(
 
 /// Checks whether a food has a bilingual name or unit
 bool hasLocalizedFoodText(Object? food) => food is Map && (food['name'] is Map || food['unit'] is Map);
+
+/// Reads both error translations or reuses the original message from a legacy meal
+MealError? parseMealError(Object? value) => switch (value) {
+  {'en': final String en, 'hr': final String hr} => (en: en, hr: hr),
+  final String text => (en: text, hr: text),
+  _ => null,
+};
 
 /// Parses a food in the active language and keeps its translations for editing
 Food? parseLocalizedFood(
@@ -80,7 +88,7 @@ Meal? parseMealDocument(
       mealDateTime: (data['mealDateTime'] as Timestamp).toDate(),
       originalText: data['originalText'] as String?,
       isLoading: data['isLoading'] as bool,
-      errors: (data['errors'] as List?)?.whereType<String>().toList(),
+      errors: (data['errors'] as List?)?.map(parseMealError).whereType<MealError>().toList(),
       imageStoragePath: data['imageStoragePath'] as String?,
       imageBlurHash: data['imageBlurHash'] as String?,
       localizedData: getCompactLocalizedMealData(data),
