@@ -23,28 +23,30 @@ class PaywallSheet extends StatefulWidget {
 }
 
 class PaywallSheetState extends State<PaywallSheet> {
-  final controller = PaywallController(subscriptions: getIt.get<SubscriptionsService>());
-
   @override
   void initState() {
     super.initState();
-    unawaited(controller.loadPlans());
+
+    registerIfNotInitialized<PaywallController>(
+      () => PaywallController(subscriptions: getIt.get<SubscriptionsService>()),
+      afterRegister: (controller) => controller.init(),
+    );
   }
 
   @override
   void dispose() {
-    controller.dispose();
+    unRegisterIfNotDisposed<PaywallController>();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final controller = getIt.get<PaywallController>();
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
       child: ColoredBox(
-        color: colors.scaffoldBackground,
+        color: context.colors.scaffoldBackground,
         child: CustomScrollView(
           shrinkWrap: true,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -96,8 +98,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(100),
                               ),
-                              backgroundColor: colors.listTileBackground.withValues(alpha: 0.5),
-                              foregroundColor: colors.text,
+                              backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                              foregroundColor: context.colors.text,
                             ),
                           ),
                         ),
@@ -130,8 +132,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(100),
                           ),
-                          backgroundColor: colors.listTileBackground.withValues(alpha: 0.5),
-                          foregroundColor: colors.text,
+                          backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                          foregroundColor: context.colors.text,
                         ),
                       ),
                     ],
@@ -205,7 +207,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                   ],
                   child: PaywallSheetListTile(
                     onPressed: () {},
-                    color: colors.protein,
+                    color: context.colors.protein,
                     icon: PhosphorIconsBold.sparkle,
                     // TODO
                     title: 'Unlimited rich meals',
@@ -248,7 +250,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                   ],
                   child: PaywallSheetListTile(
                     onPressed: () {},
-                    color: colors.carbs,
+                    color: context.colors.carbs,
                     icon: PhosphorIconsBold.chartLine,
                     // TODO
                     title: 'Overview of yesterday',
@@ -291,7 +293,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                   ],
                   child: PaywallSheetListTile(
                     onPressed: () {},
-                    color: colors.fat,
+                    color: context.colors.fat,
                     icon: PhosphorIconsBold.clockCounterClockwise,
                     // TODO
                     title: 'Full weights & step history',
@@ -328,9 +330,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       curve: Curves.easeOutCubic,
                     ),
                   ],
-                  child: PaywallContent(
-                    controller: controller,
-                  ),
+                  child: PaywallContent(),
                 ),
               ),
             ),

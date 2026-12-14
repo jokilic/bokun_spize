@@ -37,6 +37,14 @@ class PaywallController extends ValueNotifier<PaywallState> {
        ));
 
   ///
+  /// INIT
+  ///
+
+  void init() {
+    loadPlans();
+  }
+
+  ///
   /// DISPOSE
   ///
 
