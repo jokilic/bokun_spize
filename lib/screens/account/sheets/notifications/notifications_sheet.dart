@@ -10,8 +10,8 @@ import '../../../../services/notification_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
-import 'notifications_content.dart';
 import 'notifications_controller.dart';
+import 'widgets/notifications_content.dart';
 
 class NotificationsSheet extends StatefulWidget {
   final Locale locale;

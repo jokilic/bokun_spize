@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -8,162 +6,106 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
-import '../../../../models/notification/daily_summary.dart';
+import '../../../../models/contact_message/contact_message.dart';
 import '../../../../models/notification/support_reply.dart';
-import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
-import '../../../../util/dependencies.dart';
-import '../../../../util/snackbars.dart';
+import '../../../../util/email.dart';
 import '../../../../util/spacing.dart';
-import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../../widgets/text_field_widget.dart';
+import 'widgets/view_message_list_tile.dart';
 
-/// Deletes [dailySummary] from Firebase
-Future<void> deleteDailySummary(
-  BuildContext context, {
-  required DailySummary dailySummary,
-}) async {
-  final success = await getIt.get<FirebaseService>().deleteDailySummary(
-    dailySummary: dailySummary,
-  );
+class ViewMessageSheet extends StatefulWidget {
+  final ContactMessage message;
+  final Function() onDeletePressed;
+  final Future<ContactReply?> Function(String text) onReplyPressed;
 
-  if (!success && context.mounted) {
-    showSnackbar(
-      context,
-      text: 'dailySummaryDeleteFailure'.tr(),
-      icon: PhosphorIconsBold.warningOctagon,
-    );
-  }
-}
-
-/// Deletes [supportReply] from Firebase
-Future<void> deleteSupportReply(
-  BuildContext context, {
-  required SupportReply supportReply,
-}) async {
-  final success = await getIt.get<FirebaseService>().deleteSupportReply(
-    supportReply: supportReply,
-  );
-
-  if (!success && context.mounted) {
-    showSnackbar(
-      context,
-      text: 'notificationSupportReplyDeleteFailure'.tr(),
-      icon: PhosphorIconsBold.warningOctagon,
-    );
-  }
-}
-
-/// Opens the full daily summary with the original summary date
-Future<void> openDailySummarySheet(
-  BuildContext context, {
-  required DailySummary dailySummary,
-  required String title,
-  required String body,
-}) async => await showBlurredModalBottomSheet(
-  context: context,
-  builder: (sheetContext) => ViewNotificationHistorySheet(
-    title: title,
-    bodyTitle: 'notificationsDailySummaryTitle'.tr(),
-    body: body,
-    date: dailySummary.dayBeingSummarized,
-    sentAt: dailySummary.summaryAt,
-    onDeletePressed: () => deleteDailySummary(
-      context,
-      dailySummary: dailySummary,
-    ),
-  ),
-);
-
-/// Opens a saved support reply from notification history
-Future<void> openSupportReplySheet(
-  BuildContext context, {
-  required SupportReply supportReply,
-}) async {
-  await showBlurredModalBottomSheet(
-    context: context,
-    builder: (_) => ViewNotificationHistorySheet(
-      title: 'notificationSupportReplyTitle'.tr(),
-      bodyTitle: 'supportReplyText'.tr(),
-      body: supportReply.text,
-      originalMessage: supportReply.originalMessage,
-      date: supportReply.sentAt,
-      sentAt: supportReply.sentAt,
-      onDeletePressed: () => deleteSupportReply(
-        context,
-        supportReply: supportReply,
-      ),
-    ),
-  );
-}
-
-class ViewNotificationHistorySheet extends StatefulWidget {
-  final String title;
-  final String bodyTitle;
-  final String body;
-  final String? originalMessage;
-  final DateTime date;
-  final DateTime sentAt;
-  final Future<void> Function() onDeletePressed;
-
-  const ViewNotificationHistorySheet({
-    required this.title,
-    required this.bodyTitle,
-    required this.body,
-    required this.date,
-    required this.sentAt,
+  const ViewMessageSheet({
+    required this.message,
     required this.onDeletePressed,
-    this.originalMessage,
+    required this.onReplyPressed,
   });
 
   @override
-  State<ViewNotificationHistorySheet> createState() => ViewNotificationHistorySheetState();
+  State<ViewMessageSheet> createState() => ViewMessageSheetState();
 }
 
-class ViewNotificationHistorySheetState extends State<ViewNotificationHistorySheet> {
-  late final TextEditingController bodyController;
-  late final TextEditingController? originalMessageController;
+class ViewMessageSheetState extends State<ViewMessageSheet> {
+  late final TextEditingController messageController;
+  late final TextEditingController replyController;
+
+  ContactReply? reply;
+
+  var isSendingReply = false;
 
   @override
   void initState() {
     super.initState();
 
-    bodyController = TextEditingController(
-      text: widget.body,
-    );
+    reply = widget.message.reply;
 
-    final originalMessage = widget.originalMessage;
-    originalMessageController = originalMessage == null
-        ? null
-        : TextEditingController(
-            text: originalMessage,
-          );
+    messageController = TextEditingController(
+      text: widget.message.message,
+    );
+    replyController = TextEditingController(
+      text: reply?.text,
+    );
   }
 
   @override
   void dispose() {
-    bodyController.dispose();
-    originalMessageController?.dispose();
+    messageController.dispose();
+    replyController.dispose();
     super.dispose();
+  }
+
+  /// Sends one reply and displays the saved text and push result
+  Future<void> sendReply() async {
+    final text = replyController.text.trim();
+
+    if (reply != null || isSendingReply || text.isEmpty) {
+      return;
+    }
+
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    setState(
+      () => isSendingReply = true,
+    );
+
+    final savedReply = await widget.onReplyPressed(text);
+
+    if (mounted) {
+      if (savedReply != null) {
+        replyController.text = savedReply.text;
+      }
+
+      setState(() {
+        reply = savedReply;
+        isSendingReply = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final message = widget.message;
+    final isReplySent = reply != null;
+    final draft = replyController.text.trim();
+
     final date = getDateString(
-      date: widget.date,
+      date: message.createdAt,
       dateFormat: 'dd MMM',
       languageCode: context.locale.languageCode,
       includeYearIfNotCurrentYear: true,
     );
+
     final time = getDateString(
-      date: widget.sentAt,
+      date: message.createdAt,
       dateFormat: 'HH:mm',
       useTodayYesterdayTomorrow: false,
       languageCode: context.locale.languageCode,
     );
-
-    final bodyAnimationStep = originalMessageController == null ? 3 : 4;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -179,7 +121,7 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
             ),
 
             ///
-            /// TITLE & ACTIONS
+            /// TITLE & CLOSE BUTTON
             ///
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
@@ -205,11 +147,12 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
                       /// DELETE BUTTON
                       ///
                       IconButton(
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          widget.onDeletePressed();
-                          Navigator.of(context).pop();
-                        },
+                        onPressed: isSendingReply
+                            ? null
+                            : () {
+                                widget.onDeletePressed();
+                                Navigator.of(context).pop();
+                              },
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.trash,
                           size: 22,
@@ -231,7 +174,7 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
                       ///
                       Expanded(
                         child: Text(
-                          widget.title,
+                          'message'.tr(),
                           style: context.textStyles.sheetTitle,
                           textAlign: TextAlign.center,
                         ),
@@ -264,7 +207,7 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
             ),
 
             ///
-            /// DATE & TIME
+            /// SUBTITLE
             ///
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
@@ -310,56 +253,7 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
             ),
 
             ///
-            /// ORIGINAL MESSAGE
-            ///
-            if (originalMessageController != null) ...[
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: marginHorizontal,
-                  vertical: 8,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * 3,
-                    effects: const [
-                      FadeEffect(
-                        duration: BokunSpizeDurations.animation,
-                        curve: Curves.easeOut,
-                      ),
-                      MoveEffect(
-                        begin: Offset(0, 18),
-                        end: Offset.zero,
-                        duration: BokunSpizeDurations.animation,
-                        curve: Curves.easeOutCubic,
-                      ),
-                      ScaleEffect(
-                        begin: Offset(0.98, 0.98),
-                        end: Offset(1, 1),
-                        alignment: Alignment.topCenter,
-                        duration: BokunSpizeDurations.animation,
-                        curve: Curves.easeOutCubic,
-                      ),
-                    ],
-                    child: TextFieldWidget(
-                      readOnly: true,
-                      minLines: 3,
-                      maxLines: 3,
-                      controller: originalMessageController!,
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      title: 'accountContactSheetTextFieldTitle'.tr(),
-                      textColor: context.colors.text,
-                    ),
-                  ),
-                ),
-              ),
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 12),
-              ),
-            ],
-
-            ///
-            /// REPLY MESSAGE
+            /// TEXT
             ///
             SliverPadding(
               padding: const EdgeInsets.symmetric(
@@ -368,7 +262,7 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
               ),
               sliver: SliverToBoxAdapter(
                 child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * bodyAnimationStep,
+                  delay: BokunSpizeDurations.stateTransitionStagger * 3,
                   effects: const [
                     FadeEffect(
                       duration: BokunSpizeDurations.animation,
@@ -392,11 +286,163 @@ class ViewNotificationHistorySheetState extends State<ViewNotificationHistoryShe
                     readOnly: true,
                     minLines: 3,
                     maxLines: 3,
-                    controller: bodyController,
+                    controller: messageController,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
-                    title: widget.bodyTitle,
+                    title: 'message'.tr(),
                     textColor: context.colors.text,
+                  ),
+                ),
+              ),
+            ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 4),
+            ),
+
+            ///
+            /// EMAIL
+            ///
+            ViewMessageListTile(
+              animationDelay: BokunSpizeDurations.stateTransitionStagger * 4,
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                openEmail(
+                  message.userEmail,
+                );
+              },
+              icon: PhosphorIconsBold.at,
+              iconBackgroundColor: context.colors.protein,
+              title: message.userEmail,
+              subtitle: 'emailAddress'.tr(),
+            ),
+
+            ///
+            /// PLATFORM
+            ///
+            ViewMessageListTile(
+              animationDelay: BokunSpizeDurations.stateTransitionStagger * 5,
+              onPressed: () {},
+              icon: PhosphorIconsBold.deviceMobileCamera,
+              iconBackgroundColor: context.colors.carbs,
+              title: message.platform,
+              subtitle: 'platform'.tr(),
+            ),
+
+            ///
+            /// APP VERSION
+            ///
+            ViewMessageListTile(
+              animationDelay: BokunSpizeDurations.stateTransitionStagger * 6,
+              onPressed: () {},
+              icon: PhosphorIconsBold.gitBranch,
+              iconBackgroundColor: context.colors.fat,
+              title: 'v${message.appVersion}',
+              subtitle: 'appVersion'.tr(),
+            ),
+
+            ///
+            /// ADMIN REPLY TEXT FIELD
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: marginHorizontal,
+                vertical: 8,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 7,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 18),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                    ScaleEffect(
+                      begin: Offset(0.98, 0.98),
+                      end: Offset(1, 1),
+                      alignment: Alignment.topCenter,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: TextFieldWidget(
+                    readOnly: isReplySent || isSendingReply,
+                    minLines: 3,
+                    maxLines: 3,
+                    controller: replyController,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    title: 'supportReplyText'.tr(),
+                    hintText: 'supportReplyHint'.tr(),
+                    textColor: context.colors.text,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ),
+            ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 20),
+            ),
+
+            ///
+            /// ADMIN REPLY BUTTON
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: marginHorizontal,
+                vertical: 8,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 8,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 18),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                    ScaleEffect(
+                      begin: Offset(0.98, 0.98),
+                      end: Offset(1, 1),
+                      alignment: Alignment.topCenter,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: isReplySent || isSendingReply || draft.isEmpty ? null : sendReply,
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        shape: const StadiumBorder(),
+                        textStyle: context.textStyles.mainButton,
+                        padding: const EdgeInsets.all(20),
+                        backgroundColor: context.colors.protein,
+                        foregroundColor: context.colors.buttonText,
+                        disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
+                        disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
+                      ),
+                      child: Text(
+                        (isReplySent
+                                ? 'supportReplySent'
+                                : isSendingReply
+                                ? 'supportReplySending'
+                                : 'supportReplySend')
+                            .tr(),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ),
                 ),
               ),

@@ -9,8 +9,8 @@ import '../../../../services/subscriptions_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
-import 'paywall_content.dart';
 import 'paywall_controller.dart';
+import 'widgets/paywall_content.dart';
 import 'widgets/paywall_sheet_list_tile.dart';
 
 // TODO: Update staggered animations like in other screens / sheets

@@ -14,9 +14,9 @@ import '../../../../util/dependencies.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
-import 'message_list_tile.dart';
-import 'messages_empty.dart';
-import 'view_message_sheet.dart';
+import '../view_message/view_message_sheet.dart';
+import 'widgets/message_list_tile.dart';
+import 'widgets/messages_empty.dart';
 
 class MessagesSheet extends WatchingStatefulWidget {
   @override

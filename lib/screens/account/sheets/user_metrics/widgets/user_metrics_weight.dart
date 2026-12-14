@@ -1,9 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../constants/durations.dart';
-import '../../../../theme/extensions.dart';
-import '../../../../util/weight.dart';
+import '../../../../../constants/durations.dart';
+import '../../../../../theme/extensions.dart';
+import '../../../../../util/weight.dart';
 
 class UserMetricsWeight extends StatefulWidget {
   final double initialWeight;

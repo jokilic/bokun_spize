@@ -1,9 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../constants/durations.dart';
-import '../../../../theme/extensions.dart';
-import '../../../../util/height.dart';
+import '../../../../../constants/durations.dart';
+import '../../../../../theme/extensions.dart';
+import '../../../../../util/height.dart';
 
 class UserMetricsHeight extends StatefulWidget {
   final double initialHeight;

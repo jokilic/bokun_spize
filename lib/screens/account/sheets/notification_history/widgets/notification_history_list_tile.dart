@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../../../../constants/constants.dart';
-import '../../../../theme/extensions.dart';
+import '../../../../../constants/constants.dart';
+import '../../../../../theme/extensions.dart';
 
 class NotificationHistoryListTile extends StatelessWidget {
   final Function() onPressed;

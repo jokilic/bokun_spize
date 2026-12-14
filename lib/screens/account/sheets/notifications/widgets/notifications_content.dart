@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:watch_it/watch_it.dart';
 
-import '../../../../util/dependencies.dart';
-import 'notifications_controller.dart';
+import '../../../../../util/dependencies.dart';
+import '../notifications_controller.dart';
 import 'notifications_empty.dart';
 import 'notifications_error.dart';
 import 'notifications_loading.dart';

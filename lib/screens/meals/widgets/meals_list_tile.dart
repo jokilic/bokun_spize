@@ -430,6 +430,7 @@ class MealsListTile extends StatelessWidget {
     BuildContext context, {
     required MealErrorType error,
   }) {
+    /// Generate proper icon & text
     final (icon, titleKey, detailKey) = switch (error) {
       MealErrorType.generation => (
         PhosphorIconsBold.cloudSlash,
@@ -470,6 +471,9 @@ class MealsListTile extends StatelessWidget {
 
     return Row(
       children: [
+        ///
+        /// ICON
+        ///
         Container(
           width: listTileIconRadius,
           height: listTileIconRadius,
@@ -488,17 +492,22 @@ class MealsListTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ///
+              /// TITLE
+              ///
               Text(
                 titleKey.tr(),
                 style: context.textStyles.listTileTitle,
               ),
-              if (detailKey != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  detailKey.tr(),
-                  style: context.textStyles.listTileSubtitle,
-                ),
-              ],
+              const SizedBox(height: 2),
+
+              ///
+              /// SUBTITLE
+              ///
+              Text(
+                detailKey.tr(),
+                style: context.textStyles.listTileSubtitle,
+              ),
             ],
           ),
         ),

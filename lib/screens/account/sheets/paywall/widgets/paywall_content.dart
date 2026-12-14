@@ -2,9 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:watch_it/watch_it.dart';
 
-import '../../../../theme/extensions.dart';
-import '../../../../util/dependencies.dart';
-import 'paywall_controller.dart';
+import '../../../../../theme/extensions.dart';
+import '../../../../../util/dependencies.dart';
+import '../paywall_controller.dart';
 import 'paywall_empty.dart';
 import 'paywall_error.dart';
 import 'paywall_loading.dart';

@@ -3,10 +3,10 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../../../../constants/constants.dart';
-import '../../../../constants/durations.dart';
-import '../../../../models/notification/notification_settings.dart';
-import '../../../../theme/extensions.dart';
+import '../../../../../constants/constants.dart';
+import '../../../../../constants/durations.dart';
+import '../../../../../models/notification/notification_settings.dart';
+import '../../../../../theme/extensions.dart';
 import 'notifications_sheet_list_tile.dart';
 
 class NotificationsSuccess extends StatelessWidget {

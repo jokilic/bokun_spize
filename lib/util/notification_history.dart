@@ -5,9 +5,8 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../constants/constants.dart';
 import '../models/notification/daily_summary.dart';
 import '../models/notification/support_reply.dart';
-import '../screens/account/sheets/notification_history/view_notification_history_sheet.dart';
+import '../screens/account/sheets/view_notification/view_notification_sheet.dart';
 import '../theme/extensions.dart';
-import 'date_time.dart';
 
 /// Display data and tap action for a notification history tile
 typedef NotificationHistoryEntry = ({
@@ -35,20 +34,12 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
   /// DAILY SUMMARIES
   ///
   for (final summary in dailySummaries) {
-    final title = getDateString(
-      date: summary.dayBeingSummarized,
-      dateFormat: 'dd MMM',
-      languageCode: languageCode,
-      includeYearIfNotCurrentYear: true,
-      lowercaseTodayYesterdayTomorrow: true,
-    );
-
     final body = summary.notificationForLanguage(languageCode);
 
     entries.add(
       (
         key: ValueKey('dailySummary/${summary.id}'),
-        title: title,
+        title: 'notificationDailySummaryTitle'.tr(),
         body: body,
         bodyMaxLines: null,
         date: summary.dayBeingSummarized,
@@ -58,7 +49,6 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
         onPressed: () => openDailySummarySheet(
           context,
           dailySummary: summary,
-          title: title,
           body: body,
         ),
       ),

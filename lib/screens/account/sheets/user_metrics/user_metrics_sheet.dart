@@ -13,9 +13,9 @@ import '../../../../models/weight_track/weight_track.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/animated_digit_widget.dart';
-import 'user_metrics_gender_list_tile.dart';
-import 'user_metrics_height.dart';
-import 'user_metrics_weight.dart';
+import 'widgets/user_metrics_gender_list_tile.dart';
+import 'widgets/user_metrics_height.dart';
+import 'widgets/user_metrics_weight.dart';
 
 class UserMetricsSheet extends StatefulWidget {
   final UserMetrics passedUserMetrics;

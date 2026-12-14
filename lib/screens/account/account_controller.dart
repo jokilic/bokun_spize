@@ -20,15 +20,15 @@ import '../../util/snackbars.dart';
 import '../../util/theme.dart';
 import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
-import 'sheets/account_delete_sheet.dart';
-import 'sheets/account_name_sheet.dart';
-import 'sheets/contact_sheet.dart';
-import 'sheets/language_sheet.dart';
+import 'sheets/account_delete/account_delete_sheet.dart';
+import 'sheets/account_name/account_name_sheet.dart';
+import 'sheets/contact/contact_sheet.dart';
+import 'sheets/language/language_sheet.dart';
 import 'sheets/macro_goals/macro_goals_sheet.dart';
 import 'sheets/messages/messages_sheet.dart';
 import 'sheets/notification_history/notification_history_sheet.dart';
 import 'sheets/notifications/notifications_sheet.dart';
-import 'sheets/theme_sheet.dart';
+import 'sheets/theme/theme_sheet.dart';
 import 'sheets/user_metrics/user_metrics_sheet.dart';
 
 enum ThemeEnum {

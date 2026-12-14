@@ -1,9 +1,9 @@
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../constants/constants.dart';
-import '../../../../constants/durations.dart';
-import '../../../../theme/extensions.dart';
+import '../../../../../constants/constants.dart';
+import '../../../../../constants/durations.dart';
+import '../../../../../theme/extensions.dart';
 
 class NotificationsSheetListTileLoading extends StatelessWidget {
   final Color color;

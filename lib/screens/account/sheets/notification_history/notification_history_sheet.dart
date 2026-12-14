@@ -14,8 +14,8 @@ import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
 import '../../../../util/notification_history.dart';
 import '../../../../util/spacing.dart';
-import 'notification_history_empty.dart';
-import 'notification_history_list_tile.dart';
+import 'widgets/notification_history_empty.dart';
+import 'widgets/notification_history_list_tile.dart';
 
 class NotificationHistorySheet extends WatchingStatefulWidget {
   @override

@@ -150,6 +150,7 @@
     "notificationHistorySheetSubtitle": "Log of all notifications",
     "notificationHistoryEmptyTitle": "No notification history",
     "notificationHistoryEmptySubtitle": "Your notifications will appear here",
+    "notificationDailySummaryTitle": "Daily summary",
     "notificationSupportReplyTitle": "Support reply",
     "notificationSupportReplyDeleteFailure": "Couldn't delete the support reply.",
     "supportReplyText": "Reply",

@@ -3,17 +3,11 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../../../../constants/constants.dart';
-import '../../../../constants/durations.dart';
-import '../../../../theme/extensions.dart';
+import '../../../../../constants/constants.dart';
+import '../../../../../constants/durations.dart';
+import '../../../../../theme/extensions.dart';
 
-class NotificationHistoryEmpty extends StatelessWidget {
-  final Duration animationDelay;
-
-  const NotificationHistoryEmpty({
-    required this.animationDelay,
-  });
-
+class MessagesEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(
@@ -22,7 +16,6 @@ class NotificationHistoryEmpty extends StatelessWidget {
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
-        delay: animationDelay,
         effects: const [
           FadeEffect(
             duration: BokunSpizeDurations.stateTransition,
@@ -45,19 +38,19 @@ class NotificationHistoryEmpty extends StatelessWidget {
         child: Column(
           children: [
             PhosphorIcon(
-              PhosphorIconsBold.notification,
-              color: context.colors.carbs,
+              PhosphorIconsBold.chatCircleSlash,
+              color: context.colors.fat,
               size: 80,
             ),
             const SizedBox(height: 16),
             Text(
-              'notificationHistoryEmptyTitle'.tr(),
+              'messagesEmptyTitle'.tr(),
               style: context.textStyles.emptyStateTitle,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
             Text(
-              'notificationHistoryEmptySubtitle'.tr(),
+              'messagesEmptySubtitle'.tr(),
               style: context.textStyles.emptyStateDescription,
               textAlign: TextAlign.center,
             ),

@@ -4,37 +4,36 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../../../constants/constants.dart';
-import '../../../constants/durations.dart';
-import '../../../theme/extensions.dart';
-import '../../../util/spacing.dart';
-import '../account_controller.dart';
-import '../widgets/account_sheet_list_tile.dart';
+import '../../../../constants/constants.dart';
+import '../../../../constants/durations.dart';
+import '../../../../theme/extensions.dart';
+import '../../../../util/spacing.dart';
+import '../../widgets/account_sheet_list_tile.dart';
 
-class ThemeSheet extends StatefulWidget {
-  final ThemeEnum initialTheme;
-  final Function(ThemeEnum newTheme) onThemeChanged;
+class LanguageSheet extends StatefulWidget {
+  final Locale initialLanguage;
+  final Function(Locale newLocale) onLanguageChanged;
   final bool showConfirmButton;
 
-  const ThemeSheet({
-    required this.initialTheme,
-    required this.onThemeChanged,
+  const LanguageSheet({
+    required this.initialLanguage,
+    required this.onLanguageChanged,
     required this.showConfirmButton,
   });
 
   @override
-  State<ThemeSheet> createState() => _ThemeSheetState();
+  State<LanguageSheet> createState() => _LanguageSheetState();
 }
 
-class _ThemeSheetState extends State<ThemeSheet> {
-  late var selectedTheme = widget.initialTheme;
+class _LanguageSheetState extends State<LanguageSheet> {
+  late var selectedLanguage = widget.initialLanguage;
 
-  /// Updates the selected theme
-  void updateTheme(ThemeEnum newTheme) {
+  /// Updates the selected language
+  void updateLanguage(Locale newLanguage) {
     HapticFeedback.lightImpact();
 
     setState(
-      () => selectedTheme = newTheme,
+      () => selectedLanguage = newLanguage,
     );
   }
 
@@ -106,7 +105,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
                     ///
                     Expanded(
                       child: Text(
-                        'theme'.tr(),
+                        'language'.tr(),
                         style: context.textStyles.sheetTitle,
                         textAlign: TextAlign.center,
                       ),
@@ -159,7 +158,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
                   ),
                 ],
                 child: Text(
-                  'accountThemeSheetSubtitle'.tr(),
+                  'accountLanguageSheetSubtitle'.tr(),
                   style: context.textStyles.sheetSubtitle,
                   textAlign: TextAlign.center,
                 ),
@@ -171,7 +170,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
           ),
 
           ///
-          /// LIGHT THEME
+          /// CROATIAN
           ///
           SliverPadding(
             padding: const EdgeInsets.symmetric(
@@ -202,27 +201,27 @@ class _ThemeSheetState extends State<ThemeSheet> {
                 ],
                 child: AccountSheetListTile(
                   onPressed: () {
-                    updateTheme(
-                      ThemeEnum.light,
+                    updateLanguage(
+                      const Locale('hr'),
                     );
 
                     if (!widget.showConfirmButton) {
-                      widget.onThemeChanged(selectedTheme);
+                      widget.onLanguageChanged(selectedLanguage);
                       Navigator.of(context).pop();
                     }
                   },
-                  isActive: selectedTheme == ThemeEnum.light,
-                  color: context.colors.protein,
-                  icon: PhosphorIconsBold.sun,
-                  title: 'accountThemeSheetLightThemeTitle'.tr(),
-                  subtitle: 'accountThemeSheetLightThemeSubtitle'.tr(),
+                  isActive: selectedLanguage.languageCode == 'hr',
+                  color: selectedLanguage.languageCode == 'hr' ? context.colors.protein : context.colors.scaffoldBackground,
+                  emojiIcon: '🇭🇷',
+                  title: 'accountLanguageSheetCroatianTitle'.tr(),
+                  subtitle: 'accountLanguageSheetCroatianSubtitle'.tr(),
                 ),
               ),
             ),
           ),
 
           ///
-          /// DARK THEME
+          /// ENGLISH
           ///
           SliverPadding(
             padding: const EdgeInsets.symmetric(
@@ -253,71 +252,20 @@ class _ThemeSheetState extends State<ThemeSheet> {
                 ],
                 child: AccountSheetListTile(
                   onPressed: () {
-                    updateTheme(
-                      ThemeEnum.dark,
+                    updateLanguage(
+                      const Locale('en'),
                     );
 
                     if (!widget.showConfirmButton) {
-                      widget.onThemeChanged(selectedTheme);
+                      widget.onLanguageChanged(selectedLanguage);
                       Navigator.of(context).pop();
                     }
                   },
-                  isActive: selectedTheme == ThemeEnum.dark,
-                  color: context.colors.carbs,
-                  icon: PhosphorIconsBold.moon,
-                  title: 'accountThemeSheetDarkThemeTitle'.tr(),
-                  subtitle: 'accountThemeSheetDarkThemeSubtitle'.tr(),
-                ),
-              ),
-            ),
-          ),
-
-          ///
-          /// SYSTEM THEME
-          ///
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: marginHorizontal,
-              vertical: 8,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: Animate(
-                delay: BokunSpizeDurations.stateTransitionStagger * 5,
-                effects: const [
-                  FadeEffect(
-                    duration: BokunSpizeDurations.animation,
-                    curve: Curves.easeOut,
-                  ),
-                  MoveEffect(
-                    begin: Offset(0, 18),
-                    end: Offset.zero,
-                    duration: BokunSpizeDurations.animation,
-                    curve: Curves.easeOutCubic,
-                  ),
-                  ScaleEffect(
-                    begin: Offset(0.98, 0.98),
-                    end: Offset(1, 1),
-                    alignment: Alignment.topCenter,
-                    duration: BokunSpizeDurations.animation,
-                    curve: Curves.easeOutCubic,
-                  ),
-                ],
-                child: AccountSheetListTile(
-                  onPressed: () {
-                    updateTheme(
-                      ThemeEnum.system,
-                    );
-
-                    if (!widget.showConfirmButton) {
-                      widget.onThemeChanged(selectedTheme);
-                      Navigator.of(context).pop();
-                    }
-                  },
-                  isActive: selectedTheme == ThemeEnum.system,
-                  color: context.colors.fat,
-                  icon: PhosphorIconsBold.deviceMobileCamera,
-                  title: 'accountThemeSheetSystemThemeTitle'.tr(),
-                  subtitle: 'accountThemeSheetSystemThemeSubtitle'.tr(),
+                  isActive: selectedLanguage.languageCode == 'en',
+                  color: selectedLanguage.languageCode == 'en' ? context.colors.protein : context.colors.scaffoldBackground,
+                  emojiIcon: '🇬🇧',
+                  title: 'accountLanguageSheetEnglishTitle'.tr(),
+                  subtitle: 'accountLanguageSheetEnglishSubtitle'.tr(),
                 ),
               ),
             ),
@@ -334,7 +282,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
               padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
               sliver: SliverToBoxAdapter(
                 child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 6,
+                  delay: BokunSpizeDurations.stateTransitionStagger * 5,
                   effects: const [
                     FadeEffect(
                       duration: BokunSpizeDurations.animation,
@@ -351,7 +299,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
-                        widget.onThemeChanged(selectedTheme);
+                        widget.onLanguageChanged(selectedLanguage);
                         Navigator.of(context).pop();
                       },
                       style: ElevatedButton.styleFrom(

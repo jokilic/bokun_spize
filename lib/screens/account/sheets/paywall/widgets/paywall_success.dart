@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
-import '../../../../util/price.dart';
+import '../../../../../util/price.dart';
 
 class PaywallSuccess extends StatelessWidget {
   final List<Package> packages;

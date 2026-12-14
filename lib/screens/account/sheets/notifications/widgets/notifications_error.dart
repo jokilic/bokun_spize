@@ -3,19 +3,28 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../../../../constants/constants.dart';
-import '../../../../constants/durations.dart';
-import '../../../../theme/extensions.dart';
+import '../../../../../constants/constants.dart';
+import '../../../../../constants/durations.dart';
+import '../../../../../theme/extensions.dart';
 
-class MessagesEmpty extends StatelessWidget {
+class NotificationsError extends StatelessWidget {
+  final String error;
+  final Function() onRetryPressed;
+
+  const NotificationsError({
+    required this.error,
+    required this.onRetryPressed,
+  });
+
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(
       horizontal: marginHorizontal * 4,
-      vertical: 8,
+      vertical: 12,
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
+        delay: BokunSpizeDurations.stateTransitionStagger * 3,
         effects: const [
           FadeEffect(
             duration: BokunSpizeDurations.stateTransition,
@@ -37,22 +46,26 @@ class MessagesEmpty extends StatelessWidget {
         ],
         child: Column(
           children: [
+            const SizedBox(height: 24),
             PhosphorIcon(
-              PhosphorIconsBold.chatCircleSlash,
-              color: context.colors.fat,
-              size: 80,
+              PhosphorIconsBold.warningOctagon,
+              color: context.colors.delete,
+              size: 88,
             ),
             const SizedBox(height: 16),
             Text(
-              'messagesEmptyTitle'.tr(),
-              style: context.textStyles.emptyStateTitle,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'messagesEmptySubtitle'.tr(),
+              error,
               style: context.textStyles.emptyStateDescription,
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: onRetryPressed,
+              icon: const PhosphorIcon(
+                PhosphorIconsBold.arrowClockwise,
+                size: 18,
+              ),
+              label: Text('tryAgain'.tr()),
             ),
           ],
         ),
