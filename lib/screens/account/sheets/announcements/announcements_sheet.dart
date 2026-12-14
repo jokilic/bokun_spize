@@ -2,79 +2,45 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
-import 'package:uuid/uuid.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../models/notification/announcement.dart';
-import '../../../../models/user_metrics/user_metrics.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../view_notification/view_notification_sheet.dart';
-
-const announcementLanguageLabels = {
-  'en': 'English',
-  'hr': 'Hrvatski',
-};
+import 'announcements_controller.dart';
 
 // TODO: Work on this
 
 class AnnouncementsSheet extends WatchingStatefulWidget {
+  /// Creates the state that manages the sheet controller lifecycle
   @override
   State<AnnouncementsSheet> createState() => AnnouncementsSheetState();
 }
 
 class AnnouncementsSheetState extends State<AnnouncementsSheet> {
-  final formKey = GlobalKey<FormState>();
-  late final announcementsStream = getIt.get<FirebaseService>().listenToAnnouncements();
-  final titles = {
-    for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
-  };
-  final bodies = {
-    for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
-  };
+  /// Registers a controller for the sheet
+  @override
+  void initState() {
+    super.initState();
+    registerIfNotInitialized<AnnouncementsController>(
+      () => AnnouncementsController(firebase: getIt.get<FirebaseService>()),
+    );
+  }
 
-  String? submissionId;
-  Map<String, AnnouncementTranslation>? submittedCopy;
-  String? retryingId;
-  String? publishResultKey;
-  String? retryResultKey;
-  bool isPublishing = false;
-
-  /// Releases the controllers for both languages
+  /// Unregisters the controller when the sheet closes
   @override
   void dispose() {
-    for (final controller in [...titles.values, ...bodies.values]) {
-      controller.dispose();
-    }
+    unRegisterIfNotDisposed<AnnouncementsController>();
     super.dispose();
   }
 
-  /// Validates trimmed text against the callable's length limits
-  String? validateCopy(String? value, int maxLength) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty || text.length > maxLength) {
-      return 'announcementInvalidText'.tr(args: [maxLength.toString()]);
-    }
-    return null;
-  }
-
-  /// Previews both translations before reserving a new publication
-  Future<void> preview() async {
-    if (formKey.currentState?.validate() != true) {
-      return;
-    }
-
+  /// Shows the validated translations and asks the admin to confirm publication
+  Future<bool?> showPreview(Map<String, AnnouncementTranslation> copy) {
     FocusScope.of(context).unfocus();
-    final copy = {
-      for (final locale in announcementLanguageLabels.keys)
-        locale: (
-          title: titles[locale]!.text.trim(),
-          body: bodies[locale]!.text.trim(),
-        ),
-    };
-    final confirmed = await showDialog<bool>(
+    return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('announcementPreview'.tr()),
@@ -102,74 +68,15 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
         ],
       ),
     );
-
-    if (confirmed == true && mounted) {
-      submissionId = const Uuid().v4();
-      submittedCopy = copy;
-      await publish();
-    }
-  }
-
-  /// Reuses the same ID when the outcome of the previous request is unknown
-  Future<void> publish() async {
-    final id = submissionId;
-    if (id == null || isPublishing) {
-      return;
-    }
-
-    setState(() {
-      isPublishing = true;
-      publishResultKey = null;
-    });
-    try {
-      await getIt.get<FirebaseService>().publishAnnouncement(id: id, copy: submittedCopy);
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          isPublishing = false;
-          publishResultKey = 'announcementPublishFailure';
-        });
-      }
-      return;
-    }
-
-    if (mounted) {
-      setState(() {
-        isPublishing = false;
-        submissionId = null;
-        submittedCopy = null;
-        publishResultKey = 'announcementPublished';
-        for (final controller in [...titles.values, ...bodies.values]) {
-          controller.clear();
-        }
-      });
-    }
-  }
-
-  /// Retries only the rejected locales of an existing announcement
-  Future<void> retryPushes(String id) async {
-    setState(() {
-      retryingId = id;
-      retryResultKey = null;
-    });
-    try {
-      await getIt.get<FirebaseService>().publishAnnouncement(id: id);
-    } catch (_) {
-      if (mounted) {
-        setState(() => retryResultKey = 'announcementRetryFailure');
-      }
-    } finally {
-      if (mounted) {
-        setState(() => retryingId = null);
-      }
-    }
   }
 
   /// Builds the Account sheet with a scrollable composer and room for the keyboard
   @override
   Widget build(BuildContext context) {
-    final user = watchStream<FirebaseService, UserMetrics?>(
-      (service) => service.listenToUserMetrics(),
+    final controller = getIt.get<AnnouncementsController>();
+    final state = watchIt<AnnouncementsController>().value;
+    final admin = watchStream<AnnouncementsController, bool>(
+      (controller) => controller.adminStream,
     );
 
     return ClipRRect(
@@ -218,15 +125,15 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
                 ],
               ),
               const SizedBox(height: 16),
-              if (user.connectionState == ConnectionState.waiting)
+              if (admin.connectionState == ConnectionState.waiting)
                 const Center(child: CircularProgressIndicator())
-              else if (user.data?.isAdmin != true)
+              else if (admin.data != true)
                 Center(child: Text('announcementAdminRequired'.tr()))
               else ...[
                 Text('announcementNew'.tr(), style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 16),
                 Form(
-                  key: formKey,
+                  key: controller.formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -234,30 +141,34 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
                         Text(entry.value, style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: 8),
                         TextFormField(
-                          controller: titles[entry.key],
-                          readOnly: submissionId != null,
+                          controller: controller.titles[entry.key],
+                          readOnly: state.submission != null,
                           decoration: InputDecoration(labelText: 'announcementTitle'.tr()),
-                          maxLength: 80,
-                          validator: (value) => validateCopy(value, 80),
+                          maxLength: announcementTitleMaxLength,
+                          validator: (value) => controller.validateCopy(value, announcementTitleMaxLength),
                         ),
                         const SizedBox(height: 8),
                         TextFormField(
-                          controller: bodies[entry.key],
-                          readOnly: submissionId != null,
+                          controller: controller.bodies[entry.key],
+                          readOnly: state.submission != null,
                           decoration: InputDecoration(labelText: 'announcementBody'.tr()),
-                          maxLength: 300,
+                          maxLength: announcementBodyMaxLength,
                           minLines: 3,
                           maxLines: 6,
-                          validator: (value) => validateCopy(value, 300),
+                          validator: (value) => controller.validateCopy(value, announcementBodyMaxLength),
                         ),
                         const SizedBox(height: 16),
                       ],
                       FilledButton(
-                        onPressed: isPublishing ? null : (submissionId == null ? preview : publish),
+                        onPressed: state.isPublishing
+                            ? null
+                            : state.submission == null
+                            ? () => controller.preview(confirm: showPreview)
+                            : controller.publish,
                         child: Text(
-                          (isPublishing
+                          (state.isPublishing
                                   ? 'announcementPublishing'
-                                  : submissionId == null
+                                  : state.submission == null
                                   ? 'announcementPreview'
                                   : 'announcementRetry')
                               .tr(),
@@ -266,17 +177,21 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
                     ],
                   ),
                 ),
-                if (publishResultKey case final result?)
+                if (state.publishResultKey case final result?)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(result.tr()),
                   ),
                 const SizedBox(height: 24),
                 Text('announcementRecent'.tr(), style: Theme.of(context).textTheme.titleLarge),
-                if (retryResultKey case final result?) Text(result.tr()),
+                if (state.retryResultKey case final result?) Text(result.tr()),
                 StreamBuilder<List<Announcement>>(
-                  stream: announcementsStream,
-                  builder: buildRecentAnnouncements,
+                  stream: controller.announcementsStream,
+                  builder: (context, snapshot) => buildRecentAnnouncements(
+                    context,
+                    snapshot,
+                    onRetry: state.isRetrying ? null : controller.retryPushes,
+                  ),
                 ),
               ],
             ],
@@ -287,7 +202,11 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
   }
 
   /// Renders the list after Firestore returns its first snapshot
-  Widget buildRecentAnnouncements(BuildContext context, AsyncSnapshot<List<Announcement>> snapshot) {
+  Widget buildRecentAnnouncements(
+    BuildContext context,
+    AsyncSnapshot<List<Announcement>> snapshot, {
+    required Future<void> Function(String id)? onRetry,
+  }) {
     if (snapshot.hasError) {
       return Text('announcementLoadFailure'.tr());
     }
@@ -302,13 +221,22 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
 
     return Column(
       children: [
-        for (final announcement in announcements) buildPublishedAnnouncement(context, announcement),
+        for (final announcement in announcements)
+          buildPublishedAnnouncement(
+            context,
+            announcement,
+            onRetry: onRetry,
+          ),
       ],
     );
   }
 
   /// Shows the per-language provider status and offers a retry for rejected pushes
-  Widget buildPublishedAnnouncement(BuildContext context, Announcement announcement) {
+  Widget buildPublishedAnnouncement(
+    BuildContext context,
+    Announcement announcement, {
+    required Future<void> Function(String id)? onRetry,
+  }) {
     final title = announcement.forLanguage(context.locale.languageCode).title;
     final canRetry = announcement.pushStatus.containsValue(AnnouncementPushStatus.failed);
 
@@ -331,7 +259,7 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
       ),
       trailing: canRetry
           ? TextButton(
-              onPressed: retryingId == null ? () => retryPushes(announcement.id) : null,
+              onPressed: onRetry == null ? null : () => onRetry(announcement.id),
               child: Text('announcementRetry'.tr()),
             )
           : null,
