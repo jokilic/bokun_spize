@@ -7,7 +7,6 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../models/steps_with_date/steps_with_date.dart';
-import '../../../services/storage_service.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/date_time.dart';
 import '../../../util/steps_with_date.dart';
@@ -139,7 +138,7 @@ class WalksGraph extends StatelessWidget {
                             value: days,
                             child: Text(
                               getCalendarDaysLabel(days),
-                              style: isPlus || days == StorageService.defaultCalendarDays ? itemStyle : lockedItemStyle,
+                              style: isPlus || isFreeWalksCalendarRange(days) ? itemStyle : lockedItemStyle,
                             ),
                           ),
                       ];
