@@ -29,6 +29,7 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
       (firebaseService) => firebaseService.listenToDailySummaries(),
       initialValue: const <DailySummary>[],
     ).requireData;
+
     final supportReplies = watchStream<FirebaseService, List<SupportReply>>(
       (firebaseService) => firebaseService.listenToSupportReplies(),
       initialValue: const <SupportReply>[],

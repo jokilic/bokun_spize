@@ -1,5 +1,7 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
+- [ ] Update errors text in .env properly
+- [ ] Update ListTiles with error so each error has proper design
 - [ ] Properly refactor folder structure in account/
 - [ ] Implement anouncement notifications
 - [ ] Perhaps anonymous sign-in

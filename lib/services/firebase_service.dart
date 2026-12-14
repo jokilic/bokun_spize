@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:uuid/uuid.dart';
 
+import '../constants/constants.dart';
 import '../constants/durations.dart';
 import '../models/contact_message/contact_message.dart';
 import '../models/meal/ai_meal_quota_error.dart';
@@ -322,7 +323,7 @@ class FirebaseService {
     }
   }
 
-  /// Listens to the current user's daily summary notifications
+  /// Listens to the current user's latest daily summary notifications
   Stream<List<DailySummary>> listenToDailySummaries() async* {
     final user = auth.currentUser;
 
@@ -339,7 +340,8 @@ class FirebaseService {
           .orderBy(
             'summaryAt',
             descending: true,
-          );
+          )
+          .limit(notificationHistoryLimit);
 
       await for (final snapshot in query.snapshots()) {
         yield snapshot.docs
@@ -384,7 +386,7 @@ class FirebaseService {
   /// Returns the support reply collection belonging to a signed-in user
   CollectionReference<Map<String, dynamic>> supportRepliesFor(String uid) => firestore.collection('users').doc(uid).collection('notificationSupportReplies');
 
-  /// Listens for support replies shown in the current user's notification history
+  /// Listens to the current user's latest support replies
   Stream<List<SupportReply>> listenToSupportReplies() async* {
     final uid = userUid;
     if (uid == null) {
@@ -393,7 +395,14 @@ class FirebaseService {
     }
 
     try {
-      await for (final snapshot in supportRepliesFor(uid).orderBy('sentAt', descending: true).snapshots()) {
+      final query = supportRepliesFor(uid)
+          .orderBy(
+            'sentAt',
+            descending: true,
+          )
+          .limit(notificationHistoryLimit);
+
+      await for (final snapshot in query.snapshots()) {
         yield snapshot.docs.map((document) => SupportReply.fromMap(document.data(), id: document.id)).toList();
       }
     } on FirebaseException catch (error) {

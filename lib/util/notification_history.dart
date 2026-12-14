@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../constants/constants.dart';
 import '../models/notification/daily_summary.dart';
 import '../models/notification/support_reply.dart';
 import '../screens/account/sheets/notification_history/view_notification_history_sheet.dart';
@@ -21,7 +22,7 @@ typedef NotificationHistoryEntry = ({
   Future<void> Function() onPressed,
 });
 
-/// Combines daily summaries and support replies into history entries, newest first
+/// Returns the latest history entries across daily summaries and support replies
 List<NotificationHistoryEntry> buildNotificationHistoryEntries(
   BuildContext context, {
   required List<DailySummary> dailySummaries,
@@ -93,5 +94,5 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
     ),
   );
 
-  return entries;
+  return entries.take(notificationHistoryLimit).toList();
 }
