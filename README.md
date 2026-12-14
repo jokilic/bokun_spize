@@ -1,12 +1,12 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] Implement anouncement notifications
-- [ ] Perhaps anonymous sign-in
 - [ ] App purchases
     - [ ] Design & logic in `PaywallSheet`
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
+- [ ] Implement anouncement notifications
+- [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
