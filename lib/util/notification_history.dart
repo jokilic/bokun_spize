@@ -6,7 +6,6 @@ import '../constants/constants.dart';
 import '../models/notification/announcement.dart';
 import '../models/notification/daily_summary.dart';
 import '../models/notification/support_reply.dart';
-import '../screens/account/announcements/announcement_detail_screen.dart';
 import '../screens/account/sheets/view_notification/view_notification_sheet.dart';
 import '../theme/extensions.dart';
 
@@ -96,15 +95,10 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
         sentAt: announcement.sentAt,
         icon: PhosphorIconsBold.megaphone,
         color: context.colors.account,
-        onPressed: () async {
-          await Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => AnnouncementDetailScreen(
-                announcement: announcement,
-              ),
-            ),
-          );
-        },
+        onPressed: () => openAnnouncementSheet(
+          context,
+          announcement: announcement,
+        ),
       ),
     );
   }

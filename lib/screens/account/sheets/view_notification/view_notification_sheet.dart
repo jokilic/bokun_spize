@@ -8,6 +8,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
+import '../../../../models/notification/announcement.dart';
 import '../../../../models/notification/daily_summary.dart';
 import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
@@ -43,20 +44,39 @@ Future<void> openDailySummarySheet(
 Future<void> openSupportReplySheet(
   BuildContext context, {
   required SupportReply supportReply,
+}) async => await showBlurredModalBottomSheet(
+  context: context,
+  builder: (_) => ViewNotificationSheet(
+    title: 'notificationSupportReplyTitle'.tr(),
+    bodyTitle: 'supportReplyText'.tr(),
+    body: supportReply.text,
+    originalMessage: supportReply.originalMessage,
+    date: supportReply.sentAt,
+    sentAt: supportReply.sentAt,
+    onDeletePressed: () => deleteSupportReply(
+      context,
+      supportReply: supportReply,
+    ),
+  ),
+);
+
+/// Opens a published announcement in the current app language
+Future<void> openAnnouncementSheet(
+  BuildContext context, {
+  required Announcement announcement,
 }) async {
-  await showBlurredModalBottomSheet(
+  final copy = announcement.forLanguage(
+    context.locale.languageCode,
+  );
+
+  await showBlurredModalBottomSheet<void>(
     context: context,
     builder: (_) => ViewNotificationSheet(
-      title: 'notificationSupportReplyTitle'.tr(),
-      bodyTitle: 'supportReplyText'.tr(),
-      body: supportReply.text,
-      originalMessage: supportReply.originalMessage,
-      date: supportReply.sentAt,
-      sentAt: supportReply.sentAt,
-      onDeletePressed: () => deleteSupportReply(
-        context,
-        supportReply: supportReply,
-      ),
+      title: copy.title,
+      bodyTitle: 'announcementBody'.tr(),
+      body: copy.body,
+      date: announcement.sentAt,
+      sentAt: announcement.sentAt,
     ),
   );
 }
@@ -104,7 +124,7 @@ class ViewNotificationSheet extends StatefulWidget {
   final String? originalMessage;
   final DateTime date;
   final DateTime sentAt;
-  final Future<void> Function() onDeletePressed;
+  final Future<void> Function()? onDeletePressed;
 
   const ViewNotificationSheet({
     required this.title,
@@ -112,7 +132,7 @@ class ViewNotificationSheet extends StatefulWidget {
     required this.body,
     required this.date,
     required this.sentAt,
-    required this.onDeletePressed,
+    this.onDeletePressed,
     this.originalMessage,
   });
 
@@ -203,25 +223,31 @@ class ViewNotificationSheetState extends State<ViewNotificationSheet> {
                       ///
                       /// DELETE BUTTON
                       ///
-                      IconButton(
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          widget.onDeletePressed();
-                          Navigator.of(context).pop();
-                        },
-                        icon: const PhosphorIcon(
-                          PhosphorIconsBold.trash,
-                          size: 22,
-                        ),
-                        style: IconButton.styleFrom(
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          padding: const EdgeInsets.all(10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(100),
+                      Opacity(
+                        opacity: widget.onDeletePressed != null ? 1 : 0,
+                        child: IgnorePointer(
+                          ignoring: widget.onDeletePressed == null,
+                          child: IconButton(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              widget.onDeletePressed!();
+                              Navigator.of(context).pop();
+                            },
+                            icon: const PhosphorIcon(
+                              PhosphorIconsBold.trash,
+                              size: 22,
+                            ),
+                            style: IconButton.styleFrom(
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.all(10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(100),
+                              ),
+                              backgroundColor: context.colors.delete,
+                              foregroundColor: context.colors.buttonText,
+                            ),
                           ),
-                          backgroundColor: context.colors.delete,
-                          foregroundColor: context.colors.buttonText,
                         ),
                       ),
 

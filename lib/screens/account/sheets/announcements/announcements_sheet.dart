@@ -11,7 +11,7 @@ import '../../../../models/user_metrics/user_metrics.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
-import '../../announcements/announcement_detail_screen.dart';
+import '../view_notification/view_notification_sheet.dart';
 
 const announcementLanguageLabels = {
   'en': 'English',
@@ -335,12 +335,9 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
               child: Text('announcementRetry'.tr()),
             )
           : null,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => AnnouncementDetailScreen(
-            announcement: announcement,
-          ),
-        ),
+      onTap: () => openAnnouncementSheet(
+        context,
+        announcement: announcement,
       ),
     );
   }
