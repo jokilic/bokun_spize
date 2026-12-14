@@ -27,6 +27,7 @@ enum NotificationType {
   dailySummary,
   announcement,
   supportReply,
+  supportMessage,
 }
 
 class NotificationService extends ValueNotifier<AuthorizationStatus> with WidgetsBindingObserver implements Disposable {

@@ -12,7 +12,7 @@ import {getStorage} from "firebase-admin/storage";
 import * as logger from "firebase-functions/logger";
 import {defineSecret, defineString} from "firebase-functions/params";
 import {region} from "firebase-functions/v1";
-import {onDocumentWritten} from "firebase-functions/v2/firestore";
+import {onDocumentCreated, onDocumentWritten} from "firebase-functions/v2/firestore";
 import {HttpsError, onCall, onRequest} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 
@@ -26,6 +26,7 @@ import {dispatchDueNotifications} from "./dispatcher";
 import {getBackendErrorMessage} from "./error-messages";
 import {synchronizeNotificationSchedule} from "./schedule-sync";
 import {DEFAULT_TIMEZONE} from "./timezone";
+import {notifyAdminsOfSupportMessage} from "./support-message";
 import {saveAndNotifySupportReply} from "./support-reply";
 import {
   APP_STORAGE_BUCKET,
@@ -47,6 +48,21 @@ export const revenueCatWebhookSecret = defineSecret("REVENUECAT_WEBHOOK_SECRET")
 
 // Use Application Default Credentials supplied by the Cloud Functions runtime
 initializeApp();
+
+/** Notifies active admin devices when a new contact message is saved */
+export const notifyAdminsOnContactMessageCreated = onDocumentCreated(
+  {
+    document: "contactMessages/{messageId}",
+    region: "europe-west1",
+    timeoutSeconds: 120,
+    retry: true,
+  },
+  async (event) => {
+    if (event.data !== undefined) {
+      await notifyAdminsOfSupportMessage(event.data.ref, getMessaging());
+    }
+  },
+);
 
 /** Lets an authenticated admin send one reply to the owner of a contact message */
 export const replyToContactMessage = onCall(

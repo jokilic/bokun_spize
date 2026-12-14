@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notification_channel_reminders_name">Reminders</string>
-    <string name="notification_channel_reminders_description">Reminders to enter weight</string>
-    <string name="notification_channel_daily_summaries_name">Daily progress</string>
-    <string name="notification_channel_daily_summaries_description">Explanation about daily progress</string>
+    <string name="notification_channel_reminders_name">Weight reminders</string>
+    <string name="notification_channel_reminders_description">Reminders to log your weight</string>
+    <string name="notification_channel_daily_summaries_name">Daily summary</string>
+    <string name="notification_channel_daily_summaries_description">Explanation about daily meals</string>
     <string name="notification_channel_support_replies_name">Support replies</string>
     <string name="notification_channel_support_replies_description">Replies to messages you send to support</string>
+    <string name="notification_channel_support_messages_name">Support messages</string>
+    <string name="notification_channel_support_messages_description">New messages sent to support</string>
     <string name="notification_channel_announcements_name">Announcements</string>
     <string name="notification_channel_announcements_description">Important application updates</string>
 </resources>

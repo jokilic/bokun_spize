@@ -8,6 +8,7 @@ import android.os.Build
 const val REMINDERS_CHANNEL_ID = "reminders"
 const val DAILY_SUMMARIES_CHANNEL_ID = "daily_summaries"
 const val SUPPORT_REPLIES_CHANNEL_ID = "support_replies"
+const val SUPPORT_MESSAGES_CHANNEL_ID = "support_messages"
 const val ANNOUNCEMENTS_CHANNEL_ID = "announcements"
 
 class BokunSpizeApplication : Application() {
@@ -45,6 +46,13 @@ class BokunSpizeApplication : Application() {
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 description = getString(R.string.notification_channel_support_replies_description)
+            },
+            NotificationChannel(
+                SUPPORT_MESSAGES_CHANNEL_ID,
+                getString(R.string.notification_channel_support_messages_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = getString(R.string.notification_channel_support_messages_description)
             },
             NotificationChannel(
                 ANNOUNCEMENTS_CHANNEL_ID,
