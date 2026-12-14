@@ -1,9 +1,9 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] Properly refactor folder structure in account/
 - [ ] Implement anouncement notifications
 - [ ] Perhaps anonymous sign-in
 - [ ] App purchases
+    - [ ] Design & logic in `PaywallSheet`
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
