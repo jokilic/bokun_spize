@@ -566,7 +566,7 @@ static const Map<String,dynamic> _hr = {
   "paywallRestoreFailed": "Nije moguće obnoviti kupnje. Pokušaj ponovno.",
   "paywallPriceWeekly": "{} tjedno",
   "paywallPriceMonthly": "{} mjesečno",
-  "paywallPriceMultipleMonths": "{} svakih {} mj.",
+  "paywallPriceMultipleMonths": "{} svakih {} mjeseci",
   "paywallPriceYearly": "{} godišnje",
   "accountContactMeTitle": "Kontakt",
   "accountContactMeSubtitle": "Pošalji mi poruku",

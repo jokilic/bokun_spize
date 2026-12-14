@@ -308,32 +308,9 @@ class PaywallSheetState extends State<PaywallSheet> {
             ),
 
             ///
-            /// SUBSCRIPTION ACTIONS
+            /// CONTENT
             ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 2,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 8),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: PaywallContent(),
-                ),
-              ),
-            ),
+            PaywallContent(),
 
             ///
             /// BOTTOM SPACING
