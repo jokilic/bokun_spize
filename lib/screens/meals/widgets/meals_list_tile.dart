@@ -11,6 +11,7 @@ import '../../../theme/extensions.dart';
 import '../../../util/color.dart';
 import '../../../util/date_time.dart';
 import '../../../util/format.dart';
+import '../../../util/typedefs.dart';
 import '../../../widgets/meal_image.dart';
 
 class MealsListTile extends StatelessWidget {
@@ -32,36 +33,9 @@ class MealsListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final languageCode = context.locale.languageCode;
     final isLoading = meal.isLoading;
-    final hasError = meal.errors?.isNotEmpty ?? false;
-    final errorText = hasError ? meal.errors!.map((error) => languageCode == 'hr' ? error.hr : error.en).join('\n') : null;
-
-    final titleText = isLoading
-        ? meal.originalText ?? '📷'
-        : hasError
-        ? 'mealsListTileError'.tr()
-        : capitalizeFirstLetter(meal.name) ?? '📷';
-
-    final subtitleText = getDateString(
-      date: meal.mealDateTime,
-      dateFormat: 'HH:mm',
-      useTodayYesterdayTomorrow: false,
-      languageCode: languageCode,
-    );
-
-    final primaryColor =
-        meal.color ??
-        getCalorieValueColor(
-          nutrition: meal.nutrition,
-          context: context,
-        );
-
-    final imageBackgroundColor = isLoading
-        ? context.colors.scaffoldBackground
-        : hasError
-        ? context.colors.delete
-        : meal.color ?? primaryColor;
+    final errors = meal.errors ?? const <MealError>[];
+    final hasError = errors.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -142,283 +116,393 @@ class MealsListTile extends StatelessWidget {
                   color: context.colors.listTileBackground.withValues(alpha: 0.5),
                 ),
                 padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    ///
-                    /// LOADING IMAGE
-                    ///
-                    if (isLoading)
-                      Animate(
-                        onPlay: (controller) => controller.loop(
-                          reverse: true,
-                          min: 0.6,
-                        ),
-                        effects: const [
-                          FadeEffect(
-                            duration: BokunSpizeDurations.shimmer,
-                            curve: Curves.easeIn,
-                          ),
+                child: !isLoading && hasError
+                    ? Column(
+                        spacing: 12,
+                        children: [
+                          for (final error in errors)
+                            buildError(
+                              context,
+                              error: error,
+                            ),
                         ],
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(100),
-                            color: getRandomPrimaryColor().withValues(alpha: 0.5),
-                          ),
-                          height: listTileIconRadius,
-                          width: listTileIconRadius,
-                        ),
                       )
-                    ///
-                    /// IMAGE OR EMOJI
-                    ///
-                    else
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(100),
-                        child: meal.imageStoragePath != null && showImageMealListTile
-                            ? MealImage(
-                                imageStoragePath: meal.imageStoragePath!,
-                                imageBlurHash: meal.imageBlurHash,
-                                height: listTileIconRadius,
-                                width: listTileIconRadius,
-                                placeholderWidget: Animate(
-                                  onPlay: (controller) => controller.loop(
-                                    reverse: true,
-                                    min: 0.6,
-                                  ),
-                                  effects: const [
-                                    FadeEffect(
-                                      duration: BokunSpizeDurations.shimmer,
-                                      curve: Curves.easeIn,
-                                    ),
-                                  ],
-                                  child: Container(
-                                    color: getRandomPrimaryColor().withValues(alpha: 0.5),
-                                    height: listTileIconRadius,
-                                    width: listTileIconRadius,
-                                  ),
-                                ),
-                                errorWidget: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(100),
-                                    color: context.colors.delete,
-                                  ),
-                                  height: listTileIconRadius,
-                                  width: listTileIconRadius,
-                                  child: PhosphorIcon(
-                                    PhosphorIconsBold.warningOctagon,
-                                    color: context.colors.buttonText,
-                                    size: 24,
-                                  ),
-                                ),
-                              )
-                            : Container(
-                                height: listTileIconRadius,
-                                width: listTileIconRadius,
-                                color: imageBackgroundColor,
-                                child: hasError
-                                    ? PhosphorIcon(
-                                        PhosphorIconsBold.warningOctagon,
-                                        color: context.colors.buttonText,
-                                        size: 24,
-                                      )
-                                    : meal.emoji != null
-                                    ? FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          meal.emoji!,
-                                          style: context.textStyles.listTileEmoji.copyWith(
-                                            height: 1,
-                                            leadingDistribution: TextLeadingDistribution.even,
-                                          ),
-                                          maxLines: 1,
-                                          softWrap: false,
-                                        ),
-                                      )
-                                    : PhosphorIcon(
-                                        PhosphorIconsBold.bowlFood,
-                                        color: context.colors.buttonText,
-                                        size: 24,
-                                      ),
-                              ),
+                    : buildMealContent(
+                        context,
+                        showCalories: !hasError,
                       ),
-                    const SizedBox(width: 20),
-
-                    ///
-                    /// TEXT
-                    ///
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ///
-                          /// LOADING TITLE
-                          ///
-                          if (isLoading)
-                            Animate(
-                              onPlay: (controller) => controller.loop(
-                                reverse: true,
-                                min: 0.6,
-                              ),
-                              effects: const [
-                                FadeEffect(
-                                  duration: BokunSpizeDurations.shimmer,
-                                  curve: Curves.easeIn,
-                                ),
-                              ],
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(4),
-                                  color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
-                                ),
-                                height: 20,
-                                width: 112,
-                              ),
-                            )
-                          ///
-                          /// TITLE
-                          ///
-                          else
-                            Text(
-                              titleText,
-                              style: context.textStyles.listTileTitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          const SizedBox(height: 2),
-
-                          ///
-                          /// LOADING SUBTITLE
-                          ///
-                          if (isLoading) ...[
-                            const SizedBox(height: 8),
-                            Animate(
-                              onPlay: (controller) => controller.loop(
-                                reverse: true,
-                                min: 0.6,
-                              ),
-                              effects: const [
-                                FadeEffect(
-                                  duration: BokunSpizeDurations.shimmer,
-                                  curve: Curves.easeIn,
-                                ),
-                              ],
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(4),
-                                  color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
-                                ),
-                                height: 12,
-                                width: 56,
-                              ),
-                            ),
-                          ]
-                          ///
-                          /// SUBTITLE
-                          ///
-                          else if (hasError)
-                            Text(
-                              errorText!,
-                              style: context.textStyles.listTileSubtitle,
-                            )
-                          else
-                            Text(
-                              subtitleText,
-                              style: context.textStyles.listTileSubtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (!hasError) ...[
-                      const SizedBox(width: 20),
-
-                      ///
-                      /// CALORIES
-                      ///
-                      Column(
-                        children: [
-                          ///
-                          /// CALORIES VALUE
-                          ///
-                          if (isLoading)
-                            Animate(
-                              onPlay: (controller) => controller.loop(
-                                reverse: true,
-                                min: 0.6,
-                              ),
-                              effects: const [
-                                FadeEffect(
-                                  duration: BokunSpizeDurations.shimmer,
-                                  curve: Curves.easeIn,
-                                ),
-                              ],
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(4),
-                                  color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
-                                ),
-                                height: 28,
-                                width: 48,
-                              ),
-                            )
-                          else
-                            Text(
-                              formatNutritionValue(
-                                    meal.nutrition?.calories,
-                                  ) ??
-                                  '',
-                              style: context.textStyles.listTileCaloriesValue.copyWith(
-                                color: primaryColor,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
-                            ),
-
-                          ///
-                          /// CALORIES UNIT
-                          ///
-                          if (isLoading) ...[
-                            const SizedBox(height: 8),
-                            Animate(
-                              onPlay: (controller) => controller.loop(
-                                reverse: true,
-                                min: 0.6,
-                              ),
-                              effects: const [
-                                FadeEffect(
-                                  duration: BokunSpizeDurations.shimmer,
-                                  curve: Curves.easeIn,
-                                ),
-                              ],
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(4),
-                                  color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
-                                ),
-                                height: 12,
-                                width: 32,
-                              ),
-                            ),
-                          ] else
-                            Text(
-                              'caloriesUnit'.tr().toUpperCase(),
-                              style: context.textStyles.listTileCaloriesUnit,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Builds the loading or completed meal content
+  Widget buildMealContent(
+    BuildContext context, {
+    required bool showCalories,
+  }) {
+    final languageCode = context.locale.languageCode;
+    final isLoading = meal.isLoading;
+    final titleText = capitalizeFirstLetter(meal.name) ?? '📷';
+
+    final subtitleText = getDateString(
+      date: meal.mealDateTime,
+      dateFormat: 'HH:mm',
+      useTodayYesterdayTomorrow: false,
+      languageCode: languageCode,
+    );
+
+    final primaryColor =
+        meal.color ??
+        getCalorieValueColor(
+          nutrition: meal.nutrition,
+          context: context,
+        );
+
+    return Row(
+      children: [
+        ///
+        /// LOADING IMAGE
+        ///
+        if (isLoading)
+          Animate(
+            onPlay: (controller) => controller.loop(
+              reverse: true,
+              min: 0.6,
+            ),
+            effects: const [
+              FadeEffect(
+                duration: BokunSpizeDurations.shimmer,
+                curve: Curves.easeIn,
+              ),
+            ],
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(100),
+                color: getRandomPrimaryColor().withValues(alpha: 0.5),
+              ),
+              height: listTileIconRadius,
+              width: listTileIconRadius,
+            ),
+          )
+        ///
+        /// IMAGE OR EMOJI
+        ///
+        else
+          ClipRRect(
+            borderRadius: BorderRadius.circular(100),
+            child: meal.imageStoragePath != null && showImageMealListTile
+                ? MealImage(
+                    imageStoragePath: meal.imageStoragePath!,
+                    imageBlurHash: meal.imageBlurHash,
+                    height: listTileIconRadius,
+                    width: listTileIconRadius,
+                    placeholderWidget: Animate(
+                      onPlay: (controller) => controller.loop(
+                        reverse: true,
+                        min: 0.6,
+                      ),
+                      effects: const [
+                        FadeEffect(
+                          duration: BokunSpizeDurations.shimmer,
+                          curve: Curves.easeIn,
+                        ),
+                      ],
+                      child: Container(
+                        color: getRandomPrimaryColor().withValues(alpha: 0.5),
+                        height: listTileIconRadius,
+                        width: listTileIconRadius,
+                      ),
+                    ),
+                    errorWidget: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(100),
+                        color: context.colors.delete,
+                      ),
+                      height: listTileIconRadius,
+                      width: listTileIconRadius,
+                      child: PhosphorIcon(
+                        PhosphorIconsBold.warningOctagon,
+                        color: context.colors.buttonText,
+                        size: 24,
+                      ),
+                    ),
+                  )
+                : Container(
+                    height: listTileIconRadius,
+                    width: listTileIconRadius,
+                    color: primaryColor,
+                    child: meal.emoji != null
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              meal.emoji!,
+                              style: context.textStyles.listTileEmoji.copyWith(
+                                height: 1,
+                                leadingDistribution: TextLeadingDistribution.even,
+                              ),
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          )
+                        : PhosphorIcon(
+                            PhosphorIconsBold.bowlFood,
+                            color: context.colors.buttonText,
+                            size: 24,
+                          ),
+                  ),
+          ),
+        const SizedBox(width: 20),
+
+        ///
+        /// TEXT
+        ///
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ///
+              /// LOADING TITLE
+              ///
+              if (isLoading)
+                Animate(
+                  onPlay: (controller) => controller.loop(
+                    reverse: true,
+                    min: 0.6,
+                  ),
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.shimmer,
+                      curve: Curves.easeIn,
+                    ),
+                  ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
+                    ),
+                    height: 20,
+                    width: 112,
+                  ),
+                )
+              ///
+              /// TITLE
+              ///
+              else
+                Text(
+                  titleText,
+                  style: context.textStyles.listTileTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              const SizedBox(height: 2),
+
+              ///
+              /// LOADING SUBTITLE
+              ///
+              if (isLoading) ...[
+                const SizedBox(height: 8),
+                Animate(
+                  onPlay: (controller) => controller.loop(
+                    reverse: true,
+                    min: 0.6,
+                  ),
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.shimmer,
+                      curve: Curves.easeIn,
+                    ),
+                  ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
+                    ),
+                    height: 12,
+                    width: 56,
+                  ),
+                ),
+              ]
+              ///
+              /// SUBTITLE
+              ///
+              else
+                Text(
+                  subtitleText,
+                  style: context.textStyles.listTileSubtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
+          ),
+        ),
+        if (showCalories) ...[
+          const SizedBox(width: 20),
+
+          ///
+          /// CALORIES
+          ///
+          Column(
+            children: [
+              ///
+              /// CALORIES VALUE
+              ///
+              if (isLoading)
+                Animate(
+                  onPlay: (controller) => controller.loop(
+                    reverse: true,
+                    min: 0.6,
+                  ),
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.shimmer,
+                      curve: Curves.easeIn,
+                    ),
+                  ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
+                    ),
+                    height: 28,
+                    width: 48,
+                  ),
+                )
+              else
+                Text(
+                  formatNutritionValue(
+                        meal.nutrition?.calories,
+                      ) ??
+                      '',
+                  style: context.textStyles.listTileCaloriesValue.copyWith(
+                    color: primaryColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                ),
+
+              ///
+              /// CALORIES UNIT
+              ///
+              if (isLoading) ...[
+                const SizedBox(height: 8),
+                Animate(
+                  onPlay: (controller) => controller.loop(
+                    reverse: true,
+                    min: 0.6,
+                  ),
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.shimmer,
+                      curve: Curves.easeIn,
+                    ),
+                  ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      color: context.colors.scaffoldBackground.withValues(alpha: 0.5),
+                    ),
+                    height: 12,
+                    width: 32,
+                  ),
+                ),
+              ] else
+                Text(
+                  'caloriesUnit'.tr().toUpperCase(),
+                  style: context.textStyles.listTileCaloriesUnit,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Displays the icon, heading and localized detail for each meal error
+  Widget buildError(
+    BuildContext context, {
+    required MealError error,
+  }) {
+    final (icon, titleKey) = switch (error.type) {
+      MealErrorType.generation => (
+        PhosphorIconsBold.magicWand,
+        'mealsListTileGenerationError',
+      ),
+      MealErrorType.noFoodInImage => (
+        PhosphorIconsBold.cameraSlash,
+        'mealsListTileNoFoodInImage',
+      ),
+      MealErrorType.noFoodInText => (
+        PhosphorIconsBold.chatText,
+        'mealsListTileNoFoodInText',
+      ),
+      MealErrorType.imageUpload => (
+        PhosphorIconsBold.cloudSlash,
+        'mealsErrorImageUploadFailed',
+      ),
+      MealErrorType.descriptionLimit => (
+        PhosphorIconsBold.textAlignLeft,
+        'mealsListTileDescriptionLimit',
+      ),
+      MealErrorType.missingInput => (
+        PhosphorIconsBold.textAa,
+        'mealsListTileMissingInput',
+      ),
+      MealErrorType.rateLimit => (
+        PhosphorIconsBold.clockCountdown,
+        'mealsListTileRateLimit',
+      ),
+      MealErrorType.unknown => (
+        PhosphorIconsBold.warningOctagon,
+        'mealsListTileError',
+      ),
+    };
+
+    final title = titleKey.tr();
+    final detail = context.locale.languageCode == 'hr' ? error.hr : error.en;
+
+    return Row(
+      children: [
+        Container(
+          width: listTileIconRadius,
+          height: listTileIconRadius,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: context.colors.delete,
+          ),
+          child: PhosphorIcon(
+            icon,
+            color: context.colors.buttonText,
+            size: 24,
+          ),
+        ),
+        const SizedBox(width: 20),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: context.textStyles.listTileTitle,
+              ),
+              if (detail.trim().isNotEmpty && detail.trim() != title) ...[
+                const SizedBox(height: 2),
+                Text(
+                  detail,
+                  style: context.textStyles.listTileSubtitle,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

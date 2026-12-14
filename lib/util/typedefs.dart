@@ -7,7 +7,33 @@ import '../screens/account/account_controller.dart';
 
 typedef MealSummary = ({String en, String hr, MealType? mealType});
 
-typedef MealError = ({String en, String hr});
+enum MealErrorType {
+  generation('GENERATION'),
+  noFoodInImage('NO_FOOD_IN_IMAGE'),
+  noFoodInText('NO_FOOD_IN_TEXT'),
+  imageUpload('IMAGE_UPLOAD'),
+  descriptionLimit('DESCRIPTION_LIMIT'),
+  missingInput('MISSING_INPUT'),
+  rateLimit('RATE_LIMIT'),
+  unknown(null);
+
+  final String? code;
+
+  const MealErrorType(this.code);
+
+  /// Resolves stored codes and falls back for older records and unrecognized codes
+  static MealErrorType fromCode(String? code) => values.firstWhere(
+    (type) => type.code == code,
+    orElse: () => unknown,
+  );
+}
+
+typedef MealError = ({String? code, String en, String hr});
+
+extension MealErrorTypeExtension on MealError {
+  /// Exposes the stored error as a type while preserving the original code
+  MealErrorType get type => MealErrorType.fromCode(code);
+}
 
 typedef AIMealResult = ({String? words, DateTime? dateTime, File? imageFile});
 

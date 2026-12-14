@@ -27,7 +27,7 @@ import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
-import { getBackendErrorMessage, getLocalizedAIMealErrorMessage } from "./error-messages.ts";
+import { getBackendErrorMessage, getLocalizedAIMealErrorMessage, type LocalizedAIMealError } from "./error-messages.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
 import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config.ts";
 
@@ -687,22 +687,22 @@ export function parseAIMealCallableInput(value: unknown): AIMealCallableInput {
 }
 
 /** Returns a short localized meal error suitable for direct display */
-export function getMealGenerationError(): GeneratedLocalizedText {
+export function getMealGenerationError(): LocalizedAIMealError {
   return getLocalizedAIMealErrorMessage("GENERATION");
 }
 
 /** Returns a localized message when the photo contains no recognizable food or drink */
-export function getNoFoodInImageError(): GeneratedLocalizedText {
+export function getNoFoodInImageError(): LocalizedAIMealError {
   return getLocalizedAIMealErrorMessage("NO_FOOD_IN_IMAGE");
 }
 
 /** Returns localized guidance when a text description lacks identifiable items */
-export function getNoFoodInTextError(): GeneratedLocalizedText {
+export function getNoFoodInTextError(): LocalizedAIMealError {
   return getLocalizedAIMealErrorMessage("NO_FOOD_IN_TEXT");
 }
 
 /** Returns a short localized image upload error suitable for direct display */
-export function getMealImageUploadError(): GeneratedLocalizedText {
+export function getMealImageUploadError(): LocalizedAIMealError {
   return getLocalizedAIMealErrorMessage("IMAGE_UPLOAD");
 }
 
@@ -857,6 +857,7 @@ export async function claimPendingAIMeal(
 
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
       rejectPendingAIMeal(transaction, mealReference, {
+        ...message,
         en: message.en.replaceAll("{limit}", limit),
         hr: message.hr.replaceAll("{limit}", limit),
       });
@@ -955,7 +956,7 @@ export async function claimPendingAIMeal(
 export function rejectPendingAIMeal(
   transaction: Transaction,
   mealReference: DocumentReference<DocumentData>,
-  message: GeneratedLocalizedText,
+  message: LocalizedAIMealError,
 ): void {
   transaction.update(mealReference, {
     isLoading: false,
@@ -1178,7 +1179,7 @@ export async function processCallableAIMeal(
     }
 
     const failure = generationOutcome.reason;
-    let message: GeneratedLocalizedText;
+    let message: LocalizedAIMealError;
     if (failure instanceof NoFoodInImageError) {
       message = getNoFoodInImageError();
     } else if (failure instanceof NoFoodInTextError) {

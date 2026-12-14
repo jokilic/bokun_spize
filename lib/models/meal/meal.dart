@@ -151,7 +151,7 @@ class Meal {
     });
   }
 
-  /// Serializes meal fields, including both translations of each error
+  /// Serializes meal fields, including the code and both translations of each error
   Map<String, dynamic> toMap() => {
     'id': id,
     'name': name,
@@ -169,7 +169,15 @@ class Meal {
       },
     'originalText': originalText,
     'isLoading': isLoading,
-    'errors': errors?.map((error) => {'en': error.en, 'hr': error.hr}).toList(),
+    'errors': errors
+        ?.map(
+          (error) => {
+            if (error.code case final code?) 'code': code,
+            'en': error.en,
+            'hr': error.hr,
+          },
+        )
+        .toList(),
     'imageStoragePath': imageStoragePath,
     'imageBlurHash': imageBlurHash,
     'metadata': metadata.toMap(),
