@@ -32,8 +32,6 @@ enum MealErrorType {
   }
 }
 
-typedef MealError = ({MealErrorType type, String en, String hr});
-
 typedef AIMealResult = ({String? words, DateTime? dateTime, File? imageFile});
 
 typedef AIMealAllowance = ({bool weeklyLimitEnabled, int? remainingFreeAICalls});

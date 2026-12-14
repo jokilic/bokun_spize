@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../generated/codegen_loader.g.dart';
 import '../../models/meal/ai_meal_quota_error.dart';
 import '../../models/meal/meal.dart';
 import '../../models/meal/meal_metadata.dart';
@@ -738,7 +737,6 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         ? loadingMeal.imageBlurHash
         : null;
     final imageUploadFailed = imageFile != null && imageUploadResult == null;
-    const imageUploadErrorKey = 'mealsErrorImageUploadFailed';
 
     /// Finish loading and preserve the meal data even if the image upload fails
     return (
@@ -764,15 +762,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         imageStoragePath: imageStoragePath,
         imageBlurHash: imageBlurHash,
         isLoading: false,
-        errors: imageUploadFailed
-            ? [
-                (
-                  type: MealErrorType.imageUpload,
-                  en: CodegenLoader.mapLocales['en']![imageUploadErrorKey] as String,
-                  hr: CodegenLoader.mapLocales['hr']![imageUploadErrorKey] as String,
-                ),
-              ]
-            : null,
+        errors: imageUploadFailed ? [MealErrorType.imageUpload] : null,
       ),
       success: !imageUploadFailed,
     );

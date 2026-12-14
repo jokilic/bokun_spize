@@ -34,7 +34,7 @@ class MealsListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLoading = meal.isLoading;
-    final errors = meal.errors ?? const <MealError>[];
+    final errors = meal.errors ?? const <MealErrorType>[];
     final hasError = errors.isNotEmpty;
 
     return Padding(
@@ -428,41 +428,45 @@ class MealsListTile extends StatelessWidget {
   /// Displays the icon, heading and localized detail for each meal error
   Widget buildError(
     BuildContext context, {
-    required MealError error,
+    required MealErrorType error,
   }) {
-    final (icon, titleKey) = switch (error.type) {
+    final (icon, titleKey, detailKey) = switch (error) {
       MealErrorType.generation => (
         PhosphorIconsBold.magicWand,
         'mealsListTileGenerationError',
+        'mealsListTileGenerationErrorDetail',
       ),
       MealErrorType.noFoodInImage => (
         PhosphorIconsBold.cameraSlash,
         'mealsListTileNoFoodInImage',
+        'mealsListTileNoFoodInImageDetail',
       ),
       MealErrorType.noFoodInText => (
         PhosphorIconsBold.chatText,
         'mealsListTileNoFoodInText',
+        'mealsListTileNoFoodInTextDetail',
       ),
       MealErrorType.imageUpload => (
         PhosphorIconsBold.cloudSlash,
         'mealsErrorImageUploadFailed',
+        null,
       ),
       MealErrorType.descriptionLimit => (
         PhosphorIconsBold.textAlignLeft,
         'mealsListTileDescriptionLimit',
+        'mealsListTileDescriptionLimitDetail',
       ),
       MealErrorType.missingInput => (
         PhosphorIconsBold.textAa,
         'mealsListTileMissingInput',
+        'mealsListTileMissingInputDetail',
       ),
       MealErrorType.rateLimit => (
         PhosphorIconsBold.clockCountdown,
         'mealsListTileRateLimit',
+        'mealsListTileRateLimitDetail',
       ),
     };
-
-    final title = titleKey.tr();
-    final detail = context.locale.languageCode == 'hr' ? error.hr : error.en;
 
     return Row(
       children: [
@@ -485,13 +489,13 @@ class MealsListTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                title,
+                titleKey.tr(),
                 style: context.textStyles.listTileTitle,
               ),
-              if (detail.trim().isNotEmpty && detail.trim() != title) ...[
+              if (detailKey != null) ...[
                 const SizedBox(height: 2),
                 Text(
-                  detail,
+                  detailKey.tr(),
                   style: context.textStyles.listTileSubtitle,
                 ),
               ],

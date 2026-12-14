@@ -27,7 +27,7 @@ import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
-import { getBackendErrorMessage, getLocalizedAIMealErrorMessage, type LocalizedAIMealError } from "./error-messages.ts";
+import { getBackendErrorMessage } from "./error-messages.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
 import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config.ts";
 
@@ -157,7 +157,17 @@ export type AIMealGenerationClaim =
   | { status: "invalid-input" }
   | { status: "subscription-required" }
   | { status: "subscription-unavailable" }
-  | { status: "rate-limited"; retryAtMillis: number; message: GeneratedLocalizedText };
+  | { status: "rate-limited"; retryAtMillis: number };
+
+/** Error codes persisted on a meal for the app to display */
+export type AIMealErrorCode =
+  | "GENERATION"
+  | "NO_FOOD_IN_IMAGE"
+  | "NO_FOOD_IN_TEXT"
+  | "IMAGE_UPLOAD"
+  | "DESCRIPTION_LIMIT"
+  | "MISSING_INPUT"
+  | "RATE_LIMIT";
 
 /** Subscription access is checked only when a request reaches the weekly limit */
 export type AIMealSubscriptionAccess = "unchecked" | "subscribed" | "free" | "unavailable";
@@ -686,26 +696,6 @@ export function parseAIMealCallableInput(value: unknown): AIMealCallableInput {
   };
 }
 
-/** Returns a short localized meal error suitable for direct display */
-export function getMealGenerationError(): LocalizedAIMealError {
-  return getLocalizedAIMealErrorMessage("GENERATION");
-}
-
-/** Returns a localized message when the photo contains no recognizable food or drink */
-export function getNoFoodInImageError(): LocalizedAIMealError {
-  return getLocalizedAIMealErrorMessage("NO_FOOD_IN_IMAGE");
-}
-
-/** Returns localized guidance when a text description lacks identifiable items */
-export function getNoFoodInTextError(): LocalizedAIMealError {
-  return getLocalizedAIMealErrorMessage("NO_FOOD_IN_TEXT");
-}
-
-/** Returns a short localized image upload error suitable for direct display */
-export function getMealImageUploadError(): LocalizedAIMealError {
-  return getLocalizedAIMealErrorMessage("IMAGE_UPLOAD");
-}
-
 /** Returns the server-only claim document paired with one meal */
 export function getAIMealGenerationClaimReference(
   mealReference: DocumentReference<DocumentData>,
@@ -850,27 +840,15 @@ export async function claimPendingAIMeal(
     }
 
     const text = typeof mealData.originalText === "string" ? mealData.originalText.trim() : "";
-    const descriptionLimit = getAIMealDescriptionLimit();
-    if (text.length > descriptionLimit) {
-      const message = getLocalizedAIMealErrorMessage("DESCRIPTION_LIMIT");
-      const limit = String(descriptionLimit);
-
+    if (text.length > getAIMealDescriptionLimit()) {
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
-      rejectPendingAIMeal(transaction, mealReference, {
-        ...message,
-        en: message.en.replaceAll("{limit}", limit),
-        hr: message.hr.replaceAll("{limit}", limit),
-      });
+      rejectPendingAIMeal(transaction, mealReference, "DESCRIPTION_LIMIT");
       return { status: "invalid-input" };
     }
 
     if (text.length === 0 && !hasImage) {
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
-      rejectPendingAIMeal(
-        transaction,
-        mealReference,
-        getLocalizedAIMealErrorMessage("MISSING_INPUT"),
-      );
+      rejectPendingAIMeal(transaction, mealReference, "MISSING_INPUT");
       return { status: "invalid-input" };
     }
 
@@ -912,15 +890,12 @@ export async function claimPendingAIMeal(
     }
 
     if (quota.retryAtMillis !== null || weeklySlotsReserved) {
-      const message = getLocalizedAIMealErrorMessage("RATE_LIMIT");
-
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
-      rejectPendingAIMeal(transaction, mealReference, message);
+      rejectPendingAIMeal(transaction, mealReference, "RATE_LIMIT");
 
       return {
         status: "rate-limited",
         retryAtMillis: quota.retryAtMillis ?? nowMillis + AI_MEAL_ROLLING_WINDOW_MS,
-        message,
       };
     }
 
@@ -956,11 +931,11 @@ export async function claimPendingAIMeal(
 export function rejectPendingAIMeal(
   transaction: Transaction,
   mealReference: DocumentReference<DocumentData>,
-  message: LocalizedAIMealError,
+  code: AIMealErrorCode,
 ): void {
   transaction.update(mealReference, {
     isLoading: false,
-    errors: [message],
+    errors: [{ code }],
     metadata: { methodOfCreation: "ai" },
   });
 }
@@ -1143,7 +1118,9 @@ export async function processCallableAIMeal(
   }
 
   if (claim.status === "rate-limited") {
-    throw new HttpsError("resource-exhausted", claim.message[input.languageCode], {
+    const language = input.languageCode === "hr" ? "HR" : "EN";
+    const message = getBackendErrorMessage(`ERROR_AI_MEAL_RATE_LIMIT_${language}`);
+    throw new HttpsError("resource-exhausted", message, {
       retryAtMillis: claim.retryAtMillis,
       reason: claim.status,
     });
@@ -1179,13 +1156,13 @@ export async function processCallableAIMeal(
     }
 
     const failure = generationOutcome.reason;
-    let message: LocalizedAIMealError;
+    let code: AIMealErrorCode;
     if (failure instanceof NoFoodInImageError) {
-      message = getNoFoodInImageError();
+      code = "NO_FOOD_IN_IMAGE";
     } else if (failure instanceof NoFoodInTextError) {
-      message = getNoFoodInTextError();
+      code = "NO_FOOD_IN_TEXT";
     } else {
-      message = getMealGenerationError();
+      code = "GENERATION";
       logger.write({
         severity: "ERROR",
         message: "AI meal generation failed",
@@ -1197,7 +1174,7 @@ export async function processCallableAIMeal(
 
     await finalizePendingAIMeal(mealReference, leaseId, {
       isLoading: false,
-      errors: [message],
+      errors: [{ code }],
       metadata: { methodOfCreation: "ai", durationMilliseconds },
     }, "failed");
 
@@ -1229,7 +1206,7 @@ export async function processCallableAIMeal(
       model: generationOutcome.value.modelName,
     },
     isLoading: false,
-    errors: imageUploadFailed ? [getMealImageUploadError()] : null,
+    errors: imageUploadFailed ? [{ code: "IMAGE_UPLOAD" satisfies AIMealErrorCode }] : null,
   }, imageUploadFailed ? "failed" : "successful");
 
   if (!finalized && uploadedImage !== null) {

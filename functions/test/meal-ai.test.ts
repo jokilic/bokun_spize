@@ -5,7 +5,6 @@ import {type DocumentReference, type Firestore, getFirestore, Timestamp, type Tr
 import {afterAll, describe, expect, it, vi} from "vitest";
 
 import {AI_MODEL_NAMES} from "../src/ai-config";
-import {getLocalizedAIMealErrorMessage} from "../src/error-messages";
 import {
   buildMealContentParts,
   claimPendingAIMeal,
@@ -135,10 +134,7 @@ describe("localized AI meals", () => {
     expect(transaction.set).not.toHaveBeenCalled();
     expect(transaction.update).toHaveBeenCalledWith(meal, {
       isLoading: false,
-      errors: [{
-        ...getLocalizedAIMealErrorMessage("MISSING_INPUT"),
-        code: "MISSING_INPUT",
-      }],
+      errors: [{code: "MISSING_INPUT"}],
       metadata: {methodOfCreation: "ai"},
     });
   });
@@ -217,8 +213,8 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
     }
   });
 
-  /** Stores the error code and both translations when the description exceeds the configured limit */
-  it("persists typed bilingual validation errors", async () => {
+  /** Stores the error code when the description exceeds the configured limit */
+  it("persists only the code for a validation error", async () => {
     vi.stubEnv("AI_MEAL_MAX_DESCRIPTION_LENGTH", "3");
     const user = firestore.collection("users").doc(randomUUID());
     const meal = user.collection("meals").doc(randomUUID());
@@ -232,15 +228,9 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
 
       expect(await claimPendingAIMeal(meal, "invalid-lease", false, "unchecked"))
         .toEqual({status: "invalid-input"});
-      const descriptionLimitMessage = getLocalizedAIMealErrorMessage("DESCRIPTION_LIMIT");
-      expect((await meal.get()).data()).toMatchObject({
-        isLoading: false,
-        errors: [{
-          code: "DESCRIPTION_LIMIT",
-          en: descriptionLimitMessage.en.replace("{limit}", "3"),
-          hr: descriptionLimitMessage.hr.replace("{limit}", "3"),
-        }],
-      });
+      const savedMeal = await meal.get();
+      expect(savedMeal.get("isLoading")).toBe(false);
+      expect(savedMeal.get("errors")).toEqual([{code: "DESCRIPTION_LIMIT"}]);
     } finally {
       vi.unstubAllEnvs();
       await firestore.recursiveDelete(user);

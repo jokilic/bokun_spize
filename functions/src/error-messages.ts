@@ -6,27 +6,3 @@ export function getBackendErrorMessage(name: `ERROR_${string}`): string {
   }
   return message;
 }
-
-export type AIMealErrorCode =
-  | "GENERATION"
-  | "NO_FOOD_IN_IMAGE"
-  | "NO_FOOD_IN_TEXT"
-  | "IMAGE_UPLOAD"
-  | "DESCRIPTION_LIMIT"
-  | "MISSING_INPUT"
-  | "RATE_LIMIT";
-
-export interface LocalizedAIMealError {
-  code: AIMealErrorCode;
-  en: string;
-  hr: string;
-}
-
-/** Returns the stored error code with both translations */
-export function getLocalizedAIMealErrorMessage(name: AIMealErrorCode): LocalizedAIMealError {
-  return {
-    code: name,
-    en: getBackendErrorMessage(`ERROR_AI_MEAL_${name}_EN`),
-    hr: getBackendErrorMessage(`ERROR_AI_MEAL_${name}_HR`),
-  };
-}

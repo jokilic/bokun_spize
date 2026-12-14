@@ -18,24 +18,11 @@ String? getLocalizedString(
 /// Checks whether a food has a bilingual name or unit
 bool hasLocalizedFoodText(Object? food) => food is Map && (food['name'] is Map || food['unit'] is Map);
 
-/// Reads a recognized error code and both translations
-MealError? parseMealError(Object? value) {
-  if (value case {
-    'code': final String code,
-    'en': final String en,
-    'hr': final String hr,
-  }) {
-    if (MealErrorType.fromCode(code) case final type?) {
-      return (
-        type: type,
-        en: en,
-        hr: hr,
-      );
-    }
-  }
-
-  return null;
-}
+/// Reads a recognized error code from a stored meal error
+MealErrorType? parseMealError(Object? value) => switch (value) {
+  {'code': final String code} => MealErrorType.fromCode(code),
+  _ => null,
+};
 
 /// Parses a food in the active language and keeps its translations for editing
 Food? parseLocalizedFood(
@@ -100,7 +87,7 @@ Meal? parseMealDocument(
       mealDateTime: (data['mealDateTime'] as Timestamp).toDate(),
       originalText: data['originalText'] as String?,
       isLoading: data['isLoading'] as bool,
-      errors: (data['errors'] as List?)?.map(parseMealError).whereType<MealError>().toList(),
+      errors: (data['errors'] as List?)?.map(parseMealError).whereType<MealErrorType>().toList(),
       imageStoragePath: data['imageStoragePath'] as String?,
       imageBlurHash: data['imageBlurHash'] as String?,
       localizedData: getCompactLocalizedMealData(data),
