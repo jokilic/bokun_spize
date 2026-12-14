@@ -5,6 +5,8 @@ import '../models/meal/meal.dart';
 import '../models/meal/nutrition.dart';
 import '../screens/account/account_controller.dart';
 
+typedef SupportReplyDraft = ({String messageId, String text});
+
 typedef MealSummary = ({String en, String hr, MealType? mealType});
 
 enum MealErrorType {

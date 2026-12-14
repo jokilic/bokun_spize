@@ -17,12 +17,10 @@ import 'widgets/view_message_list_tile.dart';
 class ViewMessageSheet extends StatefulWidget {
   final ContactMessage message;
   final Function() onDeletePressed;
-  final Future<void> Function(String text) onReplyPressed;
 
   const ViewMessageSheet({
     required this.message,
     required this.onDeletePressed,
-    required this.onReplyPressed,
   });
 
   @override
@@ -54,7 +52,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
     super.dispose();
   }
 
-  /// Starts sending the reply and dismisses the sheet immediately
+  /// Dismisses the sheet and returns the reply text to the messages sheet
   void sendReply() {
     final text = replyController.text.trim();
 
@@ -68,8 +66,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
       () => isSendingReply = true,
     );
 
-    widget.onReplyPressed(text);
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(text);
   }
 
   @override

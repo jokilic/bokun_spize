@@ -39,7 +39,7 @@ class MessagesEmpty extends StatelessWidget {
           children: [
             PhosphorIcon(
               PhosphorIconsBold.chatCircleSlash,
-              color: context.colors.fat,
+              color: context.colors.account,
               size: 80,
             ),
             const SizedBox(height: 16),

@@ -308,11 +308,33 @@ class AccountController extends ValueNotifier<SettingsValues> {
     );
   }
 
-  /// Opens [MessagesSheet]
-  Future<void> openMessagesSheet(BuildContext context) async => await showBlurredModalBottomSheet(
-    context: context,
-    builder: (sheetContext) => MessagesSheet(),
-  );
+  /// Opens [MessagesSheet] and sends any reply submitted from it
+  Future<void> openMessagesSheet(BuildContext context) async {
+    final draft = await showBlurredModalBottomSheet<SupportReplyDraft>(
+      context: context,
+      builder: (sheetContext) => MessagesSheet(),
+    );
+
+    if (draft == null) {
+      return;
+    }
+
+    final reply = await firebase.replyToContactMessage(
+      messageId: draft.messageId,
+      text: draft.text,
+    );
+
+    if (!context.mounted) {
+      return;
+    }
+
+    final success = reply != null;
+    showSnackbar(
+      context,
+      text: success ? 'supportReplySent'.tr() : 'supportReplySendFailure'.tr(),
+      icon: success ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warningOctagon,
+    );
+  }
 
   /// Opens [NotificationHistorySheet]
   Future<void> openNotificationHistorySheet(BuildContext context) async {

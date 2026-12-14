@@ -13,6 +13,7 @@ import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
+import '../../../../util/typedefs.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../view_message/view_message_sheet.dart';
 import 'widgets/message_list_tile.dart';
@@ -42,49 +43,33 @@ class _MessagesSheetState extends State<MessagesSheet> {
     }
   }
 
-  /// Sends a support reply and shows the result from the messages sheet
-  Future<void> sendSupportReply({
-    required String messageId,
-    required String text,
+  /// Opens [ViewMessageSheet] and returns a submitted reply to the account screen
+  Future<void> openViewMessageSheet(
+    BuildContext messageContext, {
+    required ContactMessage message,
   }) async {
-    final reply = await getIt.get<FirebaseService>().replyToContactMessage(
-      messageId: messageId,
-      text: text,
+    final text = await showBlurredModalBottomSheet<String>(
+      context: messageContext,
+      builder: (sheetContext) => ViewMessageSheet(
+        message: message,
+        onDeletePressed: () {
+          HapticFeedback.lightImpact();
+          deleteContactMessage(
+            messageContext,
+            message: message,
+          );
+        },
+      ),
     );
 
-    if (!mounted) {
+    if (text == null || !mounted) {
       return;
     }
 
-    final success = reply != null;
-    showSnackbar(
-      context,
-      text: success ? 'supportReplySent'.tr() : 'supportReplySendFailure'.tr(),
-      icon: success ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warningOctagon,
+    Navigator.of(context).pop<SupportReplyDraft>(
+      (messageId: message.id, text: text),
     );
   }
-
-  /// Opens [ViewMessageSheet]
-  Future<void> openViewMessageSheet(
-    BuildContext context, {
-    required ContactMessage message,
-  }) async => await showBlurredModalBottomSheet(
-    context: context,
-    builder: (sheetContext) => ViewMessageSheet(
-      message: message,
-      onReplyPressed: (text) => sendSupportReply(
-        messageId: message.id,
-        text: text,
-      ),
-      onDeletePressed: () {
-        HapticFeedback.lightImpact();
-        deleteContactMessage(
-          context,
-          message: message,
-        );
-      },
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
