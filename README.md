@@ -6,9 +6,7 @@
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
-- [ ] Update `Readme.md`
-- [ ] Forgot password email
-- [ ] Check `.env` and `.env.bokun-spize`
+- [ ] Proper app screenshots
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database
@@ -21,33 +19,30 @@
 
 # Bokun spize 🥗
 
-🥗 **Bokun spize** is a simple fitness app made in **Flutter**. 👨‍💻
+**Keep your meals in check, tracking each in less than 10 seconds**
 
-It gives you the ability to add your meals, weights and walks into a list. 🍂\
-Everything is displayed using a minimalistic design which gives you all info at a glance. 📈\
-You can see data by day and keep everything organized. 🗂️
+**Bite** is a fitness app that brings tracking your meals, weight trends & daily steps together.
 
-### Bokun spize can be downloaded from [HERE](https://play.google.com/store/apps/details?id=com.josipkilic.bokun_spize).
-&nbsp;
+I know tracking meals is a tedious procedure, everyone is thinking about taking the first bite instead of writing about portion sizes and calories written on food labels.
 
-![Multi](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/multi.png)
+Knowing more about your nutrition is an eye-opening experience, making you understand the behaviour of your body, keeping your weight in check and simply learning more about the food we consume on a regular basis.
 
-**Meals** 🥙
+That's why I created Bite, offering a quick & simple way to log your meals + some more facts relevant to you.
 
-Shows a list of your meals.\
-It's grouped by day, so you can see everything properly structured.
+With Bite, just type a quick description of what's on your plate, snap a photo, or do both.
+The app calculates calories & nutritional values for each food in your meal.
 
-**Weights** 🧾
+If you feel like a proper nutritionist, you can log your meal manually, entering all the details yourself.
 
-Shows a list of your weights.\
-You can add your new weight when necessary.\
+Eating consistent? You can always copy a previously logged meal, adjusting any details before saving it as a new entry.
 
-**Walks** 🐾
+## What you can track
 
-Shows a list of your walks.\
-Gets values from your phone data.\
+- **🥙 Meals** — See the nutrition breakdown for each food, the total for each meal, and what you’ve eaten throughout the day.
+- **📈 Weight** — Log your weigh-ins and see how your weight changes over time.
+- **🐾 Walking** — See today’s step count and compare it with past days using data from your phone.
+- **🎯 Calorie goals** — Set a daily calorie goal & estimate your daily calorie needs based on your profile.
 
-**Account** 📈
+**[View Bokun / Bite on Google Play](https://play.google.com/store/apps/details?id=com.josipkilic.bokun_spize)**
 
-Set your calorie goals here.\
-Add data about yourself and the app will calculate your daily calorie needs.
+![Bokun spize app screenshots](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/multi.png)
