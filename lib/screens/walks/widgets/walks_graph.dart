@@ -7,12 +7,14 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../models/steps_with_date/steps_with_date.dart';
+import '../../../services/storage_service.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/date_time.dart';
 import '../../../util/steps_with_date.dart';
 
 class WalksGraph extends StatelessWidget {
   final bool isLoading;
+  final bool isPlus;
   final Function(int newDays) onSelectedDays;
   final List<int> dayEntries;
   final List<StepsWithDate> stepsWithDate;
@@ -20,6 +22,7 @@ class WalksGraph extends StatelessWidget {
 
   const WalksGraph({
     required this.isLoading,
+    required this.isPlus,
     required this.onSelectedDays,
     required this.dayEntries,
     required this.stepsWithDate,
@@ -124,17 +127,23 @@ class WalksGraph extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     onSelected: onSelectedDays,
-                    itemBuilder: (context) => dayEntries
-                        .map(
-                          (calendarDays) => PopupMenuItem<int>(
-                            value: calendarDays,
+                    itemBuilder: (context) {
+                      final itemStyle = context.textStyles.graphMenuItem;
+                      final lockedItemStyle = itemStyle.copyWith(
+                        color: (itemStyle.color ?? context.colors.text).withValues(alpha: 0.3),
+                      );
+
+                      return [
+                        for (final days in dayEntries)
+                          PopupMenuItem<int>(
+                            value: days,
                             child: Text(
-                              getCalendarDaysLabel(calendarDays),
-                              style: context.textStyles.graphMenuItem,
+                              getCalendarDaysLabel(days),
+                              style: isPlus || days == StorageService.defaultCalendarDays ? itemStyle : lockedItemStyle,
                             ),
                           ),
-                        )
-                        .toList(),
+                      ];
+                    },
                     child: Container(
                       decoration: ShapeDecoration(
                         color: context.colors.listTileBackground.withValues(alpha: 0.5),

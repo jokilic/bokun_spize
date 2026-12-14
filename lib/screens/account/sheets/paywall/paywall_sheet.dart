@@ -436,11 +436,11 @@ class _PaywallSheetState extends State<PaywallSheet> {
                   child: PaywallSheetListTile(
                     onPressed: () {},
                     color: context.colors.fat,
-                    icon: PhosphorIconsBold.footprints,
+                    icon: PhosphorIconsBold.clockCounterClockwise,
                     // TODO
-                    title: 'Full step history',
+                    title: 'Full weights & step history',
                     // TODO
-                    subtitle: 'Go beyond the 7-days, see all your recorded step history',
+                    subtitle: 'Go beyond the week, see all your recorded weights & step history',
                   ),
                 ),
               ),

@@ -8,12 +8,15 @@ import 'package:watch_it/watch_it.dart';
 
 import '../../constants/durations.dart';
 import '../../services/storage_service.dart';
+import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
 import '../../util/steps_with_date.dart';
+import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
+import '../account/sheets/paywall/paywall_sheet.dart';
 import 'walks_controller.dart';
 import 'widgets/walks_app_bar.dart';
 import 'widgets/walks_empty.dart';
@@ -64,7 +67,11 @@ class _WalksScreenState extends State<WalksScreen> {
 
     final isWalking = state.isWalking;
 
-    final graphCalendarDays = watchIt<StorageService>().value.calendarDays.walksCalendarDays;
+    final savedGraphCalendarDays = watchIt<StorageService>().value.calendarDays.walksCalendarDays;
+    final subscriptions = watchIt<SubscriptionsService>();
+
+    final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
+    final graphCalendarDays = isPlus ? savedGraphCalendarDays : StorageService.defaultCalendarDays;
 
     final stepsWithDate = [...?state.stepsWithDate]
       ..sort(
@@ -204,8 +211,23 @@ class _WalksScreenState extends State<WalksScreen> {
                 if (completedStepsWithDate.length >= 2 || isLoading || isHistoryLoading)
                   WalksGraph(
                     isLoading: isLoading || isHistoryLoading,
+                    isPlus: isPlus,
                     onSelectedDays: (newWalksCalendarDays) {
                       HapticFeedback.lightImpact();
+
+                      /// Checks if [PaywallSheet] should be shown
+                      final showPaywall = newWalksCalendarDays != StorageService.defaultCalendarDays && subscriptions.value.status != SubscriptionStatus.subscribed;
+
+                      /// User is not `plus`, show [PaywallSheet]
+                      if (showPaywall) {
+                        showBlurredModalBottomSheet<bool>(
+                          context: context,
+                          builder: (_) => PaywallSheet(),
+                        );
+                        return;
+                      }
+
+                      /// User is `plus`, change calendar days
                       storageService.setWalksCalendarDays(newWalksCalendarDays);
                     },
                     dayEntries: walksController.graphCalendarDayOptions,
