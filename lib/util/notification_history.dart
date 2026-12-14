@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../constants/constants.dart';
+import '../models/notification/announcement.dart';
 import '../models/notification/daily_summary.dart';
 import '../models/notification/support_reply.dart';
+import '../screens/account/announcements/announcement_detail_screen.dart';
 import '../screens/account/sheets/view_notification/view_notification_sheet.dart';
 import '../theme/extensions.dart';
 
@@ -21,9 +23,10 @@ typedef NotificationHistoryEntry = ({
   Future<void> Function() onPressed,
 });
 
-/// Returns the latest history entries across daily summaries and support replies
+/// Returns the latest history entries across announcements, daily summaries and support replies
 List<NotificationHistoryEntry> buildNotificationHistoryEntries(
   BuildContext context, {
+  required List<Announcement> announcements,
   required List<DailySummary> dailySummaries,
   required List<SupportReply> supportReplies,
   required String languageCode,
@@ -73,6 +76,35 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
           context,
           supportReply: supportReply,
         ),
+      ),
+    );
+  }
+
+  ///
+  /// ANNOUNCEMENTS
+  ///
+  for (final announcement in announcements) {
+    final copy = announcement.forLanguage(languageCode);
+
+    entries.add(
+      (
+        key: ValueKey('announcement/${announcement.id}'),
+        title: copy.title,
+        body: copy.body,
+        bodyMaxLines: 3,
+        date: announcement.sentAt,
+        sentAt: announcement.sentAt,
+        icon: PhosphorIconsBold.megaphone,
+        color: context.colors.account,
+        onPressed: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AnnouncementDetailScreen(
+                announcement: announcement,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -1,0 +1,141 @@
+import { Firestore, Timestamp } from "firebase-admin/firestore";
+import { Messaging } from "firebase-admin/messaging";
+import * as logger from "firebase-functions/logger";
+import { HttpsError } from "firebase-functions/v2/https";
+
+import { ACCOUNT_DELETION_JOBS } from "./account-deletion";
+import { SupportedLocale } from "./notification-config";
+
+const announcementLocales = ["en", "hr"] as const;
+const announcementIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+type AnnouncementCopy = Record<SupportedLocale, { title: string; body: string }>;
+type AnnouncementPushStatus = "sending" | "accepted" | "failed" | "unconfirmed";
+
+/** Validates the bilingual copy and keeps each FCM topic payload within its size limit */
+export function parseAnnouncementCopy(value: unknown): AnnouncementCopy {
+  if (typeof value !== "object" || value === null || !("en" in value) || !("hr" in value)) {
+    throw new HttpsError("invalid-argument", "Both announcement translations are required");
+  }
+
+  return { en: parseAnnouncementTranslation(value.en), hr: parseAnnouncementTranslation(value.hr) };
+}
+
+/** Normalizes one translation before it is saved and sent */
+export function parseAnnouncementTranslation(value: unknown): AnnouncementCopy[SupportedLocale] {
+  if (typeof value !== "object" || value === null || !("title" in value) || !("body" in value) ||
+    typeof value.title !== "string" || typeof value.body !== "string") {
+    throw new HttpsError("invalid-argument", "An announcement title and message are required");
+  }
+
+  const title = value.title.trim();
+  const body = value.body.trim();
+  if (title.length === 0 || title.length > 80 || body.length === 0 || body.length > 300) {
+    throw new HttpsError("invalid-argument", "Announcement titles and messages must fit their length limits");
+  }
+  return { title, body };
+}
+
+/** Publishes bilingual copy once and reserves only new or explicitly rejected sends */
+export async function publishBilingualAnnouncement(
+  firestore: Firestore,
+  messaging: Messaging,
+  adminUid: string,
+  data: { announcementId?: unknown; copy?: unknown } | null | undefined,
+): Promise<{ pushStatus: Record<SupportedLocale, AnnouncementPushStatus> }> {
+  const id = data?.announcementId;
+  if (typeof id !== "string" || !announcementIdPattern.test(id)) {
+    throw new HttpsError("invalid-argument", "A valid announcement ID is required");
+  }
+  const suppliedCopy = data?.copy === undefined ? undefined : parseAnnouncementCopy(data.copy);
+  const reference = firestore.collection("announcements").doc(id);
+
+  const reservation = await firestore.runTransaction(async (transaction) => {
+    const [admin, deletion, existing] = await transaction.getAll(
+      firestore.collection("users").doc(adminUid),
+      firestore.collection(ACCOUNT_DELETION_JOBS).doc(adminUid),
+      reference,
+    );
+    if (admin?.get("isAdmin") !== true || deletion?.exists !== false) {
+      throw new HttpsError("permission-denied", "Only active admins can publish announcements");
+    }
+
+    if (!existing?.exists) {
+      if (suppliedCopy === undefined) {
+        throw new HttpsError("not-found", "The announcement was not found");
+      }
+      const sentAt = Timestamp.now();
+      transaction.create(reference, {
+        copy: suppliedCopy,
+        sentAt,
+        pushStatus: { en: "sending", hr: "sending" },
+      });
+      return { copy: suppliedCopy, sentAt, locales: announcementLocales };
+    }
+
+    const copy = existing.get("copy") as AnnouncementCopy;
+    if (suppliedCopy !== undefined && announcementLocales.some((locale) =>
+      copy[locale].title !== suppliedCopy[locale].title || copy[locale].body !== suppliedCopy[locale].body,
+    )) {
+      throw new HttpsError("already-exists", "This announcement has already been published with different text");
+    }
+
+    const sentAt = existing.get("sentAt") as Timestamp;
+    const locales = announcementLocales.filter((locale) => existing.get(`pushStatus.${locale}`) === "failed");
+    for (const locale of locales) {
+      transaction.update(reference, `pushStatus.${locale}`, "sending");
+    }
+    return { copy, sentAt, locales };
+  });
+
+  await Promise.all(reservation.locales.map(async (locale) => {
+    const status = await sendAnnouncementPush(messaging, id, locale, reservation.copy[locale], reservation.sentAt);
+    await reference.update(`pushStatus.${locale}`, status);
+  }));
+
+  const published = await reference.get();
+  return { pushStatus: published.get("pushStatus") as Record<SupportedLocale, AnnouncementPushStatus> };
+}
+
+/** Sends one locale and distinguishes known rejections from ambiguous send outcomes */
+export async function sendAnnouncementPush(
+  messaging: Messaging,
+  id: string,
+  locale: SupportedLocale,
+  notification: AnnouncementCopy[SupportedLocale],
+  sentAt: Timestamp,
+): Promise<AnnouncementPushStatus> {
+  try {
+    await messaging.send({
+      topic: `announcements_${locale}`,
+      notification,
+      data: {
+        type: "announcement",
+        route: "account",
+        sentAt: sentAt.toDate().toISOString(),
+      },
+      android: { notification: { channelId: "announcements", tag: id } },
+      apns: {
+        headers: { "apns-push-type": "alert" },
+        payload: { aps: { threadId: "announcements", sound: "default" } },
+      },
+    });
+    return "accepted";
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? error.code : undefined;
+    logger.warn("Announcement push failed", { announcementId: id, locale, code });
+    switch (code) {
+    case "messaging/invalid-argument":
+    case "messaging/invalid-recipient":
+    case "messaging/invalid-payload":
+    case "messaging/invalid-options":
+    case "messaging/payload-size-limit-exceeded":
+    case "messaging/authentication-error":
+    case "messaging/mismatched-credential":
+    case "messaging/topics-message-rate-exceeded":
+    case "messaging/message-rate-exceeded":
+      return "failed";
+    default:
+      return "unconfirmed";
+    }
+  }
+}

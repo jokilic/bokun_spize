@@ -7,6 +7,7 @@ import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
+import '../../../../models/notification/announcement.dart';
 import '../../../../models/notification/daily_summary.dart';
 import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
@@ -35,9 +36,17 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
       initialValue: const <SupportReply>[],
     ).requireData;
 
+    final announcements =
+        watchStream<FirebaseService, List<Announcement>>(
+          (firebaseService) => firebaseService.listenToAnnouncements(),
+          initialValue: const <Announcement>[],
+        ).data ??
+        const <Announcement>[];
+
     final languageCode = context.locale.languageCode;
     final entries = buildNotificationHistoryEntries(
       context,
+      announcements: announcements,
       dailySummaries: dailySummaries,
       supportReplies: supportReplies,
       languageCode: languageCode,

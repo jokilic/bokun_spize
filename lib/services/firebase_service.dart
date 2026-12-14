@@ -21,6 +21,7 @@ import '../models/meal/ai_meal_quota_error.dart';
 import '../models/meal/ai_meal_weekly_config.dart';
 import '../models/meal/meal.dart';
 import '../models/meal/meal_metadata.dart';
+import '../models/notification/announcement.dart';
 import '../models/notification/daily_summary.dart';
 import '../models/notification/notification_settings.dart';
 import '../models/notification/support_reply.dart';
@@ -322,6 +323,34 @@ class FirebaseService {
       return null;
     }
   }
+
+  /// Publishes an announcement or retries its rejected pushes using the same ID
+  Future<void> publishAnnouncement({
+    required String id,
+    Map<String, AnnouncementTranslation>? copy,
+  }) async {
+    await functions.httpsCallable('publishAnnouncement').call({
+      'announcementId': id,
+      if (copy != null)
+        'copy': copy.map(
+          (locale, text) => MapEntry(locale, {'title': text.title, 'body': text.body}),
+        ),
+    });
+  }
+
+  /// Watches the latest published announcements for history and the admin screen
+  Stream<List<Announcement>> listenToAnnouncements() => firestore
+      .collection('announcements')
+      .orderBy('sentAt', descending: true)
+      .limit(notificationHistoryLimit)
+      .snapshots()
+      .map(
+        (snapshot) => snapshot.docs
+            .map(
+              (document) => Announcement.fromMap(document.data(), id: document.id),
+            )
+            .toList(),
+      );
 
   /// Listens to the current user's latest daily summary notifications
   Stream<List<DailySummary>> listenToDailySummaries() async* {

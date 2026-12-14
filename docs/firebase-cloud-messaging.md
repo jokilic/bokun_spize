@@ -77,6 +77,12 @@ Firestore rules allow an owner to get, create, update or delete only a UUID-addr
 
 Announcements use locale-specific `announcements_en` and `announcements_hr` topics. An authorized, signed-in installation subscribes only when `announcementsEnabled` is true. The client reconciles both known topics after startup, registration changes, authentication changes and preference changes so a locale switch cannot leave an old subscription active.
 
+Admins publish from **Account → Announcements**. Enter a title and message in English and Croatian, preview both translations, then select **Publish**. The App Check-protected `publishAnnouncement` callable checks the caller's current admin status, saves one announcement in Firestore and sends the localized title and body to each topic.
+
+Published announcements appear in **Notification History** for signed-in users even if they have not enabled announcement pushes. A history entry opens the saved announcement in the app's current language. A push tap opens Account.
+
+The admin screen reports FCM acceptance per language. **Retry** sends only the pushes that FCM explicitly rejected. If a send outcome cannot be confirmed, the status remains unconfirmed or awaiting confirmation to avoid a duplicate broadcast.
+
 ## Sender cleanup and retention
 
 Trusted sender code must retain each FID's device-document reference while sending. Delete that document when FCM returns `messaging/installation-id-not-registered`. Delete it for `messaging/invalid-argument` only after the sender has independently validated the complete message payload; otherwise the payload itself may be invalid and healthy registrations must be kept. Handle other per-FID failures without aborting delivery to the user's remaining devices.

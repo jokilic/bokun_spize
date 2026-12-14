@@ -20,6 +20,7 @@ import '../../../util/typedefs.dart';
 import '../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../widgets/navigation_bar_widget.dart';
 import '../account_controller.dart';
+import '../announcements/announcements_screen.dart';
 import '../sheets/paywall/paywall_sheet.dart';
 import 'account_app_bar.dart';
 import 'account_list_tile.dart';
@@ -68,11 +69,11 @@ class AccountContent extends WatchingWidget {
 
     final hasMacroValues = userMetrics?.dailyCalories != null && userMetrics?.dailyProtein != null && userMetrics?.dailyCarbs != null && userMetrics?.dailyFat != null;
 
-    final showMessages = userMetrics?.isAdmin ?? false;
+    final showAdminTools = userMetrics?.isAdmin ?? false;
 
     final userMetricsAnimationStep = showSubscription ? 2 : 1;
     final messagesAnimationStep = userMetricsAnimationStep + 6;
-    final logoutAnimationStep = messagesAnimationStep + (showMessages ? 1 : 0);
+    final logoutAnimationStep = messagesAnimationStep + (showAdminTools ? 2 : 0);
 
     return Scaffold(
       backgroundColor: context.colors.scaffoldBackground,
@@ -403,7 +404,7 @@ class AccountContent extends WatchingWidget {
               ///
               /// MESSAGES
               ///
-              if (showMessages)
+              if (showAdminTools)
                 AccountListTile(
                   animationDelay: BokunSpizeDurations.stateTransitionStagger * messagesAnimationStep,
                   onPressed: () {
@@ -417,6 +418,24 @@ class AccountContent extends WatchingWidget {
                 ),
 
               ///
+              /// ANNOUNCEMENTS
+              ///
+              if (showAdminTools)
+                AccountListTile(
+                  animationDelay: BokunSpizeDurations.stateTransitionStagger * (messagesAnimationStep + 1),
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const AnnouncementsScreen()),
+                    );
+                  },
+                  icon: PhosphorIconsBold.megaphone,
+                  iconBackgroundColor: context.colors.protein,
+                  title: 'notificationsAnnouncementsTitle'.tr(),
+                  subtitle: 'announcementAdminSubtitle'.tr(),
+                ),
+
+              ///
               /// LOGOUT
               ///
               AccountListTile(
@@ -426,7 +445,7 @@ class AccountContent extends WatchingWidget {
                   onLogOut();
                 },
                 icon: PhosphorIconsBold.signOut,
-                iconBackgroundColor: context.colors.protein,
+                iconBackgroundColor: context.colors.text.withValues(alpha: 0.5),
                 title: 'accountLogoutTitle'.tr(),
                 subtitle: 'accountLogoutSubtitle'.tr(),
               ),

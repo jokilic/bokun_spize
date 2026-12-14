@@ -338,6 +338,12 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Published announcements are shared by all active signed-in accounts
+    match /announcements/{announcementId} {
+      allow read: if request.auth != null && isActiveAccount(request.auth.uid);
+      allow write: if false;
+    }
+
     match /accountDeletionJobs/{userId} {
       allow read, write: if false;
     }

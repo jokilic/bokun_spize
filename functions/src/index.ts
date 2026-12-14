@@ -22,6 +22,7 @@ import {
   hasRecentAuthentication,
   processAccountDeletion,
 } from "./account-deletion";
+import {publishBilingualAnnouncement} from "./announcements";
 import {dispatchDueNotifications} from "./dispatcher";
 import {getBackendErrorMessage} from "./error-messages";
 import {synchronizeNotificationSchedule} from "./schedule-sync";
@@ -74,6 +75,19 @@ export const replyToContactMessage = onCall(
     }
 
     return saveAndNotifySupportReply(getFirestore(), getMessaging(), adminUid, request.data);
+  },
+);
+
+/** Publishes a new bilingual announcement or retries its rejected pushes */
+export const publishAnnouncement = onCall(
+  {region: "europe-west8", enforceAppCheck: true},
+  async (request) => {
+    const adminUid = request.auth?.uid;
+    if (adminUid === undefined) {
+      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
+    }
+
+    return publishBilingualAnnouncement(getFirestore(), getMessaging(), adminUid, request.data);
   },
 );
 
