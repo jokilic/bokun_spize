@@ -20,7 +20,6 @@ import '../../../util/typedefs.dart';
 import '../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../widgets/navigation_bar_widget.dart';
 import '../account_controller.dart';
-import '../announcements/announcements_screen.dart';
 import '../sheets/paywall/paywall_sheet.dart';
 import 'account_app_bar.dart';
 import 'account_list_tile.dart';
@@ -425,9 +424,7 @@ class AccountContent extends WatchingWidget {
                   animationDelay: BokunSpizeDurations.stateTransitionStagger * (messagesAnimationStep + 1),
                   onPressed: () {
                     HapticFeedback.lightImpact();
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const AnnouncementsScreen()),
-                    );
+                    accountController.openAnnouncementsSheet(context);
                   },
                   icon: PhosphorIconsBold.megaphone,
                   iconBackgroundColor: context.colors.protein,

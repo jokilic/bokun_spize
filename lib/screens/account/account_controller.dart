@@ -22,6 +22,7 @@ import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import 'sheets/account_delete/account_delete_sheet.dart';
 import 'sheets/account_name/account_name_sheet.dart';
+import 'sheets/announcements/announcements_sheet.dart';
 import 'sheets/contact/contact_sheet.dart';
 import 'sheets/language/language_sheet.dart';
 import 'sheets/macro_goals/macro_goals_sheet.dart';
@@ -307,6 +308,12 @@ class AccountController extends ValueNotifier<SettingsValues> {
       ),
     );
   }
+
+  /// Opens the admin announcement composer and publication list
+  Future<void> openAnnouncementsSheet(BuildContext context) async => await showBlurredModalBottomSheet<void>(
+    context: context,
+    builder: (context) => AnnouncementsSheet(),
+  );
 
   /// Opens [MessagesSheet] and sends any reply submitted from it
   Future<void> openMessagesSheet(BuildContext context) async {
