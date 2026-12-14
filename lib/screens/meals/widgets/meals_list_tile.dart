@@ -459,10 +459,6 @@ class MealsListTile extends StatelessWidget {
         PhosphorIconsBold.clockCountdown,
         'mealsListTileRateLimit',
       ),
-      MealErrorType.unknown => (
-        PhosphorIconsBold.warningOctagon,
-        'mealsListTileError',
-      ),
     };
 
     final title = titleKey.tr();

@@ -325,7 +325,6 @@
     "goalsFatCalories": "Each gram of fat counts as 9 calories toward your daily calorie goal.",
     "deleteAccountExplanationTitle": "This is permanent",
     "deleteAccountExplanationSubtitle": "Deleting your account will forever remove your data.",
-    "mealsListTileError": "Error has happened",
     "mealsListTileGenerationError": "Couldn't generate meal",
     "mealsListTileNoFoodInImage": "No food or drink in photo",
     "mealsListTileNoFoodInText": "No food or drink in description",

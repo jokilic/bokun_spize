@@ -767,7 +767,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         errors: imageUploadFailed
             ? [
                 (
-                  code: MealErrorType.imageUpload.code,
+                  type: MealErrorType.imageUpload,
                   en: CodegenLoader.mapLocales['en']![imageUploadErrorKey] as String,
                   hr: CodegenLoader.mapLocales['hr']![imageUploadErrorKey] as String,
                 ),

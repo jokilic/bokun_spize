@@ -14,26 +14,25 @@ enum MealErrorType {
   imageUpload('IMAGE_UPLOAD'),
   descriptionLimit('DESCRIPTION_LIMIT'),
   missingInput('MISSING_INPUT'),
-  rateLimit('RATE_LIMIT'),
-  unknown(null);
+  rateLimit('RATE_LIMIT');
 
-  final String? code;
+  final String code;
 
   const MealErrorType(this.code);
 
-  /// Resolves stored codes and falls back for older records and unrecognized codes
-  static MealErrorType fromCode(String? code) => values.firstWhere(
-    (type) => type.code == code,
-    orElse: () => unknown,
-  );
+  /// Resolves a stored code to a supported meal error type
+  static MealErrorType? fromCode(String code) {
+    for (final type in values) {
+      if (type.code == code) {
+        return type;
+      }
+    }
+
+    return null;
+  }
 }
 
-typedef MealError = ({String? code, String en, String hr});
-
-extension MealErrorTypeExtension on MealError {
-  /// Exposes the stored error as a type while preserving the original code
-  MealErrorType get type => MealErrorType.fromCode(code);
-}
+typedef MealError = ({MealErrorType type, String en, String hr});
 
 typedef AIMealResult = ({String? words, DateTime? dateTime, File? imageFile});
 

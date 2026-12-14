@@ -18,18 +18,24 @@ String? getLocalizedString(
 /// Checks whether a food has a bilingual name or unit
 bool hasLocalizedFoodText(Object? food) => food is Map && (food['name'] is Map || food['unit'] is Map);
 
-/// Reads the error code and both translations, including records without a code
-MealError? parseMealError(Object? value) => switch (value) {
-  final Map data && {'en': final String en, 'hr': final String hr} => (
-    code: switch (data['code']) {
-      final String code => code,
-      _ => null,
-    },
-    en: en,
-    hr: hr,
-  ),
-  _ => null,
-};
+/// Reads a recognized error code and both translations
+MealError? parseMealError(Object? value) {
+  if (value case {
+    'code': final String code,
+    'en': final String en,
+    'hr': final String hr,
+  }) {
+    if (MealErrorType.fromCode(code) case final type?) {
+      return (
+        type: type,
+        en: en,
+        hr: hr,
+      );
+    }
+  }
+
+  return null;
+}
 
 /// Parses a food in the active language and keeps its translations for editing
 Food? parseLocalizedFood(

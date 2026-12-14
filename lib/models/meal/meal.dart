@@ -172,7 +172,7 @@ class Meal {
     'errors': errors
         ?.map(
           (error) => {
-            if (error.code case final code?) 'code': code,
+            'code': error.type.code,
             'en': error.en,
             'hr': error.hr,
           },
