@@ -18,11 +18,11 @@ const supportMessagesChannel = "support_messages";
 const supportMessageCopy = {
   en: {
     title: "New support message",
-    body: "Open the app to view it",
+    body: "View in admin messages",
   },
   hr: {
     title: "Nova poruka podršci",
-    body: "Otvori aplikaciju za pregled",
+    body: "Pogledaj u admin porukama",
   },
 };
 
