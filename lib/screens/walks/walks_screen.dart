@@ -71,7 +71,7 @@ class _WalksScreenState extends State<WalksScreen> {
     final subscriptions = watchIt<SubscriptionsService>();
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
-    final graphCalendarDays = isPlus || isFreeWalksCalendarRange(savedGraphCalendarDays) ? savedGraphCalendarDays : maxFreeWalksCalendarDays;
+    final graphCalendarDays = isPlus || isFreeGraphCalendarRange(savedGraphCalendarDays) ? savedGraphCalendarDays : maxFreeGraphCalendarDays;
 
     final stepsWithDate = [...?state.stepsWithDate]
       ..sort(
@@ -216,7 +216,7 @@ class _WalksScreenState extends State<WalksScreen> {
                       HapticFeedback.lightImpact();
 
                       /// Checks if [PaywallSheet] should be shown
-                      final showPaywall = !isFreeWalksCalendarRange(newWalksCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
+                      final showPaywall = !isFreeGraphCalendarRange(newWalksCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
 
                       /// Open the paywall for a locked range
                       if (showPaywall) {

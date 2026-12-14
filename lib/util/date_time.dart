@@ -1,5 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 
+/// Caps the graph history range available to free users
+const maxFreeGraphCalendarDays = 7;
+
+/// Allows fixed graph ranges up to the free limit
+bool isFreeGraphCalendarRange(int days) => days > 0 && days <= maxFreeGraphCalendarDays;
+
 /// Rounds a date and time up to the next five-minute interval
 DateTime roundUpToFiveMinuteInterval(DateTime dateTime) {
   final minutesToAdd = (5 - dateTime.minute % 5) % 5;

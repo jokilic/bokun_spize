@@ -7,12 +7,6 @@ import '../models/steps_with_date/steps_with_date.dart';
 /// Stores the unbounded walks range alongside the fixed day counts
 const allWalksCalendarDays = 0;
 
-/// Caps the walks graph history available to free users
-const maxFreeWalksCalendarDays = 7;
-
-/// Allows fixed ranges up to the free limit
-bool isFreeWalksCalendarRange(int days) => days > allWalksCalendarDays && days <= maxFreeWalksCalendarDays;
-
 /// Formats both fixed ranges and the All range for the graph menu
 String getCalendarDaysLabel(int days) => days == allWalksCalendarDays
     ? 'allCalendarDays'.tr()

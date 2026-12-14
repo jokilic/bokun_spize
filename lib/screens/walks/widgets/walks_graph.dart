@@ -138,7 +138,7 @@ class WalksGraph extends StatelessWidget {
                             value: days,
                             child: Text(
                               getCalendarDaysLabel(days),
-                              style: isPlus || isFreeWalksCalendarRange(days) ? itemStyle : lockedItemStyle,
+                              style: isPlus || isFreeGraphCalendarRange(days) ? itemStyle : lockedItemStyle,
                             ),
                           ),
                       ];

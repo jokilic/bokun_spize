@@ -11,12 +11,15 @@ import 'package:watch_it/watch_it.dart';
 import '../../constants/durations.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
 import '../../util/weight_track.dart';
+import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
+import '../account/sheets/paywall/paywall_sheet.dart';
 import 'weights_controller.dart';
 import 'widgets/weights_app_bar.dart';
 import 'widgets/weights_empty.dart';
@@ -82,7 +85,11 @@ class _WeightsScreenState extends State<WeightsScreen> {
     final isLoadingMore = state.isLoadingMore;
     final weightTracks = state.weightTracks;
 
-    final graphCalendarDays = watchIt<StorageService>().value.calendarDays.weightsCalendarDays;
+    final savedGraphCalendarDays = watchIt<StorageService>().value.calendarDays.weightsCalendarDays;
+    final subscriptions = watchIt<SubscriptionsService>();
+
+    final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
+    final graphCalendarDays = isPlus || isFreeGraphCalendarRange(savedGraphCalendarDays) ? savedGraphCalendarDays : maxFreeGraphCalendarDays;
 
     /// Store last `weightTrack`
     final lastWeightTrack = weightTracks.firstOrNull;
@@ -209,8 +216,23 @@ class _WeightsScreenState extends State<WeightsScreen> {
                 if (weightTracks.length >= 2 || isLoading || isHistoryLoading)
                   WeightsGraph(
                     isLoading: isLoading || isHistoryLoading,
+                    isPlus: isPlus,
                     onSelectedDays: (newWeightsCalendarDays) {
                       HapticFeedback.lightImpact();
+
+                      /// Checks if [PaywallSheet] should be shown
+                      final showPaywall = !isFreeGraphCalendarRange(newWeightsCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
+
+                      /// Open the paywall for a locked range
+                      if (showPaywall) {
+                        showBlurredModalBottomSheet<bool>(
+                          context: context,
+                          builder: (_) => PaywallSheet(),
+                        );
+                        return;
+                      }
+
+                      /// Save the available range
                       storageService.setWeightsCalendarDays(newWeightsCalendarDays);
                     },
                     dayEntries: weightsController.graphCalendarDayOptions,

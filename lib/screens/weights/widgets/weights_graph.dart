@@ -14,6 +14,7 @@ import '../../../util/weight_track.dart';
 
 class WeightsGraph extends StatelessWidget {
   final bool isLoading;
+  final bool isPlus;
   final Function(int newDays) onSelectedDays;
   final List<int> dayEntries;
   final List<WeightTrack> weightTracks;
@@ -21,6 +22,7 @@ class WeightsGraph extends StatelessWidget {
 
   const WeightsGraph({
     required this.isLoading,
+    required this.isPlus,
     required this.onSelectedDays,
     required this.dayEntries,
     required this.weightTracks,
@@ -116,19 +118,25 @@ class WeightsGraph extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   onSelected: onSelectedDays,
-                  itemBuilder: (context) => dayEntries
-                      .map(
-                        (calendarDays) => PopupMenuItem<int>(
-                          value: calendarDays,
+                  itemBuilder: (context) {
+                    final itemStyle = context.textStyles.graphMenuItem;
+                    final lockedItemStyle = itemStyle.copyWith(
+                      color: (itemStyle.color ?? context.colors.text).withValues(alpha: 0.3),
+                    );
+
+                    return [
+                      for (final days in dayEntries)
+                        PopupMenuItem<int>(
+                          value: days,
                           child: Text(
                             'calendarDays'.tr(
-                              args: ['$calendarDays'],
+                              args: ['$days'],
                             ),
-                            style: context.textStyles.graphMenuItem,
+                            style: isPlus || isFreeGraphCalendarRange(days) ? itemStyle : lockedItemStyle,
                           ),
                         ),
-                      )
-                      .toList(),
+                    ];
+                  },
                   child: Container(
                     decoration: ShapeDecoration(
                       color: context.colors.listTileBackground.withValues(alpha: 0.5),
