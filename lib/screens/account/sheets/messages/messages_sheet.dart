@@ -42,6 +42,28 @@ class _MessagesSheetState extends State<MessagesSheet> {
     }
   }
 
+  /// Sends a support reply and shows the result from the messages sheet
+  Future<void> sendSupportReply({
+    required String messageId,
+    required String text,
+  }) async {
+    final reply = await getIt.get<FirebaseService>().replyToContactMessage(
+      messageId: messageId,
+      text: text,
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    final success = reply != null;
+    showSnackbar(
+      context,
+      text: success ? 'supportReplySent'.tr() : 'supportReplySendFailure'.tr(),
+      icon: success ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warningOctagon,
+    );
+  }
+
   /// Opens [ViewMessageSheet]
   Future<void> openViewMessageSheet(
     BuildContext context, {
@@ -50,7 +72,7 @@ class _MessagesSheetState extends State<MessagesSheet> {
     context: context,
     builder: (sheetContext) => ViewMessageSheet(
       message: message,
-      onReplyPressed: (text) => getIt.get<FirebaseService>().replyToContactMessage(
+      onReplyPressed: (text) => sendSupportReply(
         messageId: message.id,
         text: text,
       ),

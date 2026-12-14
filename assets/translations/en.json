@@ -158,6 +158,7 @@
     "supportReplySend": "Send reply",
     "supportReplySending": "Sending reply",
     "supportReplySent": "Reply sent",
+    "supportReplySendFailure": "Couldn't send the reply",
     "notificationsSheetSubtitle": "Choose what you're interested in",
     "notificationsPermissionAuthorized": "Notifications allowed",
     "notificationsPermissionProvisional": "Notifications delivered quietly",

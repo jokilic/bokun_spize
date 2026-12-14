@@ -158,6 +158,7 @@
     "supportReplySend": "Pošalji odgovor",
     "supportReplySending": "Slanje odgovora",
     "supportReplySent": "Odgovor poslan",
+    "supportReplySendFailure": "Odgovor nije moguće poslati",
     "notificationsSheetSubtitle": "Odaberi što te zanima",
     "notificationsPermissionAuthorized": "Obavijesti su dopuštene",
     "notificationsPermissionProvisional": "Obavijesti stižu tiho",

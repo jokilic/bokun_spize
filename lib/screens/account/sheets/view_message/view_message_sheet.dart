@@ -7,7 +7,6 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../models/contact_message/contact_message.dart';
-import '../../../../models/notification/support_reply.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
 import '../../../../util/email.dart';
@@ -18,7 +17,7 @@ import 'widgets/view_message_list_tile.dart';
 class ViewMessageSheet extends StatefulWidget {
   final ContactMessage message;
   final Function() onDeletePressed;
-  final Future<ContactReply?> Function(String text) onReplyPressed;
+  final Future<void> Function(String text) onReplyPressed;
 
   const ViewMessageSheet({
     required this.message,
@@ -34,21 +33,17 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
   late final TextEditingController messageController;
   late final TextEditingController replyController;
 
-  ContactReply? reply;
-
   var isSendingReply = false;
 
   @override
   void initState() {
     super.initState();
 
-    reply = widget.message.reply;
-
     messageController = TextEditingController(
       text: widget.message.message,
     );
     replyController = TextEditingController(
-      text: reply?.text,
+      text: widget.message.reply?.text,
     );
   }
 
@@ -59,11 +54,11 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
     super.dispose();
   }
 
-  /// Sends one reply and displays the saved text and push result
-  Future<void> sendReply() async {
+  /// Starts sending the reply and dismisses the sheet immediately
+  void sendReply() {
     final text = replyController.text.trim();
 
-    if (reply != null || isSendingReply || text.isEmpty) {
+    if (widget.message.reply != null || isSendingReply || text.isEmpty) {
       return;
     }
 
@@ -73,24 +68,14 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
       () => isSendingReply = true,
     );
 
-    final savedReply = await widget.onReplyPressed(text);
-
-    if (mounted) {
-      if (savedReply != null) {
-        replyController.text = savedReply.text;
-      }
-
-      setState(() {
-        reply = savedReply;
-        isSendingReply = false;
-      });
-    }
+    widget.onReplyPressed(text);
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final message = widget.message;
-    final isReplySent = reply != null;
+    final isReplySent = message.reply != null;
     final draft = replyController.text.trim();
 
     final date = getDateString(
