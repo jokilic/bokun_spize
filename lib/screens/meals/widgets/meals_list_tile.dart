@@ -432,24 +432,24 @@ class MealsListTile extends StatelessWidget {
   }) {
     final (icon, titleKey, detailKey) = switch (error) {
       MealErrorType.generation => (
-        PhosphorIconsBold.magicWand,
+        PhosphorIconsBold.cloudSlash,
         'mealsListTileGenerationError',
         'mealsListTileGenerationErrorDetail',
       ),
       MealErrorType.noFoodInImage => (
-        PhosphorIconsBold.cameraSlash,
+        PhosphorIconsBold.selectionSlash,
         'mealsListTileNoFoodInImage',
         'mealsListTileNoFoodInImageDetail',
       ),
       MealErrorType.noFoodInText => (
-        PhosphorIconsBold.chatText,
+        PhosphorIconsBold.pencilSimpleSlash,
         'mealsListTileNoFoodInText',
         'mealsListTileNoFoodInTextDetail',
       ),
       MealErrorType.imageUpload => (
-        PhosphorIconsBold.cloudSlash,
-        'mealsErrorImageUploadFailed',
-        null,
+        PhosphorIconsBold.cameraSlash,
+        'mealsListTileImageUploadFailed',
+        'mealsListTileImageUploadFailedDetail',
       ),
       MealErrorType.descriptionLimit => (
         PhosphorIconsBold.textAlignLeft,
@@ -457,7 +457,7 @@ class MealsListTile extends StatelessWidget {
         'mealsListTileDescriptionLimitDetail',
       ),
       MealErrorType.missingInput => (
-        PhosphorIconsBold.textAa,
+        PhosphorIconsBold.textTSlash,
         'mealsListTileMissingInput',
         'mealsListTileMissingInputDetail',
       ),

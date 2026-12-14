@@ -46,7 +46,7 @@ class NotificationHistoryEmpty extends StatelessWidget {
           children: [
             PhosphorIcon(
               PhosphorIconsBold.notification,
-              color: context.colors.protein,
+              color: context.colors.carbs,
               size: 80,
             ),
             const SizedBox(height: 16),

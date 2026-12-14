@@ -257,7 +257,7 @@ class _ContactSheetState extends State<ContactSheet> {
                         shape: const StadiumBorder(),
                         textStyle: context.textStyles.mainButton,
                         padding: const EdgeInsets.all(20),
-                        backgroundColor: context.colors.account,
+                        backgroundColor: context.colors.fat,
                         foregroundColor: context.colors.buttonText,
                       ),
                       child: Text(
