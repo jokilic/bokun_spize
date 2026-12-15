@@ -7,6 +7,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../constants/durations.dart';
 import '../util/analytics.dart';
+import '../util/speech_transcript.dart';
 import 'analytics_service.dart';
 
 class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bool available, bool isListening})> {
@@ -121,14 +122,23 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
     finishVoiceInput();
     activeAnalyticsSurface = surface;
     hasRecognizedSpeech = false;
+    final transcript = SpeechTranscript();
+    final session = Stopwatch()..start();
 
     try {
       await speech.listen(
         onResult: (result) {
-          hasRecognizedSpeech |= result.recognizedWords.trim().isNotEmpty;
-          onResult(
-            result.recognizedWords,
+          final words = transcript.update(
+            recognizedWords: result.recognizedWords,
+            elapsed: session.elapsed,
           );
+
+          if (words.isEmpty) {
+            return;
+          }
+
+          hasRecognizedSpeech = true;
+          onResult(words);
         },
         listenOptions: SpeechListenOptions(
           listenFor: BokunSpizeDurations.speechListenFor,

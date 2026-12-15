@@ -12,6 +12,7 @@ class BokunSpizeDurations {
   static const week = Duration(days: 7);
   static const speechListenFor = Duration(minutes: 5);
   static const speechPauseFor = Duration(seconds: 30);
+  static const speechPhrasePause = Duration(milliseconds: 1500);
 
   static const notificationRegistrationRetryDelays = [
     Duration(seconds: 15),
