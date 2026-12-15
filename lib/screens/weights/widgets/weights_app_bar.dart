@@ -14,7 +14,7 @@ class WeightsAppBar extends StatelessWidget {
   final String dayString;
   final double? currentWeight;
   final double? weightChange;
-  final int? weightChangeWithinDays;
+  final String? comparisonLabel;
 
   const WeightsAppBar({
     required this.isLoading,
@@ -22,7 +22,7 @@ class WeightsAppBar extends StatelessWidget {
     required this.dayString,
     required this.currentWeight,
     required this.weightChange,
-    required this.weightChangeWithinDays,
+    required this.comparisonLabel,
   });
 
   @override
@@ -143,7 +143,7 @@ class WeightsAppBar extends StatelessWidget {
           dayString: dayString,
           currentWeight: currentWeight,
           weightChange: weightChange,
-          weightChangeWithinDays: weightChangeWithinDays,
+          comparisonLabel: comparisonLabel,
         ),
       ),
     ),
@@ -156,7 +156,7 @@ class FadingFlexibleTitle extends StatelessWidget {
   final String dayString;
   final double? currentWeight;
   final double? weightChange;
-  final int? weightChangeWithinDays;
+  final String? comparisonLabel;
 
   const FadingFlexibleTitle({
     required this.isLoading,
@@ -164,7 +164,7 @@ class FadingFlexibleTitle extends StatelessWidget {
     required this.dayString,
     required this.currentWeight,
     required this.weightChange,
-    required this.weightChangeWithinDays,
+    required this.comparisonLabel,
   });
 
   @override
@@ -421,13 +421,9 @@ class FadingFlexibleTitle extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  if (weightChangeWithinDays != null)
+                  if (comparisonLabel != null)
                     Text(
-                      weightChangeWithinDays == 1
-                          ? 'vsPreviousDay'.tr()
-                          : 'vsLastDays'.tr(
-                              args: ['$weightChangeWithinDays'],
-                            ),
+                      comparisonLabel!,
                       style: context.textStyles.appBarComparisonUnit,
                       textAlign: TextAlign.right,
                     ),

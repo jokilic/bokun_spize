@@ -332,8 +332,10 @@ class WeightsGraphWidgetState extends State<WeightsGraphWidget> with SingleTicke
     required BuildContext context,
   }) {
     final lastDateTime = weightTracks.last.dateTime;
-    final firstDateTime = lastDateTime.subtract(
-      Duration(days: calendarDays),
+    final firstDateTime = DateTime(
+      lastDateTime.year,
+      lastDateTime.month,
+      lastDateTime.day - calendarDays + 1,
     );
 
     final timeSpan = lastDateTime.difference(firstDateTime);

@@ -14,8 +14,7 @@ class WalksAppBar extends StatelessWidget {
   final String dayString;
   final int? currentSteps;
   final double? stepsChange;
-  final int? stepsChangeWithinDays;
-  final String? comparisonDay;
+  final String? comparisonLabel;
 
   const WalksAppBar({
     required this.isLoading,
@@ -23,8 +22,7 @@ class WalksAppBar extends StatelessWidget {
     required this.dayString,
     required this.currentSteps,
     required this.stepsChange,
-    required this.stepsChangeWithinDays,
-    required this.comparisonDay,
+    required this.comparisonLabel,
   });
 
   @override
@@ -142,8 +140,7 @@ class WalksAppBar extends StatelessWidget {
         dayString: dayString,
         currentSteps: currentSteps,
         stepsChange: stepsChange,
-        stepsChangeWithinDays: stepsChangeWithinDays,
-        comparisonDay: comparisonDay,
+        comparisonLabel: comparisonLabel,
       ),
     ),
   );
@@ -155,8 +152,7 @@ class FadingFlexibleTitle extends StatelessWidget {
   final String dayString;
   final int? currentSteps;
   final double? stepsChange;
-  final int? stepsChangeWithinDays;
-  final String? comparisonDay;
+  final String? comparisonLabel;
 
   const FadingFlexibleTitle({
     required this.isLoading,
@@ -164,8 +160,7 @@ class FadingFlexibleTitle extends StatelessWidget {
     required this.dayString,
     required this.currentSteps,
     required this.stepsChange,
-    required this.stepsChangeWithinDays,
-    required this.comparisonDay,
+    required this.comparisonLabel,
   });
 
   @override
@@ -181,7 +176,6 @@ class FadingFlexibleTitle extends StatelessWidget {
     final opacity = Curves.easeIn.transform(t);
 
     final dy = Tween<double>(begin: 8, end: 0).transform(t);
-    final comparisonDay = this.comparisonDay;
 
     final displayedChange = stepsChange?.round();
 
@@ -423,15 +417,9 @@ class FadingFlexibleTitle extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            if (comparisonDay != null && stepsChangeWithinDays != null)
+                            if (comparisonLabel != null)
                               Text(
-                                stepsChangeWithinDays == 1
-                                    ? 'walksVsPreviousDay'.tr(
-                                        args: [comparisonDay],
-                                      )
-                                    : 'walksVsPriorDays'.tr(
-                                        args: [comparisonDay, '$stepsChangeWithinDays'],
-                                      ),
+                                comparisonLabel!,
                                 style: context.textStyles.appBarComparisonUnit,
                                 textAlign: TextAlign.right,
                               ),

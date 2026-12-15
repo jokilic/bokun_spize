@@ -22,7 +22,7 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
   ///
 
   final FirebaseService firebase;
-  final int graphCalendarDays;
+  int graphCalendarDays;
 
   WeightsController({
     required this.firebase,
@@ -71,6 +71,45 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
   var isDisposed = false;
   var hasStartedWeightHistory = false;
   var weightTracksRequestId = 0;
+
+  ///
+  /// GETTERS
+  ///
+
+  /// Includes the extra baseline day and any remaining measurements on its page boundary
+  bool get needsComparisonHistory {
+    final latest = value.weightTracks.firstOrNull?.dateTime;
+    final cursor = weightTracksCursor;
+
+    if (!value.hasMore || latest == null || cursor == null) {
+      return false;
+    }
+
+    final start = DateTime(
+      latest.year,
+      latest.month,
+      latest.day - graphCalendarDays,
+    );
+
+    return !cursor.dateTime.isBefore(start);
+  }
+
+  /// Fill a wider range immediately or continue after the active page finishes
+  void setGraphCalendarDays(int days) {
+    graphCalendarDays = days;
+
+    if (isDisposed || value.isLoading || value.isHistoryLoading || !needsComparisonHistory) {
+      return;
+    }
+
+    updateState(
+      isHistoryLoading: true,
+    );
+
+    if (!value.isLoadingMore) {
+      fetchGraphWeightTracks();
+    }
+  }
 
   ///
   /// METHODS
@@ -211,7 +250,7 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     return true;
   }
 
-  /// Completes the inclusive graph date range before prefetching one page of older entries
+  /// Completes the comparison range before prefetching one page of older entries
   Future<void> fetchGraphWeightTracks() async {
     if (isDisposed || !value.isHistoryLoading) {
       return;
@@ -220,28 +259,7 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     final requestId = weightTracksRequestId;
 
     try {
-      /// Continue until the cursor passes the graph's oldest calendar day or history is exhausted
-      while (!isDisposed && requestId == weightTracksRequestId && value.hasMore) {
-        final cursor = weightTracksCursor;
-        final latestWeightTrack = value.weightTracks.firstOrNull;
-
-        if (cursor == null || latestWeightTrack == null) {
-          break;
-        }
-
-        /// Match the graph's inclusive date range anchored to the latest measurement
-        final latestDate = latestWeightTrack.dateTime;
-        final graphHistoryStart = DateTime(
-          latestDate.year,
-          latestDate.month,
-          latestDate.day - graphCalendarDays,
-        );
-
-        /// Entries on the boundary day can span multiple pages, so fetch until strictly before it
-        if (DateUtils.dateOnly(cursor.dateTime).isBefore(graphHistoryStart)) {
-          break;
-        }
-
+      while (!isDisposed && requestId == weightTracksRequestId && needsComparisonHistory) {
         if (!await fetchNextWeightTracksPage(requestId: requestId)) {
           return;
         }
@@ -301,6 +319,11 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
         updateState(
           isLoadingMore: false,
         );
+        if (value.isHistoryLoading) {
+          unawaited(
+            fetchGraphWeightTracks(),
+          );
+        }
       }
     }
   }

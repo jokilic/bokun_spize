@@ -345,8 +345,10 @@ class WalksGraphWidgetState extends State<WalksGraphWidget> with SingleTickerPro
     final lastDateTime = stepsWithDate.last.dateTime;
     final firstDateTime = calendarDays == allWalksCalendarDays
         ? stepsWithDate.first.dateTime
-        : lastDateTime.subtract(
-            Duration(days: calendarDays - 1),
+        : DateTime(
+            lastDateTime.year,
+            lastDateTime.month,
+            lastDateTime.day - calendarDays + 1,
           );
 
     final timeSpan = lastDateTime.difference(firstDateTime);

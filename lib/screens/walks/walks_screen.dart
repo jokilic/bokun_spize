@@ -10,6 +10,7 @@ import '../../constants/durations.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
+import '../../util/daily_comparison.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
@@ -92,16 +93,21 @@ class _WalksScreenState extends State<WalksScreen> {
 
     final showRefreshButton = !isLoading && (stepsWithDate.isEmpty || (error != null || permissionAuthorized == false));
 
-    final stepsChange = getStepsChange(
-      stepsWithDate: completedStepsWithDate,
-      latestSteps: latestCompletedStepsWithDate?.steps,
-      calendarDays: graphCalendarDays,
+    final comparison = getDailyComparison(
+      history: completedStepsWithDate.map(
+        (entry) => (
+          date: entry.dateTime,
+          value: entry.steps,
+        ),
+      ),
+      calendarDays: graphCalendarDays == allWalksCalendarDays ? null : graphCalendarDays,
     );
-
-    final stepsChangeWithinDays = getStepsChangeWithinDays(
-      stepsWithDate: completedStepsWithDate,
-      calendarDays: graphCalendarDays,
-    );
+    final comparisonLabel = comparison == null
+        ? null
+        : getComparisonLabel(
+            comparison: comparison,
+            languageCode: context.locale.languageCode,
+          );
 
     final comparisonDate = latestCompletedStepsWithDate?.dateTime;
     final yesterday = DateTime(
@@ -200,9 +206,8 @@ class _WalksScreenState extends State<WalksScreen> {
                         )
                       : 'walksErrorNoSteps'.tr(),
                   currentSteps: latestStepsWithDate?.steps,
-                  stepsChange: stepsChange,
-                  stepsChangeWithinDays: stepsChangeWithinDays,
-                  comparisonDay: comparisonDay,
+                  stepsChange: comparison?.change,
+                  comparisonLabel: comparisonLabel == null || comparisonDay == null ? null : '$comparisonDay $comparisonLabel',
                 ),
 
                 ///

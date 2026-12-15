@@ -1,5 +1,37 @@
 import 'package:easy_localization/easy_localization.dart';
 
+import 'daily_comparison.dart';
+
+/// Names a single reference date or distinguishes consecutive days from sparse history
+String getComparisonLabel({
+  required DailyComparison comparison,
+  required String languageCode,
+}) {
+  if (comparison.recordedDays == 1) {
+    if (comparison.calendarDays == 1) {
+      return 'vsPreviousDay'.tr();
+    }
+
+    final date = getDateString(
+      date: comparison.oldestDate,
+      dateFormat: 'd MMM',
+      languageCode: languageCode,
+      useTodayYesterdayTomorrow: false,
+      includeYearIfNotCurrentYear: true,
+    );
+
+    return 'vsDate'.tr(
+      args: [date],
+    );
+  }
+
+  final key = comparison.recordedDays == comparison.calendarDays ? 'vsDayAverage' : 'vsRecordedDaysAverage';
+
+  return key.tr(
+    args: ['${comparison.recordedDays}'],
+  );
+}
+
 /// Caps the graph history range available to free users
 const maxFreeGraphCalendarDays = 7;
 

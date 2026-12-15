@@ -13,10 +13,10 @@ import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
+import '../../util/daily_comparison.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
-import '../../util/weight_track.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
 import '../account/sheets/paywall/paywall_sheet.dart';
@@ -94,18 +94,21 @@ class _WeightsScreenState extends State<WeightsScreen> {
     /// Store last `weightTrack`
     final lastWeightTrack = weightTracks.firstOrNull;
 
-    /// Calculate `weightChange`
-    final weightChange = getWeightChange(
-      weightTracks: weightTracks,
-      lastWeight: lastWeightTrack?.weight,
+    final comparison = getDailyComparison(
+      history: weightTracks.map(
+        (entry) => (
+          date: entry.dateTime,
+          value: entry.weight,
+        ),
+      ),
       calendarDays: graphCalendarDays,
     );
-
-    /// Calculate `weightChangeWithinDays`
-    final weightChangeWithinDays = getWeightChangeWithinDays(
-      weightTracks: weightTracks,
-      calendarDays: graphCalendarDays,
-    );
+    final comparisonLabel = comparison == null
+        ? null
+        : getComparisonLabel(
+            comparison: comparison,
+            languageCode: context.locale.languageCode,
+          );
 
     return ColoredBox(
       color: context.colors.scaffoldBackground,
@@ -206,8 +209,8 @@ class _WeightsScreenState extends State<WeightsScreen> {
                         )
                       : 'weightsErrorNoWeights'.tr(),
                   currentWeight: lastWeightTrack?.weight,
-                  weightChange: weightChange,
-                  weightChangeWithinDays: weightChangeWithinDays,
+                  weightChange: comparison?.change,
+                  comparisonLabel: comparisonLabel,
                 ),
 
                 ///
@@ -233,6 +236,7 @@ class _WeightsScreenState extends State<WeightsScreen> {
                       }
 
                       /// Save the available range
+                      weightsController.setGraphCalendarDays(newWeightsCalendarDays);
                       storageService.setWeightsCalendarDays(newWeightsCalendarDays);
                     },
                     dayEntries: weightsController.graphCalendarDayOptions,
