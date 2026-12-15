@@ -183,13 +183,22 @@ class FadingFlexibleTitle extends StatelessWidget {
     final dy = Tween<double>(begin: 8, end: 0).transform(t);
     final comparisonDay = this.comparisonDay;
 
-    final changeColor = stepsChange != null
-        ? switch (stepsChange!) {
-            > 0 => context.colors.protein,
-            < 0 => context.colors.delete,
-            _ => context.colors.text,
-          }
-        : context.colors.text;
+    final displayedChange = stepsChange?.round();
+
+    final (changeIcon, changeColor) = switch (displayedChange ?? 0) {
+      > 0 => (
+        PhosphorIconsBold.trendUp,
+        context.colors.protein,
+      ),
+      < 0 => (
+        PhosphorIconsBold.trendDown,
+        context.colors.delete,
+      ),
+      _ => (
+        PhosphorIconsBold.minus,
+        context.colors.text,
+      ),
+    };
 
     return Opacity(
       opacity: opacity,
@@ -389,7 +398,7 @@ class FadingFlexibleTitle extends StatelessWidget {
                             ],
                           ),
                         )
-                      : stepsChange != null && !isLoading
+                      : displayedChange != null && !isLoading
                       ? Column(
                           key: const ValueKey('walks-change-success'),
                           mainAxisSize: MainAxisSize.min,
@@ -399,13 +408,13 @@ class FadingFlexibleTitle extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
                                 PhosphorIcon(
-                                  stepsChange! > 0 ? PhosphorIconsBold.trendUp : PhosphorIconsBold.trendDown,
+                                  changeIcon,
                                   color: changeColor,
                                   size: 16,
                                 ),
                                 const SizedBox(width: 2),
                                 Text(
-                                  '${stepsChange! > 0 ? '+' : ''}${stepsChange!.round().toStringAsFixed(0)}',
+                                  '${displayedChange > 0 ? '+' : ''}$displayedChange',
                                   style: context.textStyles.appBarComparisonValue.copyWith(
                                     color: changeColor,
                                   ),

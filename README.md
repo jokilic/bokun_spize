@@ -5,7 +5,6 @@
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
-- [ ] Android native notifications menu for the app -> Shows notification channels under 'Other' which needs to be opened to show the channels. Can we just have channels list right away, without this 'Other'?
 - [ ] Weights & Walks app bar - use average across graphDays
 - [ ] Weights & Walks show ListTile values for only active graphDays
 - [ ] Search if `(index >= 6)` and update logic to not animate bottom values

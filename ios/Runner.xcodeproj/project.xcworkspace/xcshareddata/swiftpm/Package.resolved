@@ -41,8 +41,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/firebase/firebase-ios-sdk",
       "state" : {
-        "revision" : "efad2b784dfae43404dc1fcfdf272981b235e71f",
-        "version" : "13.2.0"
+        "revision" : "5ecd830ad336a187db05d245ac33297ba863942a",
+        "version" : "13.3.0"
       }
     },
     {
@@ -158,8 +158,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RevenueCat/purchases-hybrid-common.git",
       "state" : {
-        "revision" : "b10d0f7d875f457cc52cde2814c7e92a16e30167",
-        "version" : "21.7.0"
+        "revision" : "cbc7702b26dbc42ef8bfac933acb2bc188d4ea51",
+        "version" : "21.9.0"
       }
     },
     {
@@ -167,8 +167,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RevenueCat/purchases-ios-spm",
       "state" : {
-        "revision" : "66ea5896c43ba7faf282eaf42a3ebd8216d3e96a",
-        "version" : "5.107.0"
+        "revision" : "c280250f48cf57f1d47332aba22a76ef47d3ceb9",
+        "version" : "5.110.0"
       }
     },
     {

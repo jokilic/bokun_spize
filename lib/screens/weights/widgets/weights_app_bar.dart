@@ -181,13 +181,26 @@ class FadingFlexibleTitle extends StatelessWidget {
 
     final dy = Tween<double>(begin: 8, end: 0).transform(t);
 
-    final changeColor = weightChange != null
-        ? switch (weightChange!) {
-            < 0 => context.colors.protein,
-            > 0 => context.colors.delete,
-            _ => context.colors.text,
-          }
-        : context.colors.text;
+    final displayedChange = weightChange == null
+        ? null
+        : double.parse(
+            weightChange!.toStringAsFixed(1),
+          );
+
+    final (changeIcon, changeColor) = switch (displayedChange ?? 0) {
+      > 0 => (
+        PhosphorIconsBold.trendUp,
+        context.colors.delete,
+      ),
+      < 0 => (
+        PhosphorIconsBold.trendDown,
+        context.colors.protein,
+      ),
+      _ => (
+        PhosphorIconsBold.minus,
+        context.colors.text,
+      ),
+    };
 
     return Opacity(
       opacity: opacity,
@@ -384,7 +397,7 @@ class FadingFlexibleTitle extends StatelessWidget {
                   ],
                 ),
               )
-            else if (weightChange != null && !isLoading)
+            else if (displayedChange != null && !isLoading)
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -393,13 +406,13 @@ class FadingFlexibleTitle extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       PhosphorIcon(
-                        weightChange! > 0 ? PhosphorIconsBold.trendUp : PhosphorIconsBold.trendDown,
+                        changeIcon,
                         color: changeColor,
                         size: 16,
                       ),
                       const SizedBox(width: 2),
                       Text(
-                        '${weightChange! > 0 ? '+' : ''}${weightChange!.toStringAsFixed(1)}${'kilogram'.tr()}',
+                        '${displayedChange > 0 ? '+' : ''}${displayedChange == 0 ? '0.0' : displayedChange.toStringAsFixed(1)}${'kilogram'.tr()}',
                         style: context.textStyles.appBarComparisonValue.copyWith(
                           color: changeColor,
                         ),
