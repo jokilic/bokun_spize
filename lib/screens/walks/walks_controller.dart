@@ -585,7 +585,7 @@ class WalksController
         for (final entry in value.stepsWithDate ?? const <StepsWithDate>[]) entry.dateTime: entry,
       });
 
-      /// Publish the complete graph data and disable isHistoryLoading
+      /// Keep the graph space reserved if older history could supply the second completed day
       updateState(
         stepsWithDate: stepsByDate.values.toList()
           ..sort(
@@ -593,12 +593,13 @@ class WalksController
               b.dateTime,
             ),
           ),
-        isHistoryLoading: false,
+        isHistoryLoading: stepsByDate.keys.where((date) => date.isBefore(today)).length < 2,
       );
 
       /// Start the backfill at the oldest boundary already covered
       unawaited(
         fetchRemainingStepHistory(
+          today: today,
           historyEnd: historyStart.isBefore(historyEnd) ? historyStart : historyEnd,
         ),
       );
@@ -616,6 +617,7 @@ class WalksController
 
   /// Publishes all accessible older history in batches for the logs and All graph range
   Future<void> fetchRemainingStepHistory({
+    required DateTime today,
     required DateTime historyEnd,
   }) async {
     if (isDisposed || isFetchingRemainingStepHistory) {
@@ -640,7 +642,7 @@ class WalksController
       final historicalStepsByDate = <DateTime, StepsWithDate>{};
       var batchEnd = historyEnd;
 
-      /// Fetch the remaining daily totals in yearly batches with the graph already visible
+      /// Fetch the remaining daily totals in yearly batches
       while (batchEnd.isAfter(historyStart)) {
         if (isDisposed) {
           return;
@@ -681,6 +683,7 @@ class WalksController
         };
 
         updateState(
+          isHistoryLoading: value.isHistoryLoading && allStepsByDate.keys.where((date) => date.isBefore(today)).length < 2,
           stepsWithDate: allStepsByDate.values.toList()
             ..sort(
               (a, b) => a.dateTime.compareTo(
@@ -698,6 +701,13 @@ class WalksController
       );
     } finally {
       isFetchingRemainingStepHistory = false;
+
+      /// Collapse the placeholder when history ends without enough records
+      if (value.isHistoryLoading) {
+        updateState(
+          isHistoryLoading: false,
+        );
+      }
     }
   }
 

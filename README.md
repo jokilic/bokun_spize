@@ -5,9 +5,9 @@
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
-- [ ] Weights & Walks app bar - use average across graphDays
-- [ ] Weights & Walks show ListTile values for only active graphDays
-- [ ] Search if `(index >= 6)` and update logic to not animate bottom values
+- [ ] Weights & Walks should show ListTile values for only active graphDays, currently all are fetched
+- [ ] Tell me how graph loads in Weights & Walks. Because I saw ListTiles, but graph was missing and then it showed up all of a sudden...
+- [ ] Search `if (index >= 6)` and update logic to not animate bottom values
 - [ ] Implement anouncement notifications
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots

@@ -1,16 +1,14 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../models/weight_track/weight_track.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/date_time.dart';
 import '../../../util/weight_track.dart';
+import '../../../widgets/graph_section.dart';
 
 class WeightsGraph extends StatelessWidget {
   final bool isLoading;
@@ -30,167 +28,29 @@ class WeightsGraph extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SliverMainAxisGroup(
-    slivers: [
-      SliverPadding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: marginHorizontal,
-          vertical: 12,
-        ),
-        sliver: SliverToBoxAdapter(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              ///
-              /// GRAPH TITLE LOADING
-              ///
-              if (isLoading)
-                Animate(
-                  onPlay: (controller) => controller.loop(
-                    reverse: true,
-                    min: 0.6,
-                  ),
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.shimmer,
-                      curve: Curves.easeIn,
-                    ),
-                  ],
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      color: context.colors.listTileBackground.withValues(alpha: 0.5),
-                    ),
-                    height: 30,
-                    width: 144,
-                  ),
-                )
-              ///
-              /// GRAPH TITLE
-              ///
-              else
-                Expanded(
-                  child: Text(
-                    'recentProgress'.tr(),
-                    style: context.textStyles.graphTitle,
-                  ),
-                ),
-
-              ///
-              /// GRAPH BUTTON LOADING
-              ///
-              if (isLoading)
-                Animate(
-                  onPlay: (controller) => controller.loop(
-                    reverse: true,
-                    min: 0.6,
-                  ),
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.shimmer,
-                      curve: Curves.easeIn,
-                    ),
-                  ],
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      color: context.colors.listTileBackground.withValues(alpha: 0.5),
-                    ),
-                    height: 30,
-                    width: 104,
-                  ),
-                )
-              ///
-              /// GRAPH BUTTON
-              ///
-              else
-                PopupMenuButton<int>(
-                  menuPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  position: PopupMenuPosition.under,
-                  offset: const Offset(0, 8),
-                  elevation: 0,
-                  color: context.colors.listTileBackground,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  onSelected: onSelectedDays,
-                  itemBuilder: (context) {
-                    final itemStyle = context.textStyles.graphMenuItem;
-                    final lockedItemStyle = itemStyle.copyWith(
-                      color: (itemStyle.color ?? context.colors.text).withValues(alpha: 0.3),
-                    );
-
-                    return [
-                      for (final days in dayEntries)
-                        PopupMenuItem<int>(
-                          value: days,
-                          child: Text(
-                            'calendarDays'.tr(
-                              args: ['$days'],
-                            ),
-                            style: isPlus || isFreeGraphCalendarRange(days) ? itemStyle : lockedItemStyle,
-                          ),
-                        ),
-                    ];
-                  },
-                  child: Container(
-                    decoration: ShapeDecoration(
-                      color: context.colors.listTileBackground.withValues(alpha: 0.5),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 4, 16, 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          PhosphorIcon(
-                            PhosphorIconsBold.caretDown,
-                            color: context.colors.text,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'calendarDays'.tr(
-                              args: ['$calendarDays'],
-                            ),
-                            style: context.textStyles.graphMenuButton,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-
-      ///
-      /// GRAPH
-      ///
-      WeightsGraphWidget(
-        isLoading: isLoading,
-        weightTracks: weightTracks,
-        calendarDays: calendarDays,
-      ),
-      const SliverToBoxAdapter(
-        child: SizedBox(height: 20),
-      ),
-    ],
+  Widget build(BuildContext context) => GraphSection(
+    isLoading: isLoading,
+    hasEnoughData: weightTracks.length >= 2,
+    isPlus: isPlus,
+    onSelectedDays: onSelectedDays,
+    dayEntries: dayEntries,
+    calendarDays: calendarDays,
+    dayLabel: (days) => 'calendarDays'.tr(
+      args: ['$days'],
+    ),
+    buttonSkeletonHeight: 30,
+    chart: WeightsGraphWidget(
+      weightTracks: weightTracks,
+      calendarDays: calendarDays,
+    ),
   );
 }
 
 class WeightsGraphWidget extends StatefulWidget {
-  final bool isLoading;
   final List<WeightTrack> weightTracks;
   final int calendarDays;
 
   const WeightsGraphWidget({
-    required this.isLoading,
     required this.weightTracks,
     required this.calendarDays,
   });
@@ -216,19 +76,13 @@ class WeightsGraphWidgetState extends State<WeightsGraphWidget> with SingleTicke
       curve: Curves.easeInOutCubic,
     );
 
-    if (!widget.isLoading) {
-      lineAnimationController.forward();
-    }
+    lineAnimationController.forward();
   }
 
+  /// Replay the reveal when the displayed range changes
   @override
   void didUpdateWidget(covariant WeightsGraphWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-
-    if (widget.isLoading) {
-      lineAnimationController.reset();
-      return;
-    }
 
     final oldVisibleWeightTracks = getWeightTracksForGraph(
       weightTracks: oldWidget.weightTracks,
@@ -244,7 +98,7 @@ class WeightsGraphWidgetState extends State<WeightsGraphWidget> with SingleTicke
       visibleWeightTracks,
     );
 
-    final shouldRestartAnimation = oldWidget.isLoading || oldWidget.calendarDays != widget.calendarDays || haveVisibleWeightTracksChanged;
+    final shouldRestartAnimation = oldWidget.calendarDays != widget.calendarDays || haveVisibleWeightTracksChanged;
 
     if (shouldRestartAnimation) {
       lineAnimationController.forward(from: 0);
@@ -264,61 +118,24 @@ class WeightsGraphWidgetState extends State<WeightsGraphWidget> with SingleTicke
       calendarDays: widget.calendarDays,
     );
 
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: marginHorizontal,
-        vertical: 8,
-      ),
-      sliver: SliverToBoxAdapter(
-        child: AspectRatio(
-          aspectRatio: 1.8,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(listTileRadius),
-            child: Animate(
-              onPlay: (controller) {
-                if (widget.isLoading) {
-                  controller.loop(
-                    reverse: true,
-                    min: 0.6,
-                  );
-                }
-              },
-              effects: [
-                if (widget.isLoading)
-                  const FadeEffect(
-                    duration: BokunSpizeDurations.shimmer,
-                    curve: Curves.easeIn,
-                  ),
-              ],
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(listTileRadius),
-                  color: context.colors.listTileBackground.withValues(alpha: 0.5),
-                ),
-                child: widget.isLoading
-                    ? const SizedBox.shrink()
-                    : visibleWeightTracks.isEmpty
-                    ? Center(
-                        child: Text(
-                          'weightsNoWeightTracks'.tr(),
-                          style: context.textStyles.graphNoData,
-                        ),
-                      )
-                    : AnimatedBuilder(
-                        animation: lineAnimation,
-                        builder: (context, child) => Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                          child: buildLineChart(
-                            weightTracks: visibleWeightTracks,
-                            calendarDays: widget.calendarDays,
-                            animationProgress: lineAnimation.value,
-                            context: context,
-                          ),
-                        ),
-                      ),
-              ),
-            ),
-          ),
+    if (visibleWeightTracks.isEmpty) {
+      return Center(
+        child: Text(
+          'weightsNoWeightTracks'.tr(),
+          style: context.textStyles.graphNoData,
+        ),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: lineAnimation,
+      builder: (context, child) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        child: buildLineChart(
+          weightTracks: visibleWeightTracks,
+          calendarDays: widget.calendarDays,
+          animationProgress: lineAnimation.value,
+          context: context,
         ),
       ),
     );

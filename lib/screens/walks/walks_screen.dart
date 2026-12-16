@@ -127,14 +127,6 @@ class _WalksScreenState extends State<WalksScreen> {
             includeYearIfNotCurrentYear: true,
           );
 
-    final animationKey = isLoading
-        ? 'walks-loading'
-        : stepsWithDate.isNotEmpty
-        ? 'walks-success'
-        : error != null || permissionAuthorized == false
-        ? 'walks-error'
-        : 'walks-empty';
-
     return ColoredBox(
       color: context.colors.scaffoldBackground,
       child: Scaffold(
@@ -165,7 +157,6 @@ class _WalksScreenState extends State<WalksScreen> {
               )
             : null,
         body: Animate(
-          key: ValueKey(animationKey),
           effects: const [
             FadeEffect(
               duration: BokunSpizeDurations.stateTransition,
@@ -213,32 +204,31 @@ class _WalksScreenState extends State<WalksScreen> {
                 ///
                 /// GRAPH
                 ///
-                if (completedStepsWithDate.length >= 2 || isLoading || isHistoryLoading)
-                  WalksGraph(
-                    isLoading: isLoading || isHistoryLoading,
-                    isPlus: isPlus,
-                    onSelectedDays: (newWalksCalendarDays) {
-                      HapticFeedback.lightImpact();
+                WalksGraph(
+                  isLoading: isLoading || isHistoryLoading,
+                  isPlus: isPlus,
+                  onSelectedDays: (newWalksCalendarDays) {
+                    HapticFeedback.lightImpact();
 
-                      /// Checks if [PaywallSheet] should be shown
-                      final showPaywall = !isFreeGraphCalendarRange(newWalksCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
+                    /// Checks if [PaywallSheet] should be shown
+                    final showPaywall = !isFreeGraphCalendarRange(newWalksCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
 
-                      /// Open the paywall for a locked range
-                      if (showPaywall) {
-                        showBlurredModalBottomSheet<bool>(
-                          context: context,
-                          builder: (_) => PaywallSheet(),
-                        );
-                        return;
-                      }
+                    /// Open the paywall for a locked range
+                    if (showPaywall) {
+                      showBlurredModalBottomSheet<bool>(
+                        context: context,
+                        builder: (_) => PaywallSheet(),
+                      );
+                      return;
+                    }
 
-                      /// Save the available range
-                      storageService.setWalksCalendarDays(newWalksCalendarDays);
-                    },
-                    dayEntries: walksController.graphCalendarDayOptions,
-                    stepsWithDate: completedStepsWithDate,
-                    calendarDays: graphCalendarDays,
-                  ),
+                    /// Save the available range
+                    storageService.setWalksCalendarDays(newWalksCalendarDays);
+                  },
+                  dayEntries: walksController.graphCalendarDayOptions,
+                  stepsWithDate: completedStepsWithDate,
+                  calendarDays: graphCalendarDays,
+                ),
 
                 ///
                 /// SUCCESS

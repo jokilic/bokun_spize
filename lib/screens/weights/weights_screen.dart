@@ -216,33 +216,32 @@ class _WeightsScreenState extends State<WeightsScreen> {
                 ///
                 /// GRAPH
                 ///
-                if (weightTracks.length >= 2 || isLoading || isHistoryLoading)
-                  WeightsGraph(
-                    isLoading: isLoading || isHistoryLoading,
-                    isPlus: isPlus,
-                    onSelectedDays: (newWeightsCalendarDays) {
-                      HapticFeedback.lightImpact();
+                WeightsGraph(
+                  isLoading: isLoading || isHistoryLoading,
+                  isPlus: isPlus,
+                  onSelectedDays: (newWeightsCalendarDays) {
+                    HapticFeedback.lightImpact();
 
-                      /// Checks if [PaywallSheet] should be shown
-                      final showPaywall = !isFreeGraphCalendarRange(newWeightsCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
+                    /// Checks if [PaywallSheet] should be shown
+                    final showPaywall = !isFreeGraphCalendarRange(newWeightsCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
 
-                      /// Open the paywall for a locked range
-                      if (showPaywall) {
-                        showBlurredModalBottomSheet<bool>(
-                          context: context,
-                          builder: (_) => PaywallSheet(),
-                        );
-                        return;
-                      }
+                    /// Open the paywall for a locked range
+                    if (showPaywall) {
+                      showBlurredModalBottomSheet<bool>(
+                        context: context,
+                        builder: (_) => PaywallSheet(),
+                      );
+                      return;
+                    }
 
-                      /// Save the available range
-                      weightsController.setGraphCalendarDays(newWeightsCalendarDays);
-                      storageService.setWeightsCalendarDays(newWeightsCalendarDays);
-                    },
-                    dayEntries: weightsController.graphCalendarDayOptions,
-                    weightTracks: weightTracks,
-                    calendarDays: graphCalendarDays,
-                  ),
+                    /// Save the available range
+                    weightsController.setGraphCalendarDays(newWeightsCalendarDays);
+                    storageService.setWeightsCalendarDays(newWeightsCalendarDays);
+                  },
+                  dayEntries: weightsController.graphCalendarDayOptions,
+                  weightTracks: weightTracks,
+                  calendarDays: graphCalendarDays,
+                ),
 
                 ///
                 /// SUCCESS
