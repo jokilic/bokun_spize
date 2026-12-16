@@ -15,6 +15,7 @@ import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
 import '../../../../util/notification_history.dart';
 import '../../../../util/spacing.dart';
+import '../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'widgets/notification_history_empty.dart';
 import 'widgets/notification_history_list_tile.dart';
 
@@ -187,8 +188,10 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
             /// NOTIFICATIONS
             ///
             if (entries.isNotEmpty)
-              SliverList.builder(
+              BokunSpizeAnimatedSliverList(
                 itemCount: entries.length,
+                itemKey: (index) => entries[index].key,
+                staggerOffset: 3,
                 findChildIndexCallback: (key) {
                   final index = entries.indexWhere(
                     (entry) => entry.key == key,
@@ -198,7 +201,7 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
                 itemBuilder: (context, index) {
                   final entry = entries[index];
 
-                  final listTile = NotificationHistoryListTile(
+                  return NotificationHistoryListTile(
                     onPressed: () {
                       HapticFeedback.lightImpact();
                       entry.onPressed();
@@ -221,38 +224,6 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
                       languageCode: languageCode,
                       lowercaseTodayYesterdayTomorrow: true,
                     ),
-                  );
-
-                  if (index >= 6) {
-                    return KeyedSubtree(
-                      key: entry.key,
-                      child: listTile,
-                    );
-                  }
-
-                  return Animate(
-                    key: entry.key,
-                    delay: BokunSpizeDurations.stateTransitionStagger * (3 + index),
-                    effects: const [
-                      FadeEffect(
-                        duration: BokunSpizeDurations.stateTransition,
-                        curve: Curves.easeOut,
-                      ),
-                      MoveEffect(
-                        begin: Offset(0, 18),
-                        end: Offset.zero,
-                        duration: BokunSpizeDurations.stateTransition,
-                        curve: Curves.easeOutCubic,
-                      ),
-                      ScaleEffect(
-                        begin: Offset(0.98, 0.98),
-                        end: Offset(1, 1),
-                        alignment: Alignment.topCenter,
-                        duration: BokunSpizeDurations.stateTransition,
-                        curve: Curves.easeOutCubic,
-                      ),
-                    ],
-                    child: listTile,
                   );
                 },
               ),

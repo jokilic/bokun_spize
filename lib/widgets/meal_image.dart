@@ -27,7 +27,6 @@ class MealImage extends StatefulWidget {
     this.fit = BoxFit.cover,
     this.placeholderWidget,
     this.errorWidget = const SizedBox.shrink(),
-    super.key,
   });
 
   @override

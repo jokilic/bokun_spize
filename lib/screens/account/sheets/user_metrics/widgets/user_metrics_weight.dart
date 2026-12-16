@@ -14,7 +14,6 @@ class UserMetricsWeight extends StatefulWidget {
     required this.initialWeight,
     required this.onWeightChanged,
     required this.primaryColor,
-    super.key,
   });
 
   @override

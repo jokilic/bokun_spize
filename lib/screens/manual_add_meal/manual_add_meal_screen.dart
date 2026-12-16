@@ -18,6 +18,7 @@ import '../../util/meal.dart';
 import '../../util/parse.dart';
 import '../../util/spacing.dart';
 import '../../util/typedefs.dart';
+import '../../widgets/bokun_spize_animated_sliver_list.dart';
 import '../../widgets/meal_image.dart';
 import '../../widgets/text_field_widget.dart';
 import 'manual_add_meal_controller.dart';
@@ -98,7 +99,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
 
     final imageFile = state.imageFile;
     final imageStoragePath = state.imageStoragePath;
-    final foods = state.foods;
+    final foods = state.foods ?? const [];
     final mealDate = state.mealDate;
     final mealTime = state.mealTime;
     final validation = state.validation;
@@ -130,7 +131,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
     final foodListAnimationStep = nutritionAnimationStep + 4;
 
     /// Count the complete food list as one animation step when it is visible
-    final addFoodAnimationStep = foodListAnimationStep + ((foods?.isNotEmpty ?? false) ? 1 : 0);
+    final addFoodAnimationStep = foodListAnimationStep + (foods.isNotEmpty ? 1 : 0);
     final dateTimeAnimationStep = isCopyingMeal ? nutritionAnimationStep : addFoodAnimationStep + 1;
 
     return ClipRRect(
@@ -1015,56 +1016,43 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
               ///
               /// FOODS
               ///
-              if (foods?.isNotEmpty ?? false) ...[
-                SliverToBoxAdapter(
-                  child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * foodListAnimationStep,
-                    effects: const [
-                      FadeEffect(
-                        duration: BokunSpizeDurations.animation,
-                        curve: Curves.easeOut,
-                      ),
-                      MoveEffect(
-                        begin: Offset(0, 8),
-                        end: Offset.zero,
-                        duration: BokunSpizeDurations.animation,
-                        curve: Curves.easeOutCubic,
-                      ),
-                    ],
-                    child: Column(
-                      children: [
-                        for (var index = 0; index < foods!.length; index++)
-                          KeyedSubtree(
-                            key: ObjectKey(foods[index]),
-                            child: ManualAddMealFoodListTile(
-                              enabled: !isCopyingMeal,
-                              onPressed: isCopyingMeal
-                                  ? () {}
-                                  : () => handleOnPressed(
-                                      onPressed: () => mealController.onAddFoodPressed(
-                                        context,
-                                        passedFood: foods[index],
-                                      ),
-                                    ),
-                              onDeletePressed: () {
-                                HapticFeedback.lightImpact();
-                                mealController.deleteFood(
-                                  index: index,
-                                );
-                              },
-                              food: foods[index],
-                              index: index,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+              BokunSpizeAnimatedSliverList(
+                itemCount: foods.length,
+                staggerOffset: foodListAnimationStep,
+                effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
+                itemKey: (index) => ObjectKey(
+                  foods[index],
                 ),
-                if (!isCopyingMeal)
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: 8),
-                  ),
-              ],
+                findChildIndexCallback: (key) {
+                  final index = foods.indexWhere(
+                    (food) => ObjectKey(food) == key,
+                  );
+                  return index == -1 ? null : index;
+                },
+                itemBuilder: (context, index) => ManualAddMealFoodListTile(
+                  enabled: !isCopyingMeal,
+                  onPressed: isCopyingMeal
+                      ? () {}
+                      : () => handleOnPressed(
+                          onPressed: () => mealController.onAddFoodPressed(
+                            context,
+                            passedFood: foods[index],
+                          ),
+                        ),
+                  onDeletePressed: () {
+                    HapticFeedback.lightImpact();
+                    mealController.deleteFood(
+                      index: index,
+                    );
+                  },
+                  food: foods[index],
+                  index: index,
+                ),
+              ),
+              if (foods.isNotEmpty && !isCopyingMeal)
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: 8),
+                ),
 
               ///
               /// ADD FOOD BUTTON
@@ -1091,7 +1079,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                         ),
                       ],
                       child: ElevatedButton.icon(
-                        onPressed: (foods?.length ?? 0) >= Meal.maximumFoods
+                        onPressed: foods.length >= Meal.maximumFoods
                             ? null
                             : () => handleOnPressed(
                                 onPressed: () => mealController.onAddFoodPressed(
@@ -1393,9 +1381,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                                         originalValue: widget.passedMeal?.nutrition?.fat,
                                       ),
                                     ),
-                                    foods: List.from(
-                                      foods ?? [],
-                                    ),
+                                    foods: List.from(foods),
                                     imageFile: imageFile,
                                     imageStoragePath: imageStoragePath,
                                   ),

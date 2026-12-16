@@ -1,8 +1,7 @@
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../constants/durations.dart';
 import '../../../models/meal/meal.dart';
+import '../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'meals_list_tile.dart';
 
 class MealsSuccess extends StatelessWidget {
@@ -21,8 +20,11 @@ class MealsSuccess extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SliverList.builder(
+  Widget build(BuildContext context) => BokunSpizeAnimatedSliverList(
     itemCount: meals.length,
+    itemKey: (index) => ValueKey(
+      meals[index].id,
+    ),
     findChildIndexCallback: (key) {
       final index = meals.indexWhere(
         (meal) => ValueKey(meal.id) == key,
@@ -32,47 +34,13 @@ class MealsSuccess extends StatelessWidget {
     itemBuilder: (context, index) {
       final meal = meals[index];
 
-      final listTileKey = ValueKey(meal.id);
-
-      final listTile = MealsListTile(
+      return MealsListTile(
         onPressed: () => onPressed(meal),
         onEditPressed: () => onEditPressed(meal),
         onDeletePressed: () => onDeletePressed(meal),
         onCopyPressed: () => onCopyPressed(meal),
         meal: meal,
         index: index,
-      );
-
-      if (index >= 6) {
-        return KeyedSubtree(
-          key: listTileKey,
-          child: listTile,
-        );
-      }
-
-      return Animate(
-        key: listTileKey,
-        delay: BokunSpizeDurations.stateTransitionStagger * index,
-        effects: const [
-          FadeEffect(
-            duration: BokunSpizeDurations.stateTransition,
-            curve: Curves.easeOut,
-          ),
-          MoveEffect(
-            begin: Offset(0, 18),
-            end: Offset.zero,
-            duration: BokunSpizeDurations.stateTransition,
-            curve: Curves.easeOutCubic,
-          ),
-          ScaleEffect(
-            begin: Offset(0.98, 0.98),
-            end: Offset(1, 1),
-            alignment: Alignment.topCenter,
-            duration: BokunSpizeDurations.stateTransition,
-            curve: Curves.easeOutCubic,
-          ),
-        ],
-        child: listTile,
       );
     },
   );

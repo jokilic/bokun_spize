@@ -6,6 +6,7 @@ import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../models/steps_with_date/steps_with_date.dart';
 import '../../../theme/extensions.dart';
+import '../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'walks_list_tile.dart';
 
 class WalksSuccess extends StatelessWidget {
@@ -55,8 +56,11 @@ class WalksSuccess extends StatelessWidget {
       ///
       /// STEPS LIST
       ///
-      SliverList.builder(
+      BokunSpizeAnimatedSliverList(
         itemCount: stepsWithDate.length,
+        itemKey: (index) => ValueKey(
+          stepsWithDate[index].dateTime.microsecondsSinceEpoch,
+        ),
         itemBuilder: (context, index) {
           final stepWithDate = stepsWithDate[index];
 
@@ -67,43 +71,12 @@ class WalksSuccess extends StatelessWidget {
             DateTime.now(),
           );
 
-          final listTile = WalksListTile(
+          return WalksListTile(
             onPressed: () {},
             stepWithDate: stepWithDate,
             previousStepsWithDate: previousStepsWithDate,
             isToday: isToday,
             isWalking: isToday && isWalking,
-          );
-
-          if (index >= 6) {
-            return listTile;
-          }
-
-          return Animate(
-            key: ValueKey(
-              stepWithDate.dateTime.microsecondsSinceEpoch,
-            ),
-            delay: BokunSpizeDurations.stateTransitionStagger * index,
-            effects: const [
-              FadeEffect(
-                duration: BokunSpizeDurations.stateTransition,
-                curve: Curves.easeOut,
-              ),
-              MoveEffect(
-                begin: Offset(0, 18),
-                end: Offset.zero,
-                duration: BokunSpizeDurations.stateTransition,
-                curve: Curves.easeOutCubic,
-              ),
-              ScaleEffect(
-                begin: Offset(0.98, 0.98),
-                end: Offset(1, 1),
-                alignment: Alignment.topCenter,
-                duration: BokunSpizeDurations.stateTransition,
-                curve: Curves.easeOutCubic,
-              ),
-            ],
-            child: listTile,
           );
         },
       ),

@@ -7,6 +7,7 @@ import '../../../constants/durations.dart';
 import '../../../models/weight_track/weight_track.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/weight_track.dart';
+import '../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'weights_list_tile.dart';
 
 class WeightsSuccess extends StatelessWidget {
@@ -56,8 +57,11 @@ class WeightsSuccess extends StatelessWidget {
       ///
       /// WEIGHTS LIST
       ///
-      SliverList.builder(
+      BokunSpizeAnimatedSliverList(
         itemCount: weightTracks.length,
+        itemKey: (index) => ValueKey(
+          weightTracks[index].id,
+        ),
         findChildIndexCallback: (key) {
           final index = weightTracks.indexWhere(
             (weightTrack) => ValueKey(weightTrack.id) == key,
@@ -73,46 +77,12 @@ class WeightsSuccess extends StatelessWidget {
             index: index,
           );
 
-          final listTileKey = ValueKey(weightTrack.id);
-
-          final listTile = WeightsListTile(
+          return WeightsListTile(
             onPressed: () {},
             onDeletePressed: () => onDeletePressed(weightTrack),
             weightTrack: weightTrack,
             weightChange: previousWeightChange,
             index: index,
-          );
-
-          if (index >= 6) {
-            return KeyedSubtree(
-              key: listTileKey,
-              child: listTile,
-            );
-          }
-
-          return Animate(
-            key: listTileKey,
-            delay: BokunSpizeDurations.stateTransitionStagger * index,
-            effects: const [
-              FadeEffect(
-                duration: BokunSpizeDurations.stateTransition,
-                curve: Curves.easeOut,
-              ),
-              MoveEffect(
-                begin: Offset(0, 18),
-                end: Offset.zero,
-                duration: BokunSpizeDurations.stateTransition,
-                curve: Curves.easeOutCubic,
-              ),
-              ScaleEffect(
-                begin: Offset(0.98, 0.98),
-                end: Offset(1, 1),
-                alignment: Alignment.topCenter,
-                duration: BokunSpizeDurations.stateTransition,
-                curve: Curves.easeOutCubic,
-              ),
-            ],
-            child: listTile,
           );
         },
       ),

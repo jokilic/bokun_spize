@@ -14,7 +14,6 @@ class UserMetricsHeight extends StatefulWidget {
     required this.initialHeight,
     required this.onHeightChanged,
     required this.primaryColor,
-    super.key,
   });
 
   @override

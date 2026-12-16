@@ -17,6 +17,7 @@ import '../../util/meal_type.dart';
 import '../../util/spacing.dart';
 import '../../widgets/animated_digit_widget.dart';
 import '../../widgets/animated_nutrition_bar.dart';
+import '../../widgets/bokun_spize_animated_sliver_list.dart';
 import '../../widgets/meal_image.dart';
 import '../../widgets/text_field_widget.dart';
 import 'widgets/view_meal_food_list_tile.dart';
@@ -858,32 +859,21 @@ class ViewMealScreen extends WatchingWidget {
               ///
               /// FOODS
               ///
-              SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * (foodsStaggerStep + 1),
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 8),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: Column(
-                    children: [
-                      for (final food in foods!)
-                        KeyedSubtree(
-                          key: ObjectKey(food),
-                          child: ViewMealFoodListTile(
-                            food: food,
-                          ),
-                        ),
-                    ],
-                  ),
+              BokunSpizeAnimatedSliverList(
+                itemCount: foods!.length,
+                staggerOffset: foodsStaggerStep + 1,
+                effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
+                itemKey: (index) => ObjectKey(
+                  foods[index],
+                ),
+                findChildIndexCallback: (key) {
+                  final index = foods.indexWhere(
+                    (food) => ObjectKey(food) == key,
+                  );
+                  return index == -1 ? null : index;
+                },
+                itemBuilder: (context, index) => ViewMealFoodListTile(
+                  food: foods[index],
                 ),
               ),
             ],
