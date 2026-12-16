@@ -12,15 +12,16 @@ import 'weights_list_tile.dart';
 
 class WeightsSuccess extends StatelessWidget {
   final List<WeightTrack> weightTracks;
-  final int calendarDays;
+  final int visibleCount;
   final Function(WeightTrack weightTrack) onDeletePressed;
 
   const WeightsSuccess({
     required this.weightTracks,
-    required this.calendarDays,
+    required this.visibleCount,
     required this.onDeletePressed,
   });
 
+  /// Limit rendered rows while retaining older entries for the last visible comparison
   @override
   Widget build(BuildContext context) => SliverMainAxisGroup(
     slivers: [
@@ -58,7 +59,7 @@ class WeightsSuccess extends StatelessWidget {
       /// WEIGHTS LIST
       ///
       BokunSpizeAnimatedSliverList(
-        itemCount: weightTracks.length,
+        itemCount: visibleCount,
         itemKey: (index) => ValueKey(
           weightTracks[index].id,
         ),
@@ -66,7 +67,7 @@ class WeightsSuccess extends StatelessWidget {
           final index = weightTracks.indexWhere(
             (weightTrack) => ValueKey(weightTrack.id) == key,
           );
-          return index == -1 ? null : index;
+          return index == -1 || index >= visibleCount ? null : index;
         },
         itemBuilder: (context, index) {
           final weightTrack = weightTracks[index];

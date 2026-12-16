@@ -196,7 +196,7 @@ class GraphSection extends StatelessWidget {
                 value: days,
                 child: Text(
                   dayLabel(days),
-                  style: isPlus || isFreeGraphCalendarRange(days) ? itemStyle : lockedItemStyle,
+                  style: isPlus || isFreeCalendarRange(days) ? itemStyle : lockedItemStyle,
                 ),
               ),
           ];

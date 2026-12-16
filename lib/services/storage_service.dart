@@ -95,7 +95,7 @@ class StorageService extends ValueNotifier<({CalendarDays calendarDays, MealOpen
   /// METHODS
   ///
 
-  /// Persists and updates the number of days shown in the weights calendar
+  /// Persists and updates the range shared by the weight chart and logs
   void setWeightsCalendarDays(int calendarDays) {
     sharedPreferences.setInt(
       weightsCalendarDaysKey,
@@ -107,7 +107,7 @@ class StorageService extends ValueNotifier<({CalendarDays calendarDays, MealOpen
     );
   }
 
-  /// Persists and updates the number of days shown in the walks calendar
+  /// Persists and updates the range shared by the walks chart and logs
   void setWalksCalendarDays(int calendarDays) {
     sharedPreferences.setInt(
       walksCalendarDaysKey,

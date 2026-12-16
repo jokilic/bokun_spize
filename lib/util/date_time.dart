@@ -32,11 +32,11 @@ String getComparisonLabel({
   );
 }
 
-/// Caps the graph history range available to free users
-const maxFreeGraphCalendarDays = 7;
+/// Caps the history range available to free users
+const maxFreeCalendarDays = 7;
 
-/// Allows fixed graph ranges up to the free limit
-bool isFreeGraphCalendarRange(int days) => days > 0 && days <= maxFreeGraphCalendarDays;
+/// Allows fixed history ranges up to the free limit
+bool isFreeCalendarRange(int days) => days > 0 && days <= maxFreeCalendarDays;
 
 /// Rounds a date and time up to the next five-minute interval
 DateTime roundUpToFiveMinuteInterval(DateTime dateTime) {

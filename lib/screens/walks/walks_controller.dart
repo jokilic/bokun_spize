@@ -35,11 +35,11 @@ class WalksController
   ///
 
   final Health health;
-  final int graphCalendarDays;
+  final int calendarDays;
 
   WalksController({
     required this.health,
-    required this.graphCalendarDays,
+    required this.calendarDays,
   }) : super((
          stepsWithDate: null,
          permissionAuthorized: null,
@@ -74,7 +74,7 @@ class WalksController
   /// VARIABLES
   ///
 
-  final graphCalendarDayOptions = [3, 7, 14, 30, 60, 90, allWalksCalendarDays];
+  final calendarDayOptions = [3, 7, 14, 30, 60, 90, allWalksCalendarDays];
 
   final stepsHistory = const StepsHistory();
 
@@ -554,7 +554,7 @@ class WalksController
       final historyStart = DateTime(
         latestCompletedDate.year,
         latestCompletedDate.month,
-        latestCompletedDate.day - graphCalendarDays,
+        latestCompletedDate.day - calendarDays,
       );
 
       /// Fetch only the interval not covered by the initial window

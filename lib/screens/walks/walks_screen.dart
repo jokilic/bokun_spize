@@ -10,6 +10,7 @@ import '../../constants/durations.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
+import '../../util/calendar_range.dart';
 import '../../util/daily_comparison.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
@@ -36,12 +37,12 @@ class _WalksScreenState extends State<WalksScreen> {
   void initState() {
     super.initState();
 
-    final graphCalendarDays = getIt.get<StorageService>().value.calendarDays.walksCalendarDays;
+    final calendarDays = getIt.get<StorageService>().value.calendarDays.walksCalendarDays;
 
     registerIfNotInitialized<WalksController>(
       () => WalksController(
         health: Health(),
-        graphCalendarDays: graphCalendarDays,
+        calendarDays: calendarDays,
       ),
       afterRegister: (controller) => controller.init(),
     ).resumeStepsRefresh();
@@ -68,11 +69,11 @@ class _WalksScreenState extends State<WalksScreen> {
 
     final isWalking = state.isWalking;
 
-    final savedGraphCalendarDays = watchIt<StorageService>().value.calendarDays.walksCalendarDays;
+    final savedCalendarDays = watchIt<StorageService>().value.calendarDays.walksCalendarDays;
     final subscriptions = watchIt<SubscriptionsService>();
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
-    final graphCalendarDays = isPlus || isFreeGraphCalendarRange(savedGraphCalendarDays) ? savedGraphCalendarDays : maxFreeGraphCalendarDays;
+    final calendarDays = isPlus || isFreeCalendarRange(savedCalendarDays) ? savedCalendarDays : maxFreeCalendarDays;
 
     final stepsWithDate = [...?state.stepsWithDate]
       ..sort(
@@ -100,7 +101,7 @@ class _WalksScreenState extends State<WalksScreen> {
           value: entry.steps,
         ),
       ),
-      calendarDays: graphCalendarDays == allWalksCalendarDays ? null : graphCalendarDays,
+      calendarDays: calendarDays == allWalksCalendarDays ? null : calendarDays,
     );
     final comparisonLabel = comparison == null
         ? null
@@ -211,7 +212,7 @@ class _WalksScreenState extends State<WalksScreen> {
                     HapticFeedback.lightImpact();
 
                     /// Checks if [PaywallSheet] should be shown
-                    final showPaywall = !isFreeGraphCalendarRange(newWalksCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
+                    final showPaywall = !isFreeCalendarRange(newWalksCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
 
                     /// Open the paywall for a locked range
                     if (showPaywall) {
@@ -225,9 +226,9 @@ class _WalksScreenState extends State<WalksScreen> {
                     /// Save the available range
                     storageService.setWalksCalendarDays(newWalksCalendarDays);
                   },
-                  dayEntries: walksController.graphCalendarDayOptions,
+                  dayEntries: walksController.calendarDayOptions,
                   stepsWithDate: completedStepsWithDate,
-                  calendarDays: graphCalendarDays,
+                  calendarDays: calendarDays,
                 ),
 
                 ///
@@ -236,7 +237,11 @@ class _WalksScreenState extends State<WalksScreen> {
                 if (stepsWithDate.isNotEmpty)
                   WalksSuccess(
                     stepsWithDate: stepsWithDate,
-                    calendarDays: graphCalendarDays,
+                    visibleCount: countEntriesInRange(
+                      entries: stepsWithDate,
+                      dateOf: (entry) => entry.dateTime,
+                      calendarDays: calendarDays == allWalksCalendarDays ? null : calendarDays,
+                    ),
                     isWalking: isWalking,
                   ),
 

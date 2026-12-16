@@ -5,7 +5,6 @@
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
-- [ ] Weights & Walks should show ListTile values for only active graphDays, currently all are fetched
 - [ ] Implement anouncement notifications
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots

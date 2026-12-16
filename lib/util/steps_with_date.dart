@@ -3,6 +3,7 @@ import 'dart:core';
 import 'package:easy_localization/easy_localization.dart';
 
 import '../models/steps_with_date/steps_with_date.dart';
+import 'calendar_range.dart';
 
 /// Stores the unbounded walks range alongside the fixed day counts
 const allWalksCalendarDays = 0;
@@ -24,36 +25,11 @@ List<StepsWithDate> getStepsWithDateForGraph({
       (a, b) => b.dateTime.compareTo(a.dateTime),
     );
 
-  if (calendarDays == allWalksCalendarDays) {
-    return sortedStepsWithDate.reversed.toList();
-  }
+  final visibleCount = countEntriesInRange(
+    entries: sortedStepsWithDate,
+    dateOf: (entry) => entry.dateTime,
+    calendarDays: calendarDays == allWalksCalendarDays ? null : calendarDays,
+  );
 
-  final latestDateTime = sortedStepsWithDate.firstOrNull?.dateTime;
-  final latestDate = latestDateTime == null
-      ? null
-      : DateTime.utc(
-          latestDateTime.year,
-          latestDateTime.month,
-          latestDateTime.day,
-        );
-
-  return sortedStepsWithDate
-      .where((stepWithDate) {
-        if (latestDate == null) {
-          return false;
-        }
-
-        final dateTime = stepWithDate.dateTime;
-        final date = DateTime.utc(
-          dateTime.year,
-          dateTime.month,
-          dateTime.day,
-        );
-        final differenceInDays = latestDate.difference(date).inDays;
-
-        return differenceInDays >= 0 && differenceInDays < calendarDays;
-      })
-      .toList()
-      .reversed
-      .toList();
+  return sortedStepsWithDate.take(visibleCount).toList().reversed.toList();
 }

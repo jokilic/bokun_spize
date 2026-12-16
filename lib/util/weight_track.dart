@@ -1,6 +1,7 @@
 import 'dart:core';
 
 import '../models/weight_track/weight_track.dart';
+import 'calendar_range.dart';
 
 /// Deduplicates and sorts weight tracks using the Firestore query order
 List<WeightTrack> mergeWeightTracks(Iterable<WeightTrack> weightTracks) {
@@ -28,36 +29,13 @@ List<WeightTrack> getWeightTracksForGraph({
       ),
     );
 
-  final latestDateTime = sortedWeightTracks.isEmpty ? null : sortedWeightTracks.first.dateTime;
-  final latestDate = latestDateTime == null
-      ? null
-      : DateTime.utc(
-          latestDateTime.year,
-          latestDateTime.month,
-          latestDateTime.day,
-        );
+  final visibleCount = countEntriesInRange(
+    entries: sortedWeightTracks,
+    dateOf: (entry) => entry.dateTime,
+    calendarDays: calendarDays,
+  );
 
-  final visibleWeightTracks = sortedWeightTracks
-      .where((weightTrack) {
-        if (latestDate == null) {
-          return false;
-        }
-
-        final dateTime = weightTrack.dateTime;
-        final date = DateTime.utc(
-          dateTime.year,
-          dateTime.month,
-          dateTime.day,
-        );
-        final differenceInDays = latestDate.difference(date).inDays;
-
-        return differenceInDays >= 0 && differenceInDays < calendarDays;
-      })
-      .toList()
-      .reversed
-      .toList();
-
-  return visibleWeightTracks;
+  return sortedWeightTracks.take(visibleCount).toList().reversed.toList();
 }
 
 /// Compare the current weight with the previous weight

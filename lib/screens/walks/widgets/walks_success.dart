@@ -11,15 +11,16 @@ import 'walks_list_tile.dart';
 
 class WalksSuccess extends StatelessWidget {
   final List<StepsWithDate> stepsWithDate;
-  final int calendarDays;
+  final int visibleCount;
   final bool isWalking;
 
   const WalksSuccess({
     required this.stepsWithDate,
-    required this.calendarDays,
+    required this.visibleCount,
     required this.isWalking,
   });
 
+  /// Limit rendered rows while retaining older entries for the last visible comparison
   @override
   Widget build(BuildContext context) => SliverMainAxisGroup(
     slivers: [
@@ -57,7 +58,7 @@ class WalksSuccess extends StatelessWidget {
       /// STEPS LIST
       ///
       BokunSpizeAnimatedSliverList(
-        itemCount: stepsWithDate.length,
+        itemCount: visibleCount,
         itemKey: (index) => ValueKey(
           stepsWithDate[index].dateTime.microsecondsSinceEpoch,
         ),

@@ -15,23 +15,21 @@ import '../../util/weight_track.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import 'widgets/weights_add_weight_sheet.dart';
 
-class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, bool isLoading, bool isHistoryLoading, bool isLoadingMore, bool hasMore, String? error})>
-    implements Disposable {
+class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, bool isLoading, bool isHistoryLoading, bool hasMore, String? error})> implements Disposable {
   ///
   /// CONSTRUCTOR
   ///
 
   final FirebaseService firebase;
-  int graphCalendarDays;
+  int calendarDays;
 
   WeightsController({
     required this.firebase,
-    required this.graphCalendarDays,
+    required this.calendarDays,
   }) : super((
          weightTracks: const [],
          isLoading: false,
          isHistoryLoading: false,
-         isLoadingMore: false,
          hasMore: false,
          error: null,
        ));
@@ -63,7 +61,7 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
   List<WeightTrack> latestWeightTracks = const [];
   List<WeightTrack> additionalWeightTracks = const [];
 
-  final graphCalendarDayOptions = [3, 7, 14, 30, 60, 90];
+  final calendarDayOptions = [3, 7, 14, 30, 60, 90];
 
   static const initialWeightTracksPageSize = 5;
   static const additionalWeightTracksPageSize = 25;
@@ -88,16 +86,20 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     final start = DateTime(
       latest.year,
       latest.month,
-      latest.day - graphCalendarDays,
+      latest.day - calendarDays,
     );
 
     return !cursor.dateTime.isBefore(start);
   }
 
   /// Fill a wider range immediately or continue after the active page finishes
-  void setGraphCalendarDays(int days) {
-    graphCalendarDays = days;
+  void setCalendarDays(int days) {
+    calendarDays = days;
+    ensureWeightHistory();
+  }
 
+  /// Fetch older entries if the range extends beyond the loaded history
+  void ensureWeightHistory() {
     if (isDisposed || value.isLoading || value.isHistoryLoading || !needsComparisonHistory) {
       return;
     }
@@ -106,9 +108,7 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
       isHistoryLoading: true,
     );
 
-    if (!value.isLoadingMore) {
-      fetchGraphWeightTracks();
-    }
+    fetchWeightHistory();
   }
 
   ///
@@ -133,7 +133,6 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
       weightTracks: const [],
       isLoading: true,
       isHistoryLoading: true,
-      isLoadingMore: false,
       hasMore: false,
       error: null,
     );
@@ -173,7 +172,6 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
         weightTracks: const [],
         isLoading: false,
         isHistoryLoading: false,
-        isLoadingMore: false,
         hasMore: false,
         error: 'weightsErrorTracksCouldNotBeLoaded'.tr(),
       );
@@ -205,11 +203,11 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
       error: null,
     );
 
-    /// Start the graph history fetch once without awaiting it
+    /// Deleting the latest entry can move the selected range further back
     if (shouldLoadHistory) {
-      unawaited(
-        fetchGraphWeightTracks(),
-      );
+      fetchWeightHistory();
+    } else {
+      ensureWeightHistory();
     }
   }
 
@@ -250,8 +248,8 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     return true;
   }
 
-  /// Completes the comparison range before prefetching one page of older entries
-  Future<void> fetchGraphWeightTracks() async {
+  /// Loads only the pages needed for visible entries and their comparisons
+  Future<void> fetchWeightHistory() async {
     if (isDisposed || !value.isHistoryLoading) {
       return;
     }
@@ -264,23 +262,9 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
           return;
         }
       }
-
-      /// Reveal the loaded graph by disabling isHistoryLoading
-      if (isDisposed || requestId != weightTracksRequestId) {
-        return;
-      }
-
-      updateState(
-        isHistoryLoading: false,
-      );
-
-      /// Prefetch one older page without awaiting it, then load subsequent pages on scroll
-      unawaited(
-        loadMoreWeightTracks(),
-      );
     } catch (error) {
       log(
-        'Fetching graph weight tracks failed',
+        'Fetching weight history failed',
         error: error,
       );
     } finally {
@@ -288,42 +272,6 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
         updateState(
           isHistoryLoading: false,
         );
-      }
-    }
-  }
-
-  /// Loads and appends the next page of older weight tracks
-  Future<void> loadMoreWeightTracks() async {
-    if (isDisposed || value.isLoading || value.isHistoryLoading || value.isLoadingMore || !value.hasMore || weightTracksCursor == null) {
-      return;
-    }
-
-    final requestId = weightTracksRequestId;
-
-    /// Show the pagination loader while keeping the graph visible
-    updateState(
-      isLoadingMore: true,
-    );
-
-    try {
-      await fetchNextWeightTracksPage(
-        requestId: requestId,
-      );
-    } catch (error) {
-      log(
-        'Loading more weight tracks failed',
-        error: error,
-      );
-    } finally {
-      if (requestId == weightTracksRequestId) {
-        updateState(
-          isLoadingMore: false,
-        );
-        if (value.isHistoryLoading) {
-          unawaited(
-            fetchGraphWeightTracks(),
-          );
-        }
       }
     }
   }
@@ -438,7 +386,6 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     List<WeightTrack>? weightTracks,
     bool? isLoading,
     bool? isHistoryLoading,
-    bool? isLoadingMore,
     bool? hasMore,
     Object? error = nullStateNoChange,
   }) {
@@ -450,7 +397,6 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
       weightTracks: weightTracks ?? value.weightTracks,
       isLoading: isLoading ?? value.isLoading,
       isHistoryLoading: isHistoryLoading ?? value.isHistoryLoading,
-      isLoadingMore: isLoadingMore ?? value.isLoadingMore,
       hasMore: hasMore ?? value.hasMore,
       error: identical(error, nullStateNoChange) ? value.error : error as String?,
     );
