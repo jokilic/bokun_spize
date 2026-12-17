@@ -5,6 +5,7 @@
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
+- [ ] Finish up `AnnouncementsSheet`
 - [ ] Implement anouncement notifications
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots

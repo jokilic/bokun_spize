@@ -41,7 +41,7 @@ class PaywallSheetState extends State<PaywallSheet> {
   Widget build(BuildContext context) {
     final controller = getIt.get<PaywallController>();
 
-    return ClipRRect(
+    final sheet = ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
       child: ColoredBox(
         color: context.colors.scaffoldBackground,
@@ -320,6 +320,16 @@ class PaywallSheetState extends State<PaywallSheet> {
             ),
           ],
         ),
+      ),
+    );
+
+    return ValueListenableBuilder<PaywallState>(
+      valueListenable: controller,
+      child: sheet,
+      builder: (context, state, child) => RadioGroup<String>(
+        groupValue: controller.selectedPackage?.identifier,
+        onChanged: controller.selectPackage,
+        child: child!,
       ),
     );
   }
