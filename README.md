@@ -7,7 +7,6 @@
     - [ ] Analytics for purchases
 - [ ] Finish up `AnnouncementsSheet`
 - [ ] Implement anouncement notifications
-- [ ] Add bottom spacing in Meals, Weights and Walks for ListTiles which would take into account the size of the FABs
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
 - [ ] Test staggered animations

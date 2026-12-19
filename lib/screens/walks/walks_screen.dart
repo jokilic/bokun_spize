@@ -154,8 +154,8 @@ class _WalksScreenState extends State<WalksScreen> {
                   ),
                 ],
                 child: SizedBox(
-                  height: 68,
-                  width: 68,
+                  height: fabSize,
+                  width: fabSize,
                   child: FloatingActionButton(
                     heroTag: const ValueKey('walks-fab'),
                     elevation: 0,
@@ -290,7 +290,10 @@ class _WalksScreenState extends State<WalksScreen> {
                 ///
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: getBottomSpacing(context),
+                    height: getBottomSpacingWithFab(
+                      context,
+                      fabHeight: showRefreshButton && stepsWithDate.isNotEmpty ? fabSize : 0,
+                    ),
                   ),
                 ),
               ],

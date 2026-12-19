@@ -113,8 +113,8 @@ class _WeightsScreenState extends State<WeightsScreen> {
                   ),
                 ],
                 child: SizedBox(
-                  height: 68,
-                  width: 68,
+                  height: fabSize,
+                  width: fabSize,
                   child: FloatingActionButton(
                     heroTag: const ValueKey('meals-retry-fab'),
                     elevation: 0,
@@ -157,8 +157,8 @@ class _WeightsScreenState extends State<WeightsScreen> {
                   ),
                 ],
                 child: SizedBox(
-                  height: 68,
-                  width: 68,
+                  height: fabSize,
+                  width: fabSize,
                   child: FloatingActionButton(
                     heroTag: const ValueKey('weights-fab'),
                     elevation: 0,
@@ -302,7 +302,10 @@ class _WeightsScreenState extends State<WeightsScreen> {
                 ///
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: getBottomSpacing(context),
+                    height: getBottomSpacingWithFab(
+                      context,
+                      fabHeight: !isLoading && weightTracks.isNotEmpty ? fabSize : 0,
+                    ),
                   ),
                 ),
               ],

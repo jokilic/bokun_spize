@@ -151,8 +151,8 @@ class _MealsScreenState extends State<MealsScreen> {
                   ),
                 ],
                 child: SizedBox(
-                  height: 68,
-                  width: 68,
+                  height: fabSize,
+                  width: fabSize,
                   child: FloatingActionButton(
                     heroTag: const ValueKey('meals-retry-fab'),
                     elevation: 0,
@@ -201,8 +201,8 @@ class _MealsScreenState extends State<MealsScreen> {
                     /// ADD MANUAL MEAL
                     ///
                     SizedBox(
-                      height: 50,
-                      width: 50,
+                      height: smallFabSize,
+                      width: smallFabSize,
                       child: FloatingActionButton(
                         heroTag: const ValueKey('meals-add-meal-fab'),
                         elevation: 0,
@@ -227,14 +227,14 @@ class _MealsScreenState extends State<MealsScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: fabGap),
 
                     ///
                     /// ADD AI MEAL
                     ///
                     SizedBox(
-                      height: 68,
-                      width: 68,
+                      height: fabSize,
+                      width: fabSize,
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -564,7 +564,10 @@ class _MealsScreenState extends State<MealsScreen> {
                 ///
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: getBottomSpacing(context),
+                    height: getBottomSpacingWithFab(
+                      context,
+                      fabHeight: isLoading || meals.isEmpty ? 0 : (error != null ? fabSize : stackedFabHeight),
+                    ),
                   ),
                 ),
               ],
