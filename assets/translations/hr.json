@@ -353,7 +353,7 @@
     "mealsListTileNoFoodInImage": "Obrok nije prepoznat",
     "mealsListTileNoFoodInImageDetail": "Slika bi trebala sadržavati tvoj obrok",
     "mealsListTileNoFoodInText": "Obrok nije prepoznat",
-    "mealsListTileNoFoodInTextDetail": "Opis bi trebao govoriti o tvom obroku",
+    "mealsListTileNoFoodInTextDetail": "Opis bi trebao biti o tvom obroku",
     "mealsListTileImageUploadFailed": "Prijenos slike nije uspio",
     "mealsListTileImageUploadFailedDetail": "Pokušaj ponovno ili kontaktiraj podršku",
     "mealsListTileDescriptionLimit": "Opis je predugačak",

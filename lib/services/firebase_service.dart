@@ -338,19 +338,21 @@ class FirebaseService {
     });
   }
 
-  /// Watches the latest published announcements for history and the admin screen
-  Stream<List<Announcement>> listenToAnnouncements() => firestore
-      .collection('announcements')
-      .orderBy('sentAt', descending: true)
-      .limit(notificationHistoryLimit)
-      .snapshots()
-      .map(
-        (snapshot) => snapshot.docs
-            .map(
-              (document) => Announcement.fromMap(document.data(), id: document.id),
-            )
-            .toList(),
-      );
+  /// Watches the latest published announcements, newest first
+  Stream<List<Announcement>> listenToAnnouncements() {
+    final query = firestore.collection('announcements').orderBy('sentAt', descending: true);
+
+    return query.limit(notificationHistoryLimit).snapshots().map(
+      (snapshot) => snapshot.docs
+          .map(
+            (document) => Announcement.fromMap(
+              document.data(),
+              id: document.id,
+            ),
+          )
+          .toList(),
+    );
+  }
 
   /// Listens to the current user's latest daily summary notifications
   Stream<List<DailySummary>> listenToDailySummaries() async* {

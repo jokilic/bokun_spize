@@ -524,7 +524,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                                 height: 160,
                                 width: double.infinity,
                                 child: PhosphorIcon(
-                                  PhosphorIconsBold.warningOctagon,
+                                  PhosphorIconsBold.selectionSlash,
                                   size: 56,
                                   color: context.colors.delete,
                                 ),

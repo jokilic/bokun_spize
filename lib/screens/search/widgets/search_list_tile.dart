@@ -227,7 +227,7 @@ class SearchListTile extends StatelessWidget {
                                   height: listTileIconRadius,
                                   width: listTileIconRadius,
                                   child: PhosphorIcon(
-                                    PhosphorIconsBold.warningOctagon,
+                                    PhosphorIconsBold.selectionSlash,
                                     color: context.colors.buttonText,
                                     size: 24,
                                   ),

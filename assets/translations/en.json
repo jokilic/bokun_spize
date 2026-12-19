@@ -353,7 +353,7 @@
     "mealsListTileNoFoodInImage": "Meal not recognized",
     "mealsListTileNoFoodInImageDetail": "Photo should contain your meal",
     "mealsListTileNoFoodInText": "Meal not recognized",
-    "mealsListTileNoFoodInTextDetail": "Description should be about your your meal",
+    "mealsListTileNoFoodInTextDetail": "Description should be about your meal",
     "mealsListTileImageUploadFailed": "Image upload failed",
     "mealsListTileImageUploadFailedDetail": "Try again or contact support",
     "mealsListTileDescriptionLimit": "Description too long",

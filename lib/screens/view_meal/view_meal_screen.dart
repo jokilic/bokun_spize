@@ -134,7 +134,7 @@ class ViewMealScreen extends WatchingWidget {
                               height: 240,
                               width: double.infinity,
                               child: PhosphorIcon(
-                                PhosphorIconsBold.warningOctagon,
+                                PhosphorIconsBold.selectionSlash,
                                 size: 56,
                                 color: context.colors.delete,
                               ),

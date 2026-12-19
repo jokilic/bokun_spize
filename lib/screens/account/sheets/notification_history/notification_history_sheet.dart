@@ -53,6 +53,35 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
       languageCode: languageCode,
     );
 
+    return NotificationHistoryView(
+      title: 'notificationHistoryTitle'.tr(),
+      subtitle: 'notificationHistorySheetSubtitle'.tr(),
+      entries: entries,
+    );
+  }
+}
+
+/// Shared sheet layout for notification history and published announcements
+class NotificationHistoryView extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<NotificationHistoryEntry> entries;
+  final Widget? leading;
+  final Widget? emptyState;
+
+  const NotificationHistoryView({
+    required this.title,
+    required this.subtitle,
+    required this.entries,
+    this.leading,
+    this.emptyState,
+  });
+
+  /// Displays the animated header and dated notification tiles
+  @override
+  Widget build(BuildContext context) {
+    final languageCode = context.locale.languageCode;
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
       child: ColoredBox(
@@ -90,37 +119,16 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       ///
-                      /// PLACEHOLDER BUTTON
+                      /// LEADING ACTION
                       ///
-                      Opacity(
-                        opacity: 0,
-                        child: IgnorePointer(
-                          child: IconButton(
-                            onPressed: null,
-                            icon: const PhosphorIcon(
-                              PhosphorIconsBold.x,
-                              size: 22,
-                            ),
-                            style: IconButton.styleFrom(
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              padding: const EdgeInsets.all(10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(100),
-                              ),
-                              backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                              foregroundColor: context.colors.text,
-                            ),
-                          ),
-                        ),
-                      ),
+                      leading ?? const SizedBox(width: 42),
 
                       ///
                       /// TITLE
                       ///
                       Expanded(
                         child: Text(
-                          'notificationHistoryTitle'.tr(),
+                          title,
                           style: context.textStyles.sheetTitle,
                           textAlign: TextAlign.center,
                         ),
@@ -130,6 +138,7 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
+                        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                         onPressed: Navigator.of(context).pop,
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
@@ -173,7 +182,7 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
                     ),
                   ],
                   child: Text(
-                    'notificationHistorySheetSubtitle'.tr(),
+                    subtitle,
                     style: context.textStyles.sheetSubtitle,
                     textAlign: TextAlign.center,
                   ),
@@ -232,9 +241,10 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
             /// EMPTY
             ///
             if (entries.isEmpty)
-              NotificationHistoryEmpty(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
-              ),
+              emptyState ??
+                  NotificationHistoryEmpty(
+                    animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
+                  ),
 
             ///
             /// BOTTOM SPACING
