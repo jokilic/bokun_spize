@@ -130,140 +130,182 @@ class _MealsScreenState extends State<MealsScreen> {
         floatingActionButton: isLoading
             ? null
             : error != null
-            ? SizedBox(
-                height: 68,
-                width: 68,
-                child: FloatingActionButton(
-                  heroTag: const ValueKey('meals-retry-fab'),
-                  elevation: 0,
-                  backgroundColor: context.colors.protein,
-                  foregroundColor: context.colors.listTileBackground,
-                  splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                  hoverColor: Colors.transparent,
-                  focusColor: Colors.transparent,
-                  shape: const CircleBorder(),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    mealsController.retryMeals();
-                  },
-                  child: PhosphorIcon(
-                    PhosphorIconsBold.arrowClockwise,
-                    color: context.colors.buttonText,
-                    size: 32,
+            ? Animate(
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 18),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  ScaleEffect(
+                    begin: Offset(0.985, 0.985),
+                    end: Offset(1, 1),
+                    alignment: Alignment.topCenter,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: SizedBox(
+                  height: 68,
+                  width: 68,
+                  child: FloatingActionButton(
+                    heroTag: const ValueKey('meals-retry-fab'),
+                    elevation: 0,
+                    backgroundColor: context.colors.protein,
+                    foregroundColor: context.colors.listTileBackground,
+                    splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                    hoverColor: Colors.transparent,
+                    focusColor: Colors.transparent,
+                    shape: const CircleBorder(),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      mealsController.retryMeals();
+                    },
+                    child: PhosphorIcon(
+                      PhosphorIconsBold.arrowClockwise,
+                      color: context.colors.buttonText,
+                      size: 32,
+                    ),
                   ),
                 ),
               )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ///
-                  /// ADD MANUAL MEAL
-                  ///
-                  SizedBox(
-                    height: 50,
-                    width: 50,
-                    child: FloatingActionButton(
-                      heroTag: const ValueKey('meals-add-meal-fab'),
-                      elevation: 0,
-                      backgroundColor: context.colors.protein,
-                      foregroundColor: context.colors.listTileBackground,
-                      splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                      hoverColor: Colors.transparent,
-                      focusColor: Colors.transparent,
-                      shape: const CircleBorder(),
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        mealsController.onAddManualMealPressed(
-                          context,
-                          passedMeal: null,
-                          isCopyingMeal: false,
-                        );
-                      },
-                      child: PhosphorIcon(
-                        PhosphorIconsBold.pencilSimple,
-                        color: context.colors.buttonText,
-                        size: 24,
+            : Animate(
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 18),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  ScaleEffect(
+                    begin: Offset(0.985, 0.985),
+                    end: Offset(1, 1),
+                    alignment: Alignment.topCenter,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ///
+                    /// ADD MANUAL MEAL
+                    ///
+                    SizedBox(
+                      height: 50,
+                      width: 50,
+                      child: FloatingActionButton(
+                        heroTag: const ValueKey('meals-add-meal-fab'),
+                        elevation: 0,
+                        backgroundColor: context.colors.protein,
+                        foregroundColor: context.colors.listTileBackground,
+                        splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                        hoverColor: Colors.transparent,
+                        focusColor: Colors.transparent,
+                        shape: const CircleBorder(),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          mealsController.onAddManualMealPressed(
+                            context,
+                            passedMeal: null,
+                            isCopyingMeal: false,
+                          );
+                        },
+                        child: PhosphorIcon(
+                          PhosphorIconsBold.pencilSimple,
+                          color: context.colors.buttonText,
+                          size: 24,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                  ///
-                  /// ADD AI MEAL
-                  ///
-                  SizedBox(
-                    height: 68,
-                    width: 68,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        ///
-                        /// BUTTON
-                        ///
-                        Positioned.fill(
-                          child: FloatingActionButton(
-                            heroTag: const ValueKey('meals-add-meal-fab'),
-                            elevation: 0,
-                            backgroundColor: context.colors.protein,
-                            foregroundColor: context.colors.listTileBackground,
-                            splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                            hoverColor: Colors.transparent,
-                            focusColor: Colors.transparent,
-                            shape: const CircleBorder(),
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              mealsController.onAddAIMealPressed(
-                                context,
-                                languageCode: context.locale.languageCode,
-                              );
-                            },
-                            child: PhosphorIcon(
-                              PhosphorIconsBold.sparkle,
-                              color: context.colors.buttonText,
-                              size: 32,
-                            ),
-                          ),
-                        ),
-
-                        ///
-                        /// FREE AI CALLS
-                        ///
-                        Positioned(
-                          top: -2,
-                          right: 0,
-                          child: IgnorePointer(
-                            child: AnimatedOpacity(
-                              opacity: showAllowanceBadge ? 1 : 0,
-                              duration: BokunSpizeDurations.animation,
-                              curve: Curves.easeIn,
-                              child: Badge(
-                                alignment: Alignment.center,
-                                padding: const EdgeInsets.all(4),
-                                backgroundColor: useYellowAllowanceBadge
-                                    ? context.colors.account
-                                    : useRedAllowanceBadge
-                                    ? context.colors.delete
-                                    : context.colors.protein,
-                                textColor: context.colors.buttonText,
-                                textStyle: context.textStyles.fabText,
-                                label: showUnlimitedAIMeals
-                                    ? PhosphorIcon(
-                                        PhosphorIconsBold.infinity,
-                                        color: context.colors.buttonText,
-                                        size: 16,
-                                      )
-                                    : Text(
-                                        remainingFreeAICalls?.toString() ?? '',
-                                        textAlign: TextAlign.center,
-                                      ),
+                    ///
+                    /// ADD AI MEAL
+                    ///
+                    SizedBox(
+                      height: 68,
+                      width: 68,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ///
+                          /// BUTTON
+                          ///
+                          Positioned.fill(
+                            child: FloatingActionButton(
+                              heroTag: const ValueKey('meals-add-meal-fab'),
+                              elevation: 0,
+                              backgroundColor: context.colors.protein,
+                              foregroundColor: context.colors.listTileBackground,
+                              splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                              hoverColor: Colors.transparent,
+                              focusColor: Colors.transparent,
+                              shape: const CircleBorder(),
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                mealsController.onAddAIMealPressed(
+                                  context,
+                                  languageCode: context.locale.languageCode,
+                                );
+                              },
+                              child: PhosphorIcon(
+                                PhosphorIconsBold.sparkle,
+                                color: context.colors.buttonText,
+                                size: 32,
                               ),
                             ),
                           ),
-                        ),
-                      ],
+
+                          ///
+                          /// FREE AI CALLS
+                          ///
+                          Positioned(
+                            top: -2,
+                            right: 0,
+                            child: IgnorePointer(
+                              child: AnimatedOpacity(
+                                opacity: showAllowanceBadge ? 1 : 0,
+                                duration: BokunSpizeDurations.animation,
+                                curve: Curves.easeIn,
+                                child: Badge(
+                                  alignment: Alignment.center,
+                                  padding: const EdgeInsets.all(4),
+                                  backgroundColor: useYellowAllowanceBadge
+                                      ? context.colors.account
+                                      : useRedAllowanceBadge
+                                      ? context.colors.delete
+                                      : context.colors.protein,
+                                  textColor: context.colors.buttonText,
+                                  textStyle: context.textStyles.fabText,
+                                  label: showUnlimitedAIMeals
+                                      ? PhosphorIcon(
+                                          PhosphorIconsBold.infinity,
+                                          color: context.colors.buttonText,
+                                          size: 16,
+                                        )
+                                      : Text(
+                                          remainingFreeAICalls?.toString() ?? '',
+                                          textAlign: TextAlign.center,
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
         body: Animate(
           effects: const [

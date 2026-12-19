@@ -92,53 +92,95 @@ class _WeightsScreenState extends State<WeightsScreen> {
         floatingActionButton: isLoading
             ? null
             : error != null
-            ? SizedBox(
-                height: 68,
-                width: 68,
-                child: FloatingActionButton(
-                  heroTag: const ValueKey('meals-retry-fab'),
-                  elevation: 0,
-                  backgroundColor: context.colors.carbs,
-                  foregroundColor: context.colors.listTileBackground,
-                  splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                  hoverColor: Colors.transparent,
-                  focusColor: Colors.transparent,
-                  shape: const CircleBorder(),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    weightsController.retryWeightTracks();
-                  },
-                  child: PhosphorIcon(
-                    PhosphorIconsBold.arrowClockwise,
-                    color: context.colors.buttonText,
-                    size: 32,
+            ? Animate(
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 18),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  ScaleEffect(
+                    begin: Offset(0.985, 0.985),
+                    end: Offset(1, 1),
+                    alignment: Alignment.topCenter,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: SizedBox(
+                  height: 68,
+                  width: 68,
+                  child: FloatingActionButton(
+                    heroTag: const ValueKey('meals-retry-fab'),
+                    elevation: 0,
+                    backgroundColor: context.colors.carbs,
+                    foregroundColor: context.colors.listTileBackground,
+                    splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                    hoverColor: Colors.transparent,
+                    focusColor: Colors.transparent,
+                    shape: const CircleBorder(),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      weightsController.retryWeightTracks();
+                    },
+                    child: PhosphorIcon(
+                      PhosphorIconsBold.arrowClockwise,
+                      color: context.colors.buttonText,
+                      size: 32,
+                    ),
                   ),
                 ),
               )
-            : SizedBox(
-                height: 68,
-                width: 68,
-                child: FloatingActionButton(
-                  heroTag: const ValueKey('weights-fab'),
-                  elevation: 0,
-                  backgroundColor: context.colors.carbs,
-                  foregroundColor: context.colors.listTileBackground,
-                  splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                  hoverColor: Colors.transparent,
-                  focusColor: Colors.transparent,
-                  shape: const CircleBorder(),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    weightsController.onAddWeightPressed(
-                      context: context,
-                      initialWeight: lastWeightTrack?.weight ?? 75.0,
-                      weightTrackId: const Uuid().v1(),
-                    );
-                  },
-                  child: PhosphorIcon(
-                    PhosphorIconsBold.plus,
-                    color: context.colors.buttonText,
-                    size: 32,
+            : Animate(
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 18),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  ScaleEffect(
+                    begin: Offset(0.985, 0.985),
+                    end: Offset(1, 1),
+                    alignment: Alignment.topCenter,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: SizedBox(
+                  height: 68,
+                  width: 68,
+                  child: FloatingActionButton(
+                    heroTag: const ValueKey('weights-fab'),
+                    elevation: 0,
+                    backgroundColor: context.colors.carbs,
+                    foregroundColor: context.colors.listTileBackground,
+                    splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                    hoverColor: Colors.transparent,
+                    focusColor: Colors.transparent,
+                    shape: const CircleBorder(),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      weightsController.onAddWeightPressed(
+                        context: context,
+                        initialWeight: lastWeightTrack?.weight ?? 75.0,
+                        weightTrackId: const Uuid().v1(),
+                      );
+                    },
+                    child: PhosphorIcon(
+                      PhosphorIconsBold.plus,
+                      color: context.colors.buttonText,
+                      size: 32,
+                    ),
                   ),
                 ),
               ),

@@ -133,26 +133,47 @@ class _WalksScreenState extends State<WalksScreen> {
       child: Scaffold(
         bottomNavigationBar: NavigationBarWidget(),
         floatingActionButton: showRefreshButton
-            ? SizedBox(
-                height: 68,
-                width: 68,
-                child: FloatingActionButton(
-                  heroTag: const ValueKey('walks-fab'),
-                  elevation: 0,
-                  backgroundColor: context.colors.fat,
-                  foregroundColor: context.colors.listTileBackground,
-                  splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                  hoverColor: Colors.transparent,
-                  focusColor: Colors.transparent,
-                  shape: const CircleBorder(),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    walksController.refreshSteps();
-                  },
-                  child: PhosphorIcon(
-                    PhosphorIconsBold.arrowClockwise,
-                    color: context.colors.buttonText,
-                    size: 32,
+            ? Animate(
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 18),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                  ScaleEffect(
+                    begin: Offset(0.985, 0.985),
+                    end: Offset(1, 1),
+                    alignment: Alignment.topCenter,
+                    duration: BokunSpizeDurations.stateTransition,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: SizedBox(
+                  height: 68,
+                  width: 68,
+                  child: FloatingActionButton(
+                    heroTag: const ValueKey('walks-fab'),
+                    elevation: 0,
+                    backgroundColor: context.colors.fat,
+                    foregroundColor: context.colors.listTileBackground,
+                    splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                    hoverColor: Colors.transparent,
+                    focusColor: Colors.transparent,
+                    shape: const CircleBorder(),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      walksController.refreshSteps();
+                    },
+                    child: PhosphorIcon(
+                      PhosphorIconsBold.arrowClockwise,
+                      color: context.colors.buttonText,
+                      size: 32,
+                    ),
                   ),
                 ),
               )
