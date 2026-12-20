@@ -8,7 +8,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/contact_message/contact_message.dart';
 import '../../models/user_metrics/user_metrics.dart';
-import '../../models/weight_track/weight_track.dart';
 import '../../services/firebase_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/theme_service.dart';
@@ -88,8 +87,13 @@ class AccountController extends ValueNotifier<SettingsValues> {
   Future<void> openUserMetricsSheet(
     BuildContext context, {
     required UserMetrics userMetrics,
-    required WeightTrack? lastWeightTrack,
   }) async {
+    // The form only uses the most recent measurement when the profile has no weight
+    final lastWeightTrack = userMetrics.weight == null ? (await firebase.getLatestWeightTracks(pageSize: 1))?.firstOrNull : null;
+    if (!context.mounted) {
+      return;
+    }
+
     final userMetricsExist = userMetrics.age != null && userMetrics.height != null && userMetrics.weight != null && userMetrics.gender != null;
 
     final updatedUserMetrics = await showBlurredModalBottomSheet<UserMetrics>(

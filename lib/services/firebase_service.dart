@@ -2096,38 +2096,32 @@ class FirebaseService {
   /// WEIGHT TRACKS
   ///
 
-  /// Listens to the latest ordered page of `weightTracks` from [Firebase]
-  Stream<List<WeightTrack>?> listenToLatestWeightTracks({
+  /// Fetches the newest weight measurements once, breaking timestamp ties by document ID
+  Future<List<WeightTrack>?> getLatestWeightTracks({
     required int pageSize,
-  }) async* {
+  }) async {
     try {
       final user = auth.currentUser;
-
       if (user == null) {
-        yield null;
-        return;
+        return null;
       }
 
-      Query<Map<String, dynamic>> query = firestore.collection('users').doc(user.uid).collection('weightTracks');
+      final snapshot = await firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('weightTracks')
+          .orderBy('dateTime', descending: true)
+          .orderBy(FieldPath.documentId, descending: true)
+          .limit(pageSize)
+          .get();
 
-      query = query.orderBy(
-        'dateTime',
-        descending: true,
-      );
-      query = query.orderBy(
-        FieldPath.documentId,
-        descending: true,
-      );
-
-      await for (final snapshot in query.limit(pageSize).snapshots()) {
-        yield snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();
-      }
+      return snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();
     } catch (error) {
       log(
-        'Listening to latest weight tracks failed',
+        'Fetching latest weight tracks failed',
         error: error,
       );
-      yield null;
+      return null;
     }
   }
 
@@ -2142,7 +2136,7 @@ class FirebaseService {
       return null;
     }
 
-    // Only the live listener can split measurements with identical timestamps
+    // Only the initial query can split measurements with identical timestamps
     // A timestamp alone skips the entire previously loaded midnight boundary
     final snapshot = await firestore
         .collection('users')

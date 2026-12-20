@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:developer';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -37,16 +36,17 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
   /// INIT
   ///
 
-  void init() => listenToLatestWeightTracks();
+  /// Loads the latest measurements when the controller is created
+  void init() => fetchLatestWeightTracks();
 
   ///
   /// DISPOSE
   ///
 
+  /// Prevents pending reads from updating a disposed controller
   @override
-  Future<void> onDispose() async {
+  void onDispose() {
     isDisposed = true;
-    await weightTracksSubscription?.cancel();
     super.dispose();
   }
 
@@ -54,12 +54,8 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
   /// VARIABLES
   ///
 
-  StreamSubscription<List<WeightTrack>?>? weightTracksSubscription;
-
   /// Oldest covered timestamp, with an ID when coverage stops partway through it
   ({DateTime dateTime, String? id})? historyBoundary;
-  List<WeightTrack> latestWeightTracks = const [];
-  List<WeightTrack> additionalWeightTracks = const [];
 
   final calendarDayOptions = [3, 7, 14, 30, 60, 90];
 
@@ -111,19 +107,14 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
   /// METHODS
   ///
 
-  /// Listens to the latest weight tracks and resets the loaded date range
-  Future<void> listenToLatestWeightTracks() async {
+  /// Shows the first five measurements before loading any missing dates
+  Future<void> fetchLatestWeightTracks() async {
     if (isDisposed || value.isLoading) {
       return;
     }
 
-    /// Invalidate previous requests and reset the loaded date range
     final requestId = ++weightTracksRequestId;
     historyBoundary = null;
-    latestWeightTracks = const [];
-    additionalWeightTracks = const [];
-
-    /// Enable both the list and graph loaders
     updateState(
       weightTracks: const [],
       isLoading: true,
@@ -131,38 +122,16 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
       error: null,
     );
 
-    /// Cancel the previous listener before subscribing again
-    await weightTracksSubscription?.cancel();
+    final tracks = await firebase.getLatestWeightTracks(
+      pageSize: initialWeightTracksPageSize,
+    );
 
     if (isDisposed || requestId != weightTracksRequestId) {
       return;
     }
 
-    /// Listen to the latest five weight entries
-    weightTracksSubscription = firebase
-        .listenToLatestWeightTracks(
-          pageSize: initialWeightTracksPageSize,
-        )
-        .listen(
-          onLatestWeightTracksChanged,
-          onError: onLatestWeightTracksError,
-        );
-  }
-
-  /// Merges changes from the latest weight track listener with previously loaded history
-  void onLatestWeightTracksChanged(List<WeightTrack>? weightTracks) {
-    if (isDisposed) {
-      return;
-    }
-
-    if (weightTracks == null) {
-      latestWeightTracks = const [];
-      additionalWeightTracks = const [];
-      historyBoundary = null;
-      weightTracksRequestId++;
-
+    if (tracks == null) {
       updateState(
-        weightTracks: const [],
         isLoading: false,
         isHistoryLoading: false,
         error: 'weightsErrorTracksCouldNotBeLoaded'.tr(),
@@ -170,50 +139,17 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
       return;
     }
 
-    /// The listener already covers the entire collection
-    if (weightTracks.length < initialWeightTracksPageSize) {
-      historyBoundary = null;
-      additionalWeightTracks = const [];
-    } else {
-      final oldest = weightTracks.last;
-      final boundary = historyBoundary;
-      if (boundary == null ||
-          oldest.dateTime.isBefore(boundary.dateTime) ||
-          (oldest.dateTime == boundary.dateTime && boundary.id != null && oldest.id.compareTo(boundary.id!) < 0)) {
-        historyBoundary = (dateTime: oldest.dateTime, id: oldest.id);
-      }
-
-      /// Keep displaced measurements only if they fall outside the live results
-      additionalWeightTracks =
-          mergeWeightTracks(
-                [...additionalWeightTracks, ...latestWeightTracks],
-              )
-              .where(
-                (entry) => entry.dateTime.isBefore(oldest.dateTime) || (entry.dateTime == oldest.dateTime && entry.id.compareTo(oldest.id) < 0),
-              )
-              .toList();
+    // A shorter result already covers the entire collection
+    if (tracks.length == initialWeightTracksPageSize) {
+      historyBoundary = (dateTime: tracks.last.dateTime, id: tracks.last.id);
     }
 
-    final isFirstSnapshot = value.isLoading;
-    latestWeightTracks = weightTracks;
     updateState(
-      weightTracks: mergeWeightTracks([
-        ...additionalWeightTracks,
-        ...latestWeightTracks,
-      ]),
+      weightTracks: tracks,
       isLoading: false,
-      error: null,
     );
-
-    if (isFirstSnapshot) {
-      fetchWeightHistory();
-    } else {
-      ensureWeightHistory();
-    }
+    await fetchWeightHistory();
   }
-
-  /// Handles unexpected latest weight track listener errors
-  void onLatestWeightTracksError(Object error, StackTrace stackTrace) => onLatestWeightTracksChanged(null);
 
   /// Extends coverage through the comparison day and rechecks changes made during the read
   Future<void> fetchWeightHistory() async {
@@ -238,21 +174,9 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
         }
 
         // Remember empty dates too so widening the range never rereads them
-        if (!historyBoundary!.dateTime.isBefore(start)) {
-          historyBoundary = (
-            dateTime: start,
-            id: null,
-          );
-        }
-        additionalWeightTracks = mergeWeightTracks([
-          ...tracks,
-          ...additionalWeightTracks,
-        ]);
+        historyBoundary = (dateTime: start, id: null);
         updateState(
-          weightTracks: mergeWeightTracks([
-            ...additionalWeightTracks,
-            ...latestWeightTracks,
-          ]),
+          weightTracks: mergeWeightTracks([...tracks, ...value.weightTracks]),
         );
       }
     } catch (error) {
@@ -270,7 +194,7 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
   }
 
   /// Restarts the initial page request after an error
-  void retryWeightTracks() => listenToLatestWeightTracks();
+  void retryWeightTracks() => fetchLatestWeightTracks();
 
   /// Adds [weightTrack] to Firebase
   Future<void> addWeightTrack({
@@ -289,14 +213,8 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     );
 
     if (success) {
-      additionalWeightTracks = mergeWeightTracks(
-        [...additionalWeightTracks, newWeightTrack],
-      );
-
       updateState(
-        weightTracks: mergeWeightTracks(
-          [...additionalWeightTracks, ...latestWeightTracks],
-        ),
+        weightTracks: mergeWeightTracks([...value.weightTracks, newWeightTrack]),
       );
     }
 
@@ -320,23 +238,14 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     );
 
     if (success) {
-      latestWeightTracks = latestWeightTracks
-          .where(
-            (entry) => entry.id != weightTrack.id,
-          )
-          .toList();
-      additionalWeightTracks = additionalWeightTracks
-          .where(
-            (entry) => entry.id != weightTrack.id,
-          )
-          .toList();
-
-      updateState(
-        weightTracks: mergeWeightTracks(
-          [...additionalWeightTracks, ...latestWeightTracks],
-        ),
-      );
-      ensureWeightHistory();
+      final remaining = value.weightTracks.where((entry) => entry.id != weightTrack.id).toList();
+      // Removing the last loaded entry can leave older measurements outside the known range
+      if (remaining.isEmpty && historyBoundary != null) {
+        await fetchLatestWeightTracks();
+      } else {
+        updateState(weightTracks: remaining);
+        ensureWeightHistory();
+      }
     }
 
     /// Delete failed, show error snackbar

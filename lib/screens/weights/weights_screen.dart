@@ -36,11 +36,11 @@ class _WeightsScreenState extends State<WeightsScreen> {
   /// Applies the same subscription limits to Firestore reads and visible measurements
   int effectiveCalendarDays(int savedDays, bool isPlus) => isPlus || isFreeCalendarRange(savedDays) ? savedDays : maxFreeCalendarDays;
 
-  /// Starts the listener with the currently available range
   @override
   void initState() {
     super.initState();
 
+    /// Loads measurements for the currently available range
     final calendarDays = effectiveCalendarDays(
       getIt.get<StorageService>().value.calendarDays.weightsCalendarDays,
       getIt.get<SubscriptionsService>().value.status == SubscriptionStatus.subscribed,

@@ -8,7 +8,6 @@ import 'package:watch_it/watch_it.dart';
 import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../models/user_metrics/user_metrics.dart';
-import '../../../models/weight_track/weight_track.dart';
 import '../../../services/firebase_service.dart';
 import '../../../services/subscriptions_service.dart';
 import '../../../theme/extensions.dart';
@@ -53,13 +52,6 @@ class AccountContent extends WatchingWidget {
     final userMetrics = watchStream<FirebaseService, UserMetrics?>(
       (firebaseService) => firebaseService.listenToUserMetrics(),
     ).data;
-
-    /// Listens to the latest `weightTrack` from [Firebase]
-    final lastWeightTrack = watchStream<FirebaseService, List<WeightTrack>?>(
-      (firebaseService) => firebaseService.listenToLatestWeightTracks(
-        pageSize: 1,
-      ),
-    ).data?.firstOrNull;
 
     final email = firebaseService.userEmail;
     final name = userMetrics?.name;
@@ -157,7 +149,6 @@ class AccountContent extends WatchingWidget {
                   accountController.openUserMetricsSheet(
                     context,
                     userMetrics: userMetrics,
-                    lastWeightTrack: lastWeightTrack,
                   );
                 },
                 icon: PhosphorIconsBold.personSimple,
@@ -242,7 +233,6 @@ class AccountContent extends WatchingWidget {
                     accountController.openUserMetricsSheet(
                       context,
                       userMetrics: userMetrics,
-                      lastWeightTrack: lastWeightTrack,
                     );
 
                     return;
