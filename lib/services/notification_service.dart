@@ -257,7 +257,9 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
     activeUserId = user.uid;
     announcementTopicsReconciled = false;
 
-    await listenToNotificationSettings(user.uid);
+    await listenToNotificationSettings(
+      userId: user.uid,
+    );
 
     if (canDeliverNotifications) {
       await synchronizeRegistration();
@@ -403,7 +405,7 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   ///
 
   /// Starts listening to preferences that control announcement topic membership
-  Future<void> listenToNotificationSettings(String userId) async {
+  Future<void> listenToNotificationSettings({required String userId}) async {
     try {
       await notificationSettingsSubscription?.cancel();
 

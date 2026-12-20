@@ -183,30 +183,6 @@ class FirebaseService {
     }
   }
 
-  /// Listens for real-time notification settings changes for the current user
-  Stream<NotificationSettings?> listenToNotificationSettings() async* {
-    final document = notificationSettingsDocument;
-
-    if (document == null) {
-      yield null;
-      return;
-    }
-
-    try {
-      await for (final snapshot in document.snapshots()) {
-        final data = snapshot.data();
-
-        yield data == null ? null : NotificationSettings.fromMap(data);
-      }
-    } catch (error) {
-      log(
-        'Listening to notification settings failed',
-        error: error,
-      );
-      yield null;
-    }
-  }
-
   /// Writes client-managed notification preferences while preserving scheduling metadata
   Future<bool> writeNotificationSettings({required NotificationSettings settings}) async {
     try {
