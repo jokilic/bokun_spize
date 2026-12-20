@@ -136,9 +136,30 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       ///
-                      /// LEADING ACTION
+                      /// PLACEHOLDER BUTTON
                       ///
-                      const SizedBox(width: 42),
+                      Opacity(
+                        opacity: 0,
+                        child: IgnorePointer(
+                          child: IconButton(
+                            onPressed: null,
+                            icon: const PhosphorIcon(
+                              PhosphorIconsBold.x,
+                              size: 22,
+                            ),
+                            style: IconButton.styleFrom(
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.all(10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(100),
+                              ),
+                              backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                              foregroundColor: context.colors.text,
+                            ),
+                          ),
+                        ),
+                      ),
 
                       ///
                       /// TITLE
@@ -155,7 +176,6 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                         onPressed: Navigator.of(context).pop,
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
@@ -213,9 +233,10 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
             ///
             /// NOTIFICATIONS
             ///
-            // Show available entries while other sources load or fail
             if (entries.isNotEmpty)
-              NotificationHistorySuccess(entries: entries)
+              NotificationHistorySuccess(
+                entries: entries,
+              )
             else if (loading)
               NotificationHistoryLoading()
             else if (failed)

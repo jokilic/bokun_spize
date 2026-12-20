@@ -7,6 +7,8 @@ import '../../../../../constants/constants.dart';
 import '../../../../../constants/durations.dart';
 import '../../../../../theme/extensions.dart';
 
+// TODO: Something like in `MealsEmpty` or `SearchEmpty`
+
 class NotificationHistoryEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SliverPadding(
