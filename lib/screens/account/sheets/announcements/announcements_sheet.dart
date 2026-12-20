@@ -13,7 +13,6 @@ import '../notification_history/notification_history_sheet.dart';
 import '../notification_history/widgets/notification_history_empty.dart';
 
 class AnnouncementsSheet extends WatchingWidget {
-  /// Shows the latest announcements to admins
   @override
   Widget build(BuildContext context) {
     final isAdmin = watchFuture<FirebaseService, bool?>(
@@ -33,7 +32,7 @@ class AnnouncementsSheet extends WatchingWidget {
       languageCode: context.locale.languageCode,
     );
 
-    return NotificationHistoryView(
+    return NotificationListWidget(
       entries: entries,
       title: 'notificationsAnnouncementsTitle'.tr(),
       subtitle: 'notificationsAnnouncementsSubtitle'.tr(),
