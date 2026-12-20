@@ -13,6 +13,7 @@ import '../../../services/firebase_service.dart';
 import '../../../services/subscriptions_service.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/app_version.dart';
+import '../../../util/date_time.dart';
 import '../../../util/dependencies.dart';
 import '../../../util/height.dart';
 import '../../../util/spacing.dart';
@@ -509,36 +510,82 @@ class AccountContent extends WatchingWidget {
                         final packageInfo = snapshot.data;
 
                         if (packageInfo != null) {
-                          return Text.rich(
-                            TextSpan(
-                              text: 'appName'.tr(),
-                              children: [
-                                WidgetSpan(
-                                  child: PhosphorIcon(
-                                    PhosphorIconsBold.dotOutline,
-                                    size: 16,
-                                    color: context.colors.text.withValues(alpha: 0.7),
-                                  ),
-                                ),
+                          /// App version
+                          final version = packageInfo.version;
+
+                          /// Install time
+                          String? installDate;
+                          String? installTime;
+
+                          if (packageInfo.installTime != null) {
+                            installDate = getDateString(
+                              date: packageInfo.installTime!,
+                              dateFormat: 'dd MMM',
+                              languageCode: context.locale.languageCode,
+                              includeYearIfNotCurrentYear: true,
+                            );
+
+                            installTime = getDateString(
+                              date: packageInfo.installTime!,
+                              dateFormat: 'HH:mm',
+                              useTodayYesterdayTomorrow: false,
+                              languageCode: context.locale.languageCode,
+                            );
+                          }
+
+                          return Column(
+                            children: [
+                              ///
+                              /// APP NAME & VERSION
+                              ///
+                              Text.rich(
                                 TextSpan(
-                                  text: 'v${packageInfo.version}',
-                                ),
-                                if (packageInfo.buildNumber.isNotEmpty) ...[
-                                  WidgetSpan(
-                                    child: PhosphorIcon(
-                                      PhosphorIconsBold.dotOutline,
-                                      size: 16,
-                                      color: context.colors.text.withValues(alpha: 0.7),
+                                  text: 'appName'.tr(),
+                                  children: [
+                                    WidgetSpan(
+                                      child: PhosphorIcon(
+                                        PhosphorIconsBold.dotOutline,
+                                        size: 16,
+                                        color: context.colors.text.withValues(alpha: 0.7),
+                                      ),
                                     ),
-                                  ),
+                                    TextSpan(
+                                      text: 'v$version',
+                                    ),
+                                  ],
+                                ),
+                                style: context.textStyles.appVersion.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+
+                              ///
+                              /// INSTALL TIME
+                              ///
+                              if (installDate != null && installTime != null) ...[
+                                const SizedBox(height: 2),
+                                Text.rich(
                                   TextSpan(
-                                    text: ' ${packageInfo.buildNumber}',
+                                    text: installTime,
+                                    children: [
+                                      WidgetSpan(
+                                        child: PhosphorIcon(
+                                          PhosphorIconsBold.dotOutline,
+                                          size: 16,
+                                          color: context.colors.text.withValues(alpha: 0.7),
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: installDate,
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                  style: context.textStyles.appVersion,
+                                  textAlign: TextAlign.center,
+                                ),
                               ],
-                            ),
-                            style: context.textStyles.appVersion,
-                            textAlign: TextAlign.center,
+                            ],
                           );
                         }
                         return const SizedBox.shrink();
