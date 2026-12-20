@@ -8,16 +8,6 @@ import '../../../../../constants/durations.dart';
 import '../../../../../theme/extensions.dart';
 
 class NotificationHistoryEmpty extends StatelessWidget {
-  final Duration animationDelay;
-  final String? title;
-  final IconData icon;
-
-  const NotificationHistoryEmpty({
-    required this.animationDelay,
-    this.title,
-    this.icon = PhosphorIconsBold.notification,
-  });
-
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(
@@ -26,7 +16,7 @@ class NotificationHistoryEmpty extends StatelessWidget {
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
-        delay: animationDelay,
+        delay: BokunSpizeDurations.stateTransitionStagger * 3,
         effects: const [
           FadeEffect(
             duration: BokunSpizeDurations.stateTransition,
@@ -49,24 +39,22 @@ class NotificationHistoryEmpty extends StatelessWidget {
         child: Column(
           children: [
             PhosphorIcon(
-              icon,
+              PhosphorIconsBold.notification,
               color: context.colors.carbs,
               size: 80,
             ),
             const SizedBox(height: 16),
             Text(
-              title ?? 'notificationHistoryEmptyTitle'.tr(),
+              'notificationHistoryEmptyTitle'.tr(),
               style: context.textStyles.emptyStateTitle,
               textAlign: TextAlign.center,
             ),
-            if (title == null) ...[
-              const SizedBox(height: 6),
-              Text(
-                'notificationHistoryEmptySubtitle'.tr(),
-                style: context.textStyles.emptyStateDescription,
-                textAlign: TextAlign.center,
-              ),
-            ],
+            const SizedBox(height: 6),
+            Text(
+              'notificationHistoryEmptySubtitle'.tr(),
+              style: context.textStyles.emptyStateDescription,
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),

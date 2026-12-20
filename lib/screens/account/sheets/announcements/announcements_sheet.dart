@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:watch_it/watch_it.dart';
@@ -9,8 +10,11 @@ import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/notification_history.dart';
-import '../notification_history/notification_history_sheet.dart';
-import '../notification_history/widgets/notification_history_empty.dart';
+import '../../../../util/spacing.dart';
+import 'widgets/announcements_archive_success.dart';
+import 'widgets/announcements_empty.dart';
+import 'widgets/announcements_error.dart';
+import 'widgets/announcements_loading.dart';
 
 class AnnouncementsSheet extends WatchingWidget {
   @override
@@ -32,52 +36,159 @@ class AnnouncementsSheet extends WatchingWidget {
       languageCode: context.locale.languageCode,
     );
 
-    return NotificationListWidget(
-      entries: entries,
-      title: 'notificationsAnnouncementsTitle'.tr(),
-      subtitle: 'notificationsAnnouncementsSubtitle'.tr(),
-      leading: IconButton(
-        tooltip: 'announcementNew'.tr(),
-        // TODO: Open the new announcement sheet when available
-        onPressed: null,
-        icon: const PhosphorIcon(PhosphorIconsBold.plus, size: 22),
-        style: IconButton.styleFrom(
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.all(10),
-          shape: const CircleBorder(),
-          disabledBackgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-          disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(listTileRadius),
+      child: ColoredBox(
+        color: context.colors.scaffoldBackground,
+        child: CustomScrollView(
+          shrinkWrap: true,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 24),
+            ),
+
+            ///
+            /// TITLE & CLOSE BUTTON
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 10),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      ///
+                      /// LEADING ACTION
+                      ///
+                      IconButton(
+                        tooltip: 'announcementNew'.tr(),
+                        // TODO: Open the new announcement sheet when available
+                        onPressed: null,
+                        icon: const PhosphorIcon(PhosphorIconsBold.plus, size: 22),
+                        style: IconButton.styleFrom(
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.all(10),
+                          shape: const CircleBorder(),
+                          disabledBackgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                          disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                        ),
+                      ),
+
+                      ///
+                      /// TITLE
+                      ///
+                      Expanded(
+                        child: Text(
+                          'notificationsAnnouncementsTitle'.tr(),
+                          style: context.textStyles.sheetTitle,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+
+                      ///
+                      /// CLOSE BUTTON
+                      ///
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                        onPressed: Navigator.of(context).pop,
+                        icon: const PhosphorIcon(
+                          PhosphorIconsBold.x,
+                          size: 22,
+                        ),
+                        style: IconButton.styleFrom(
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.all(10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(100),
+                          ),
+                          backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                          foregroundColor: context.colors.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            ///
+            /// SUBTITLE
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 2,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 8),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: Text(
+                    'notificationsAnnouncementsSubtitle'.tr(),
+                    style: context.textStyles.sheetSubtitle,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 10),
+            ),
+
+            ///
+            /// ANNOUNCEMENTS
+            ///
+            if (isAdmin.hasError || announcements.hasError)
+              const AnnouncementsError()
+            else if (isAdmin.data == false)
+              const AnnouncementsError(
+                adminRequired: true,
+              )
+            else if (!isAdmin.hasData || !announcements.hasData)
+              AnnouncementsLoading()
+            else if (entries.isEmpty)
+              AnnouncementsEmpty()
+            else
+              AnnouncementsArchiveSuccess(
+                entries: entries,
+              ),
+
+            ///
+            /// BOTTOM SPACING
+            ///
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: getBottomSpacing(context),
+              ),
+            ),
+          ],
         ),
       ),
-      emptyState: buildEmptyState(isAdmin, announcements),
     );
   }
-
-  /// Distinguishes loading and access failures from an empty archive
-  Widget buildEmptyState(AsyncSnapshot<bool?> isAdmin, AsyncSnapshot<List<Announcement>?> announcements) {
-    if (isAdmin.hasError || announcements.hasError) {
-      return buildStatus(Text('announcementLoadFailure'.tr()));
-    }
-    if (isAdmin.data == false) {
-      return buildStatus(Text('announcementAdminRequired'.tr()));
-    }
-    if (!isAdmin.hasData || !announcements.hasData) {
-      return buildStatus(const CircularProgressIndicator());
-    }
-
-    return NotificationHistoryEmpty(
-      animationDelay: BokunSpizeDurations.stateTransitionStagger * 3,
-      title: 'announcementEmpty'.tr(),
-      icon: PhosphorIconsBold.megaphone,
-    );
-  }
-
-  /// Centers the current status below the sheet header
-  Widget buildStatus(Widget child) => SliverToBoxAdapter(
-    child: Padding(
-      padding: const EdgeInsets.all(marginHorizontal),
-      child: Center(child: child),
-    ),
-  );
 }
