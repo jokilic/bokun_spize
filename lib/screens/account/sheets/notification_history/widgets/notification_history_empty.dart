@@ -7,14 +7,12 @@ import '../../../../../constants/constants.dart';
 import '../../../../../constants/durations.dart';
 import '../../../../../theme/extensions.dart';
 
-// TODO: Something like in `MealsEmpty` or `SearchEmpty`
-
 class NotificationHistoryEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(
       horizontal: marginHorizontal * 4,
-      vertical: 8,
+      vertical: 12,
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
@@ -40,10 +38,11 @@ class NotificationHistoryEmpty extends StatelessWidget {
         ],
         child: Column(
           children: [
+            const SizedBox(height: 24),
             PhosphorIcon(
               PhosphorIconsBold.notification,
               color: context.colors.carbs,
-              size: 80,
+              size: 88,
             ),
             const SizedBox(height: 16),
             Text(
