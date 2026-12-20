@@ -19,10 +19,6 @@ import 'widgets/announcements_loading.dart';
 class AnnouncementsSheet extends WatchingWidget {
   @override
   Widget build(BuildContext context) {
-    final isAdmin = watchFuture<FirebaseService, bool?>(
-      (firebase) async => (await firebase.getUserMetrics())?.isAdmin == true,
-      initialValue: null,
-    );
     final announcements = watchFuture<FirebaseService, List<Announcement>?>(
       (firebase) => firebase.getAnnouncements(),
       initialValue: null,
@@ -30,11 +26,14 @@ class AnnouncementsSheet extends WatchingWidget {
 
     final entries = buildNotificationHistoryEntries(
       context,
-      announcements: isAdmin.data == true ? announcements.data ?? const [] : const [],
+      announcements: announcements.data ?? const [],
       dailySummaries: const [],
       supportReplies: const [],
       languageCode: context.locale.languageCode,
     );
+
+    final loading = announcements.connectionState == ConnectionState.waiting;
+    final failed = announcements.hasError;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -73,13 +72,15 @@ class AnnouncementsSheet extends WatchingWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       ///
-                      /// LEADING ACTION
+                      /// ADD BUTTON
                       ///
                       IconButton(
-                        tooltip: 'announcementNew'.tr(),
                         // TODO: Open the new announcement sheet when available
                         onPressed: null,
-                        icon: const PhosphorIcon(PhosphorIconsBold.plus, size: 22),
+                        icon: const PhosphorIcon(
+                          PhosphorIconsBold.plus,
+                          size: 22,
+                        ),
                         style: IconButton.styleFrom(
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -105,7 +106,6 @@ class AnnouncementsSheet extends WatchingWidget {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                         onPressed: Navigator.of(context).pop,
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
@@ -163,20 +163,16 @@ class AnnouncementsSheet extends WatchingWidget {
             ///
             /// ANNOUNCEMENTS
             ///
-            if (isAdmin.hasError || announcements.hasError)
-              const AnnouncementsError()
-            else if (isAdmin.data == false)
-              const AnnouncementsError(
-                adminRequired: true,
-              )
-            else if (!isAdmin.hasData || !announcements.hasData)
-              AnnouncementsLoading()
-            else if (entries.isEmpty)
-              AnnouncementsEmpty()
-            else
+            if (entries.isNotEmpty)
               AnnouncementsArchiveSuccess(
                 entries: entries,
-              ),
+              )
+            else if (loading)
+              AnnouncementsLoading()
+            else if (failed)
+              AnnouncementsError()
+            else
+              AnnouncementsEmpty(),
 
             ///
             /// BOTTOM SPACING

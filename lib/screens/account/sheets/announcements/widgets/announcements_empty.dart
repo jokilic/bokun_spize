@@ -8,11 +8,12 @@ import '../../../../../constants/durations.dart';
 import '../../../../../theme/extensions.dart';
 
 class AnnouncementsEmpty extends StatelessWidget {
+  /// Shows where published announcements will appear
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(
       horizontal: marginHorizontal * 4,
-      vertical: 8,
+      vertical: 12,
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
@@ -38,15 +39,22 @@ class AnnouncementsEmpty extends StatelessWidget {
         ],
         child: Column(
           children: [
+            const SizedBox(height: 24),
             PhosphorIcon(
               PhosphorIconsBold.megaphone,
-              color: context.colors.carbs,
-              size: 80,
+              color: context.colors.account,
+              size: 88,
             ),
             const SizedBox(height: 16),
             Text(
-              'announcementEmpty'.tr(),
+              'announcementEmptyTitle'.tr(),
               style: context.textStyles.emptyStateTitle,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'announcementEmptySubtitle'.tr(),
+              style: context.textStyles.emptyStateDescription,
               textAlign: TextAlign.center,
             ),
           ],

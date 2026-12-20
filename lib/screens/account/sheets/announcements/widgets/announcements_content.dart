@@ -7,6 +7,9 @@ import '../../../../../models/notification/announcement.dart';
 import '../../../../../util/dependencies.dart';
 import '../../view_notification/view_notification_sheet.dart';
 import '../announcements_controller.dart';
+import 'announcements_empty.dart';
+import 'announcements_error.dart';
+import 'announcements_loading.dart';
 import 'announcements_success.dart';
 
 // TODO: Work on this
@@ -58,20 +61,13 @@ class AnnouncementsContent extends WatchingWidget {
     );
 
     if (isAdmin.connectionState == ConnectionState.waiting) {
-      return const SliverToBoxAdapter(
-        child: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return AnnouncementsLoading();
+    }
+    if (isAdmin.hasError) {
+      return const AnnouncementsError();
     }
     if (isAdmin.data != true) {
-      return SliverToBoxAdapter(
-        child: Center(
-          child: Text(
-            'announcementAdminRequired'.tr(),
-          ),
-        ),
-      );
+      return const AnnouncementsError(adminRequired: true);
     }
 
     return SliverPadding(
@@ -154,15 +150,15 @@ class AnnouncementsContent extends WatchingWidget {
             future: controller.announcements,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return SliverToBoxAdapter(child: Text('announcementLoadFailure'.tr()));
+                return AnnouncementsError();
               }
 
               final announcements = snapshot.data;
               if (announcements == null) {
-                return const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator()));
+                return AnnouncementsLoading();
               }
               if (announcements.isEmpty) {
-                return SliverToBoxAdapter(child: Text('announcementEmpty'.tr()));
+                return AnnouncementsEmpty();
               }
 
               return AnnouncementsSuccess(
