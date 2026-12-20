@@ -517,16 +517,16 @@ class AccountContent extends WatchingWidget {
                           String? installDate;
                           String? installTime;
 
-                          if (packageInfo.installTime != null) {
+                          if (packageInfo.updateTime != null) {
                             installDate = getDateString(
-                              date: packageInfo.installTime!,
+                              date: packageInfo.updateTime!,
                               dateFormat: 'dd MMM',
                               languageCode: context.locale.languageCode,
                               includeYearIfNotCurrentYear: true,
                             );
 
                             installTime = getDateString(
-                              date: packageInfo.installTime!,
+                              date: packageInfo.updateTime!,
                               dateFormat: 'HH:mm',
                               useTodayYesterdayTomorrow: false,
                               languageCode: context.locale.languageCode,
