@@ -110,5 +110,5 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
     ),
   );
 
-  return entries.take(notificationHistoryLimit).toList();
+  return entries.take(latestEntriesLimit).toList();
 }

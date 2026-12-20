@@ -273,15 +273,10 @@ class FirebaseService {
     }
   }
 
-  /// Listens for real-time changes to `contactMessages` in [Firebase]
+  /// Watches the latest contact messages, newest first
   Stream<List<ContactMessage>> listenToContactMessages() async* {
     try {
-      Query<Map<String, dynamic>> query = firestore.collection('contactMessages');
-
-      query = query.orderBy(
-        'createdAt',
-        descending: true,
-      );
+      final query = firestore.collection('contactMessages').orderBy('createdAt', descending: true).limit(latestEntriesLimit);
 
       await for (final snapshot in query.snapshots()) {
         yield snapshot.docs.map((document) {
@@ -342,7 +337,7 @@ class FirebaseService {
   Stream<List<Announcement>> listenToAnnouncements() {
     final query = firestore.collection('announcements').orderBy('sentAt', descending: true);
 
-    return query.limit(notificationHistoryLimit).snapshots().map(
+    return query.limit(latestEntriesLimit).snapshots().map(
       (snapshot) => snapshot.docs
           .map(
             (document) => Announcement.fromMap(
@@ -372,7 +367,7 @@ class FirebaseService {
             'summaryAt',
             descending: true,
           )
-          .limit(notificationHistoryLimit);
+          .limit(latestEntriesLimit);
 
       await for (final snapshot in query.snapshots()) {
         yield snapshot.docs
@@ -431,7 +426,7 @@ class FirebaseService {
             'sentAt',
             descending: true,
           )
-          .limit(notificationHistoryLimit);
+          .limit(latestEntriesLimit);
 
       await for (final snapshot in query.snapshots()) {
         yield snapshot.docs.map((document) => SupportReply.fromMap(document.data(), id: document.id)).toList();
