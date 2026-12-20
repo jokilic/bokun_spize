@@ -29,6 +29,8 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
   required List<DailySummary> dailySummaries,
   required List<SupportReply> supportReplies,
   required String languageCode,
+  ValueChanged<String>? onSummaryDeleted,
+  ValueChanged<String>? onReplyDeleted,
 }) {
   final entries = <NotificationHistoryEntry>[];
 
@@ -51,6 +53,7 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
         onPressed: () => openDailySummarySheet(
           context,
           dailySummary: summary,
+          onDeleted: onSummaryDeleted,
           body: body,
         ),
       ),
@@ -74,6 +77,7 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
         onPressed: () => openSupportReplySheet(
           context,
           supportReply: supportReply,
+          onDeleted: onReplyDeleted,
         ),
       ),
     );

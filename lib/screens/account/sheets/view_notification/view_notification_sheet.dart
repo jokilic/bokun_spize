@@ -24,6 +24,7 @@ import '../../../../widgets/text_field_widget.dart';
 Future<void> openDailySummarySheet(
   BuildContext context, {
   required DailySummary dailySummary,
+  required ValueChanged<String>? onDeleted,
   required String body,
 }) async => await showBlurredModalBottomSheet(
   context: context,
@@ -36,6 +37,7 @@ Future<void> openDailySummarySheet(
     onDeletePressed: () => deleteDailySummary(
       context,
       dailySummary: dailySummary,
+      onDeleted: onDeleted,
     ),
   ),
 );
@@ -44,6 +46,7 @@ Future<void> openDailySummarySheet(
 Future<void> openSupportReplySheet(
   BuildContext context, {
   required SupportReply supportReply,
+  required ValueChanged<String>? onDeleted,
 }) async => await showBlurredModalBottomSheet(
   context: context,
   builder: (_) => ViewNotificationSheet(
@@ -56,6 +59,7 @@ Future<void> openSupportReplySheet(
     onDeletePressed: () => deleteSupportReply(
       context,
       supportReply: supportReply,
+      onDeleted: onDeleted,
     ),
   ),
 );
@@ -85,12 +89,15 @@ Future<void> openAnnouncementSheet(
 Future<void> deleteDailySummary(
   BuildContext context, {
   required DailySummary dailySummary,
+  required ValueChanged<String>? onDeleted,
 }) async {
   final success = await getIt.get<FirebaseService>().deleteDailySummary(
     dailySummary: dailySummary,
   );
 
-  if (!success && context.mounted) {
+  if (success) {
+    onDeleted?.call(dailySummary.id);
+  } else if (context.mounted) {
     showSnackbar(
       context,
       text: 'dailySummaryDeleteFailure'.tr(),
@@ -103,12 +110,15 @@ Future<void> deleteDailySummary(
 Future<void> deleteSupportReply(
   BuildContext context, {
   required SupportReply supportReply,
+  required ValueChanged<String>? onDeleted,
 }) async {
   final success = await getIt.get<FirebaseService>().deleteSupportReply(
     supportReply: supportReply,
   );
 
-  if (!success && context.mounted) {
+  if (success) {
+    onDeleted?.call(supportReply.id);
+  } else if (context.mounted) {
     showSnackbar(
       context,
       text: 'notificationSupportReplyDeleteFailure'.tr(),

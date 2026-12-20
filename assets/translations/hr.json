@@ -146,6 +146,7 @@
     "accountLanguageSubtitle": "Jezik aplikacije",
     "notificationsTitle": "Obavijesti",
     "notificationsAccountSubtitle": "Korisne informacije za tebe",
+    "notificationHistoryLoadFailure": "Povijest obavijesti nije moguće učitati",
     "notificationHistoryTitle": "Povijest obavijesti",
     "notificationHistorySheetSubtitle": "Dnevnik svih obavijesti",
     "notificationHistoryEmptyTitle": "Nema povijesti obavijesti",

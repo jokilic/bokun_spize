@@ -52,8 +52,9 @@ class AnnouncementsContent extends WatchingWidget {
 
     final state = watchIt<AnnouncementsController>().value;
 
-    final isAdmin = watchStream<AnnouncementsController, bool>(
-      (controller) => controller.adminStream,
+    final isAdmin = watchFuture<AnnouncementsController, bool?>(
+      (controller) => controller.adminAccess,
+      initialValue: null,
     );
 
     if (isAdmin.connectionState == ConnectionState.waiting) {
@@ -149,8 +150,8 @@ class AnnouncementsContent extends WatchingWidget {
               ],
             ),
           ),
-          StreamBuilder<List<Announcement>>(
-            stream: controller.announcementsStream,
+          FutureBuilder<List<Announcement>>(
+            future: controller.announcements,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return SliverToBoxAdapter(child: Text('announcementLoadFailure'.tr()));

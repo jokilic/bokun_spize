@@ -146,6 +146,7 @@
     "accountLanguageSubtitle": "App-wide language",
     "notificationsTitle": "Notifications",
     "notificationsAccountSubtitle": "Helpful updates for you",
+    "notificationHistoryLoadFailure": "Couldn't load notification history",
     "notificationHistoryTitle": "Notification history",
     "notificationHistorySheetSubtitle": "Log of all notifications",
     "notificationHistoryEmptyTitle": "No notification history",

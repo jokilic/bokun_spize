@@ -25,38 +25,57 @@ class NotificationHistorySheet extends WatchingStatefulWidget {
 }
 
 class NotificationHistorySheetState extends State<NotificationHistorySheet> {
+  final deletedSummaryIds = <String>{};
+  final deletedReplyIds = <String>{};
+
+  /// Hides a successfully deleted entry without fetching history again
+  void removeEntry(Set<String> deletedIds, String id) {
+    if (mounted) {
+      setState(
+        () => deletedIds.add(id),
+      );
+    }
+  }
+
+  /// Fetches each source once per opening and reuses the results on rebuild
   @override
   Widget build(BuildContext context) {
-    final dailySummaries = watchStream<FirebaseService, List<DailySummary>>(
-      (firebaseService) => firebaseService.listenToDailySummaries(),
-      initialValue: const <DailySummary>[],
-    ).requireData;
+    final dailySummaries = watchFuture<FirebaseService, List<DailySummary>>(
+      (firebase) => firebase.getDailySummaries(),
+      initialValue: const [],
+    );
+    final supportReplies = watchFuture<FirebaseService, List<SupportReply>>(
+      (firebase) => firebase.getSupportReplies(),
+      initialValue: const [],
+    );
+    final announcements = watchFuture<FirebaseService, List<Announcement>>(
+      (firebase) => firebase.getAnnouncements(),
+      initialValue: const [],
+    );
 
-    final supportReplies = watchStream<FirebaseService, List<SupportReply>>(
-      (firebaseService) => firebaseService.listenToSupportReplies(),
-      initialValue: const <SupportReply>[],
-    ).requireData;
-
-    final announcements =
-        watchStream<FirebaseService, List<Announcement>>(
-          (firebaseService) => firebaseService.listenToAnnouncements(),
-          initialValue: const <Announcement>[],
-        ).data ??
-        const <Announcement>[];
-
-    final languageCode = context.locale.languageCode;
     final entries = buildNotificationHistoryEntries(
       context,
-      announcements: announcements,
-      dailySummaries: dailySummaries,
-      supportReplies: supportReplies,
-      languageCode: languageCode,
+      announcements: announcements.data ?? const [],
+      dailySummaries: dailySummaries.data?.where((summary) => !deletedSummaryIds.contains(summary.id)).toList() ?? const [],
+      supportReplies: supportReplies.data?.where((reply) => !deletedReplyIds.contains(reply.id)).toList() ?? const [],
+      onSummaryDeleted: (id) => removeEntry(deletedSummaryIds, id),
+      onReplyDeleted: (id) => removeEntry(deletedReplyIds, id),
+      languageCode: context.locale.languageCode,
     );
+
+    final sources = [dailySummaries, supportReplies, announcements];
+    final loading = sources.any((source) => source.connectionState == ConnectionState.waiting);
+    final failed = sources.any((source) => source.hasError);
 
     return NotificationHistoryView(
       title: 'notificationHistoryTitle'.tr(),
       subtitle: 'notificationHistorySheetSubtitle'.tr(),
       entries: entries,
+      emptyState: loading
+          ? const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator()))
+          : failed
+          ? SliverToBoxAdapter(child: Center(child: Text('notificationHistoryLoadFailure'.tr())))
+          : null,
     );
   }
 }

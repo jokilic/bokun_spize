@@ -333,62 +333,21 @@ class FirebaseService {
     });
   }
 
-  /// Watches the latest published announcements, newest first
-  Stream<List<Announcement>> listenToAnnouncements() {
-    final query = firestore.collection('announcements').orderBy('sentAt', descending: true);
-
-    return query
-        .limit(latestEntriesLimit)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map(
-                (document) => Announcement.fromMap(
-                  document.data(),
-                  id: document.id,
-                ),
-              )
-              .toList(),
-        );
+  /// Fetches the latest published announcements once, newest first
+  Future<List<Announcement>> getAnnouncements() async {
+    final snapshot = await firestore.collection('announcements').orderBy('sentAt', descending: true).limit(latestEntriesLimit).get();
+    return snapshot.docs.map((document) => Announcement.fromMap(document.data(), id: document.id)).toList();
   }
 
-  /// Listens to the current user's latest daily summary notifications
-  Stream<List<DailySummary>> listenToDailySummaries() async* {
-    final user = auth.currentUser;
-
-    if (user == null) {
-      yield const <DailySummary>[];
-      return;
+  /// Fetches the current user's latest daily summaries once
+  Future<List<DailySummary>> getDailySummaries() async {
+    final uid = userUid;
+    if (uid == null) {
+      return const [];
     }
 
-    try {
-      final query = firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('notificationDailySummaries')
-          .orderBy(
-            'summaryAt',
-            descending: true,
-          )
-          .limit(latestEntriesLimit);
-
-      await for (final snapshot in query.snapshots()) {
-        yield snapshot.docs
-            .map(
-              (document) => DailySummary.fromMap(
-                document.data(),
-                id: document.id,
-              ),
-            )
-            .toList();
-      }
-    } catch (error) {
-      log(
-        'Listening to daily summaries failed',
-        error: error,
-      );
-      yield const <DailySummary>[];
-    }
+    final snapshot = await firestore.collection('users').doc(uid).collection('notificationDailySummaries').orderBy('summaryAt', descending: true).limit(latestEntriesLimit).get();
+    return snapshot.docs.map((document) => DailySummary.fromMap(document.data(), id: document.id)).toList();
   }
 
   /// Deletes a `dailySummary` belonging to the current user from [Firebase]
@@ -415,29 +374,15 @@ class FirebaseService {
   /// Returns the support reply collection belonging to a signed-in user
   CollectionReference<Map<String, dynamic>> supportRepliesFor(String uid) => firestore.collection('users').doc(uid).collection('notificationSupportReplies');
 
-  /// Listens to the current user's latest support replies
-  Stream<List<SupportReply>> listenToSupportReplies() async* {
+  /// Fetches the current user's latest support replies once
+  Future<List<SupportReply>> getSupportReplies() async {
     final uid = userUid;
     if (uid == null) {
-      yield const <SupportReply>[];
-      return;
+      return const [];
     }
 
-    try {
-      final query = supportRepliesFor(uid)
-          .orderBy(
-            'sentAt',
-            descending: true,
-          )
-          .limit(latestEntriesLimit);
-
-      await for (final snapshot in query.snapshots()) {
-        yield snapshot.docs.map((document) => SupportReply.fromMap(document.data(), id: document.id)).toList();
-      }
-    } on FirebaseException catch (error) {
-      log('Listening to support replies failed', error: error.code);
-      yield const <SupportReply>[];
-    }
+    final snapshot = await supportRepliesFor(uid).orderBy('sentAt', descending: true).limit(latestEntriesLimit).get();
+    return snapshot.docs.map((document) => SupportReply.fromMap(document.data(), id: document.id)).toList();
   }
 
   /// Removes a support reply from the current user's history

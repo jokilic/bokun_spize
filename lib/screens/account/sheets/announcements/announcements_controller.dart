@@ -37,8 +37,11 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
     for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
   };
 
-  late final adminStream = firebase.listenToUserMetrics().map((user) => user?.isAdmin == true);
-  late final announcementsStream = firebase.listenToAnnouncements();
+  late final adminAccess = firebase.getUserMetrics().then((user) => user?.isAdmin == true);
+  Future<List<Announcement>>? recentAnnouncements;
+
+  /// Reuses the current request while the composer rebuilds
+  Future<List<Announcement>> get announcements => recentAnnouncements ??= firebase.getAnnouncements();
 
   var isDisposed = false;
 
@@ -116,6 +119,7 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
       return;
     }
 
+    recentAnnouncements = null;
     for (final controller in [...titles.values, ...bodies.values]) {
       controller.clear();
     }
@@ -136,6 +140,7 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
     String? resultKey;
     try {
       await firebase.publishAnnouncement(id: id);
+      recentAnnouncements = null;
     } catch (_) {
       resultKey = 'announcementRetryFailure';
     } finally {

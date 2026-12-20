@@ -16,11 +16,13 @@ class AnnouncementsSheet extends WatchingWidget {
   /// Shows the latest announcements to admins
   @override
   Widget build(BuildContext context) {
-    final isAdmin = watchStream<FirebaseService, bool>(
-      (firebase) => firebase.listenToUserMetrics().map((user) => user?.isAdmin == true),
+    final isAdmin = watchFuture<FirebaseService, bool?>(
+      (firebase) async => (await firebase.getUserMetrics())?.isAdmin == true,
+      initialValue: null,
     );
-    final announcements = watchStream<FirebaseService, List<Announcement>>(
-      (firebase) => firebase.listenToAnnouncements(),
+    final announcements = watchFuture<FirebaseService, List<Announcement>?>(
+      (firebase) => firebase.getAnnouncements(),
+      initialValue: null,
     );
 
     final entries = buildNotificationHistoryEntries(
@@ -54,7 +56,7 @@ class AnnouncementsSheet extends WatchingWidget {
   }
 
   /// Distinguishes loading and access failures from an empty archive
-  Widget buildEmptyState(AsyncSnapshot<bool> isAdmin, AsyncSnapshot<List<Announcement>> announcements) {
+  Widget buildEmptyState(AsyncSnapshot<bool?> isAdmin, AsyncSnapshot<List<Announcement>?> announcements) {
     if (isAdmin.hasError || announcements.hasError) {
       return buildStatus(Text('announcementLoadFailure'.tr()));
     }
