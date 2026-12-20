@@ -337,16 +337,19 @@ class FirebaseService {
   Stream<List<Announcement>> listenToAnnouncements() {
     final query = firestore.collection('announcements').orderBy('sentAt', descending: true);
 
-    return query.limit(latestEntriesLimit).snapshots().map(
-      (snapshot) => snapshot.docs
-          .map(
-            (document) => Announcement.fromMap(
-              document.data(),
-              id: document.id,
-            ),
-          )
-          .toList(),
-    );
+    return query
+        .limit(latestEntriesLimit)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map(
+                (document) => Announcement.fromMap(
+                  document.data(),
+                  id: document.id,
+                ),
+              )
+              .toList(),
+        );
   }
 
   /// Listens to the current user's latest daily summary notifications
@@ -2128,45 +2131,35 @@ class FirebaseService {
     }
   }
 
-  /// Fetches one ordered page of `weightTracks` from [Firebase]
-  Future<({List<WeightTrack> weightTracks, WeightTrack? cursor, bool hasMore})?> getWeightTracksPage({
-    required int pageSize,
-    WeightTrack? startAfterWeightTrack,
+  /// Reads older measurements through the start of the comparison day, inclusive
+  Future<List<WeightTrack>?> getWeightTracksInRange({
+    required DateTime start,
+    required DateTime before,
+    required String? beforeId,
   }) async {
-    try {
-      final user = auth.currentUser;
-
-      if (user == null) {
-        return null;
-      }
-
-      Query<Map<String, dynamic>> query = firestore.collection('users').doc(user.uid).collection('weightTracks');
-
-      query = query.orderBy('dateTime', descending: true);
-      query = query.orderBy(FieldPath.documentId, descending: true);
-
-      if (startAfterWeightTrack != null) {
-        query = query.startAfter([
-          Timestamp.fromDate(startAfterWeightTrack.dateTime),
-          startAfterWeightTrack.id,
-        ]);
-      }
-
-      final snapshot = await query.limit(pageSize).get();
-      final weightTracks = snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();
-
-      return (
-        weightTracks: weightTracks,
-        cursor: weightTracks.lastOrNull,
-        hasMore: snapshot.docs.length == pageSize,
-      );
-    } catch (error) {
-      log(
-        'Getting weight tracks page failed',
-        error: error,
-      );
+    final user = auth.currentUser;
+    if (user == null) {
       return null;
     }
+
+    // Only the live listener can split measurements with identical timestamps
+    // A timestamp alone skips the entire previously loaded midnight boundary
+    final snapshot = await firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('weightTracks')
+        .orderBy('dateTime', descending: true)
+        .orderBy(FieldPath.documentId, descending: true)
+        .startAfter([
+          Timestamp.fromDate(before),
+          if (beforeId != null) beforeId,
+        ])
+        .endAt(
+          [Timestamp.fromDate(start)],
+        )
+        .get();
+
+    return snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();
   }
 
   /// Adds a new `weightTrack` into [Firebase]
