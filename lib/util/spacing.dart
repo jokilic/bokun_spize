@@ -15,6 +15,6 @@ double getBottomSpacingWithFab(
   BuildContext context, {
   required double fabHeight,
 }) {
-  final fabClearance = fabHeight > 0 ? fabHeight + kFloatingActionButtonMargin : 0.0;
+  final fabClearance = fabHeight > 0 ? fabHeight : 0.0;
   return getBottomSpacing(context) + fabClearance;
 }

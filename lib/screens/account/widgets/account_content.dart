@@ -504,11 +504,11 @@ class AccountContent extends WatchingWidget {
                       ),
                     ],
                     child: FutureBuilder(
-                      future: getAppVersion(),
+                      future: getAppPackageInfo(),
                       builder: (_, snapshot) {
-                        final version = snapshot.data;
+                        final packageInfo = snapshot.data;
 
-                        if (version != null) {
+                        if (packageInfo != null) {
                           return Text.rich(
                             TextSpan(
                               text: 'appName'.tr(),
@@ -521,8 +521,20 @@ class AccountContent extends WatchingWidget {
                                   ),
                                 ),
                                 TextSpan(
-                                  text: 'v$version',
+                                  text: 'v${packageInfo.version}',
                                 ),
+                                if (packageInfo.buildNumber.isNotEmpty) ...[
+                                  WidgetSpan(
+                                    child: PhosphorIcon(
+                                      PhosphorIconsBold.dotOutline,
+                                      size: 16,
+                                      color: context.colors.text.withValues(alpha: 0.7),
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: ' ${packageInfo.buildNumber}',
+                                  ),
+                                ],
                               ],
                             ),
                             style: context.textStyles.appVersion,
