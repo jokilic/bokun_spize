@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:firebase_analytics/firebase_analytics.dart';
 
 import '../util/analytics.dart';
+import '../util/typedefs.dart';
 
 class AnalyticsService {
   ///

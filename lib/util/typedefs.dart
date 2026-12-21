@@ -12,11 +12,18 @@ import '../screens/account/account_controller.dart';
 import '../screens/account/sheets/paywall/paywall_controller.dart';
 import '../services/subscriptions_service.dart';
 
-// TODO: Add descriptive comments under every typedef
+/// Pairs an unsent reply with the support message it answers
+typedef SupportReplyDraft = ({
+  String messageId,
+  String text,
+});
 
-typedef SupportReplyDraft = ({String messageId, String text});
-
-typedef MealSummary = ({String en, String hr, MealType? mealType});
+/// Provides English and Croatian meal summaries and the meal type when known
+typedef MealSummary = ({
+  String en,
+  String hr,
+  MealType? mealType,
+});
 
 enum MealErrorType {
   generation('GENERATION'),
@@ -43,24 +50,65 @@ enum MealErrorType {
   }
 }
 
-typedef AIMealResult = ({String? words, DateTime? dateTime, File? imageFile});
+/// Collects the optional description, meal time and photo for AI analysis
+typedef AIMealResult = ({
+  String? words,
+  DateTime? dateTime,
+  File? imageFile,
+});
 
-typedef AIMealAllowance = ({bool weeklyLimitEnabled, int? remainingFreeAICalls});
+/// Tracks whether a weekly limit applies and how many free AI calls remain
+typedef AIMealAllowance = ({
+  bool weeklyLimitEnabled,
+  int? remainingFreeAICalls,
+});
 
-typedef MealImageUploadResult = ({String imageStoragePath, String? imageBlurHash});
+/// Identifies the uploaded meal image and its optional BlurHash preview
+typedef MealImageUploadResult = ({
+  String imageStoragePath,
+  String? imageBlurHash,
+});
 
-typedef ManualMealResult = ({String name, DateTime? dateTime, Nutrition? nutrition, List<Food>? foods, File? imageFile, String? imageStoragePath});
+/// Captures a manually entered meal with optional time, nutrition, foods and image details
+typedef ManualMealResult = ({
+  String name,
+  DateTime? dateTime,
+  Nutrition? nutrition,
+  List<Food>? foods,
+  File? imageFile,
+  String? imageStoragePath,
+});
 
-typedef ReauthenticationResult = ({bool success, String? appleAuthorizationCode});
+/// Reports whether reauthentication succeeded and includes an Apple authorization code when available
+typedef ReauthenticationResult = ({
+  bool success,
+  String? appleAuthorizationCode,
+});
 
-typedef ConfirmAccountDeletion = Future<bool> Function(String? password, Future<bool> Function() closeSheet);
+/// Handles deletion confirmation with an optional password and a callback to close the sheet
+typedef ConfirmAccountDeletion = Future<bool> Function(
+  String? password,
+  Future<bool> Function() closeSheet,
+);
 
-typedef CalendarDays = ({int weightsCalendarDays, int walksCalendarDays});
+/// Keeps separate calendar day counts for weight and walk tracking
+typedef CalendarDays = ({
+  int weightsCalendarDays,
+  int walksCalendarDays,
+});
 
-typedef MealOpenedNumbers = ({int aiAddMealOpenedNumber, int manualAddMealOpenedNumber});
+/// Counts how often the AI and manual meal entry screens have each been opened
+typedef MealOpenedNumbers = ({
+  int aiAddMealOpenedNumber,
+  int manualAddMealOpenedNumber,
+});
 
-typedef SettingsValues = ({ThemeEnum theme});
+/// Stores the selected app theme
+typedef SettingsValues = ({
+  ThemeEnum theme,
+});
 
+/// Groups calories, protein, carbohydrates and fat for a single day
 typedef DailyMacroValues = ({
   double calories,
   double protein,
@@ -68,7 +116,7 @@ typedef DailyMacroValues = ({
   double fat,
 });
 
-/// Display data and tap action for a notification tile
+/// Defines the content, dates, appearance and tap action for a notification tile
 typedef NotificationEntry = ({
   ValueKey<String> key,
   String title,
@@ -81,7 +129,7 @@ typedef NotificationEntry = ({
   Future<void> Function() onPressed,
 });
 
-/// Describes the days contributing to the baseline for the latest value
+/// Describes the change from the baseline, its oldest date and the counts of recorded and calendar days
 typedef DailyComparison = ({
   double change,
   int recordedDays,
@@ -89,9 +137,14 @@ typedef DailyComparison = ({
   DateTime oldestDate,
 });
 
-typedef BlurHashColor = ({double red, double green, double blue});
+/// Represents a BlurHash color as red, green and blue components
+typedef BlurHashColor = ({
+  double red,
+  double green,
+  double blue,
+});
 
-/// Metadata returned by the callable after a successful AI meal save
+/// Reports the model, food count and total and backend durations in milliseconds after a successful AI meal save
 typedef AIMealGenerationMetrics = ({
   String model,
   int durationMs,
@@ -99,8 +152,13 @@ typedef AIMealGenerationMetrics = ({
   int foodCount,
 });
 
-typedef SubscriptionsState = ({SubscriptionStatus status, AIMealAllowance? aiMealAllowance});
+/// Combines subscription status with the AI meal allowance when available
+typedef SubscriptionsState = ({
+  SubscriptionStatus status,
+  AIMealAllowance? aiMealAllowance,
+});
 
+/// Tracks plan loading, available packages, the current selection, billing activity and feedback
 typedef PaywallState = ({
   PaywallPlansStatus plansStatus,
   List<Package> packages,
@@ -109,11 +167,13 @@ typedef PaywallState = ({
   String? feedbackKey,
 });
 
+/// Groups an announcement ID with its translations keyed by language
 typedef AnnouncementSubmission = ({
   String id,
   Map<String, AnnouncementTranslation> copy,
 });
 
+/// Tracks the current announcement and separate progress and result keys for publishing and retrying
 typedef AnnouncementsState = ({
   AnnouncementSubmission? submission,
   bool isPublishing,
@@ -122,11 +182,19 @@ typedef AnnouncementsState = ({
   String? retryResultKey,
 });
 
-typedef ContactReply = ({String text, SupportReplyPushStatus pushStatus});
+/// Pairs the reply text with the status of its push notification
+typedef ContactReply = ({
+  String text,
+  SupportReplyPushStatus pushStatus,
+});
 
-typedef AnnouncementTranslation = ({String title, String body});
+/// Contains the announcement title and body for one language
+typedef AnnouncementTranslation = ({
+  String title,
+  String body,
+});
 
-/// Records meal provenance with AI generation duration in milliseconds when available
+/// Records how the meal was created and, when available, the AI model, generation time in milliseconds and last edit time
 typedef MealMetadata = ({
   MealCreationMethod methodOfCreation,
   int? durationMilliseconds,

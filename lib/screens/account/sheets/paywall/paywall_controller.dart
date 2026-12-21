@@ -3,6 +3,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../../services/subscriptions_service.dart';
 import '../../../../util/null_state.dart';
+import '../../../../util/typedefs.dart';
 
 enum PaywallPlansStatus {
   loading,

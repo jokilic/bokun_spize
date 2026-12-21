@@ -1,6 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 
-import 'daily_comparison.dart';
+import 'typedefs.dart';
 
 /// Names a single reference date or distinguishes consecutive days from sparse history
 String getComparisonLabel({

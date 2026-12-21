@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:image/image.dart' as img;
 
+import 'typedefs.dart';
+
 const blurHashBase83Characters = r'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz#$%*+,-.:;=?@[]^_{|}~';
 
 /// Encodes an image into a BlurHash using the requested component counts

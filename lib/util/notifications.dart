@@ -8,6 +8,7 @@ import '../models/notification/daily_summary.dart';
 import '../models/notification/support_reply.dart';
 import '../screens/account/sheets/view_notification/view_notification_sheet.dart';
 import '../theme/extensions.dart';
+import 'typedefs.dart';
 
 /// Returns the latest entries across announcements, daily summaries and support replies
 List<NotificationEntry> buildNotificationEntries(

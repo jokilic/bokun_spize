@@ -11,7 +11,7 @@ import '../../../../models/notification/daily_summary.dart';
 import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
-import '../../../../util/notification_history.dart';
+import '../../../../util/notifications.dart';
 import '../../../../util/spacing.dart';
 import 'widgets/notification_history_empty.dart';
 import 'widgets/notification_history_error.dart';

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../util/typedefs.dart';
 import '../notification/support_reply.dart';
 
 class ContactMessage {

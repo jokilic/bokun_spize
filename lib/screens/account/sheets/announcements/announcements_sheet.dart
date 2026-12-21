@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -11,7 +10,7 @@ import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
-import '../../../../util/notification_history.dart';
+import '../../../../util/notifications.dart';
 import '../../../../util/spacing.dart';
 import 'announcements_controller.dart';
 import 'widgets/announcements_empty.dart';

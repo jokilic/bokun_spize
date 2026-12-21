@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../util/date_time.dart';
-import '../../../../../util/notification_history.dart';
+import '../../../../../util/typedefs.dart';
 import '../../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'announcements_list_tile.dart';
 
