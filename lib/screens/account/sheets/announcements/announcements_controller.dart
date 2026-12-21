@@ -1,4 +1,5 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'dart:developer';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -6,28 +7,29 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../services/firebase_service.dart';
 import '../../../../util/announcements.dart';
+import '../../../../util/null_state.dart';
 import '../../../../util/typedefs.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../announcement_add/announcement_add_sheet.dart';
 
-// TODO: Refactor this to be consistent with other controllers
+class AnnouncementsController
+    extends
+        ValueNotifier<
+          ({
+            AnnouncementSubmission? submission,
+            bool isPublishing,
+            String? publishResultKey,
+            bool isRetrying,
+            String? retryResultKey,
+          })
+        >
+    implements Disposable {
+  ///
+  /// CONSTRUCTOR
+  ///
 
-class AnnouncementsController extends ValueNotifier<AnnouncementsState> implements Disposable {
   final FirebaseService firebase;
-  final titles = {
-    for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
-  };
-  final bodies = {
-    for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
-  };
 
-  late final adminAccess = firebase.getUserMetrics().then(
-    (user) => user?.isAdmin == true,
-  );
-
-  var isDisposed = false;
-
-  /// Initializes the composer and recent announcement actions
   AnnouncementsController({
     required this.firebase,
   }) : super((
@@ -38,51 +40,74 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
          retryResultKey: null,
        ));
 
-  /// Releases the form controllers and ignores pending results after dismissal
+  ///
+  /// DISPOSE
+  ///
+
   @override
   void onDispose() {
     isDisposed = true;
+
     for (final controller in [...titles.values, ...bodies.values]) {
       controller.dispose();
     }
+
     super.dispose();
   }
 
-  /// Keeps pending submissions available if the composer is dismissed during publication
+  ///
+  /// VARIABLES
+  ///
+
+  var isDisposed = false;
+
+  late final adminAccess = firebase.getUserMetrics().then(
+    (user) => user?.isAdmin == true,
+  );
+
+  final titles = {
+    for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
+  };
+
+  final bodies = {
+    for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
+  };
+
+  ///
+  /// GETTERS
+  ///
+
+  /// Enables preview when the title and message are valid in every language
+  bool get canPreview {
+    for (final locale in announcementLanguageLabels.keys) {
+      final title = titles[locale]!.text.trim();
+      final body = bodies[locale]!.text.trim();
+
+      if (title.isEmpty || title.length > announcementTitleMaxLength || body.isEmpty || body.length > announcementBodyMaxLength) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  ///
+  /// METHODS
+  ///
+
+  /// Opens the add announcement sheet with the current draft
   void openAnnouncementAddSheet(BuildContext context) {
     HapticFeedback.lightImpact();
 
     showBlurredModalBottomSheet(
       context: context,
-      builder: (context) => AnnouncementAddSheet(),
+      builder: (context) => AnnouncementAddSheet(
+        controller: this,
+      ),
     );
   }
 
-  /// Validates trimmed text against the callable's length limits
-  String? validateCopy(String? value, int maxLength) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty || text.length > maxLength) {
-      return 'announcementInvalidText'.tr(args: [maxLength.toString()]);
-    }
-    return null;
-  }
-
-  /// Enables preview only when every title and message fits the publication limits
-  bool get canPreview => announcementLanguageLabels.keys.every(
-    (locale) =>
-        validateCopy(
-              titles[locale]!.text,
-              announcementTitleMaxLength,
-            ) ==
-            null &&
-        validateCopy(
-              bodies[locale]!.text,
-              announcementBodyMaxLength,
-            ) ==
-            null,
-  );
-
-  /// Validates both translations and publishes the previewed copy after confirmation
+  /// Triggered when the user presses the preview button
   Future<bool> preview({
     required Future<bool?> Function(Map<String, AnnouncementTranslation> copy) confirm,
   }) async {
@@ -90,6 +115,7 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
       return false;
     }
 
+    /// Publish the exact translations shown in the preview
     final copy = {
       for (final locale in announcementLanguageLabels.keys)
         locale: (
@@ -98,27 +124,49 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
         ),
     };
 
-    if (await confirm(copy) == true && !isDisposed && value.submission == null) {
-      return publish(submission: (id: const Uuid().v4(), copy: copy));
+    final confirmed = await confirm(copy);
+
+    if (confirmed != true || isDisposed || value.submission != null) {
+      return false;
     }
-    return false;
+
+    return publish(
+      submission: (
+        id: const Uuid().v4(),
+        copy: copy,
+      ),
+    );
   }
 
-  /// Reuses the same ID and copy when the previous publish outcome is unknown
+  /// Publishes a confirmed announcement or retries a failed submission
   Future<bool> publish({AnnouncementSubmission? submission}) async {
+    /// Reuse the same ID on retry in case Firebase already published the announcement
     final pending = value.submission ?? submission;
+
     if (isDisposed || value.isPublishing || pending == null) {
       return false;
     }
 
-    updatePublishState(submission: pending, isPublishing: true);
+    updateState(
+      submission: pending,
+      isPublishing: true,
+      publishResultKey: null,
+    );
+
     try {
-      await firebase.publishAnnouncement(id: pending.id, copy: pending.copy);
-    } catch (_) {
-      updatePublishState(
-        submission: pending,
+      await firebase.publishAnnouncement(
+        id: pending.id,
+        copy: pending.copy,
+      );
+    } catch (error) {
+      log(
+        'Publishing announcement failed',
+        error: error,
+      );
+
+      updateState(
         isPublishing: false,
-        resultKey: 'announcementPublishFailure',
+        publishResultKey: 'announcementPublishFailure',
       );
       return false;
     }
@@ -127,68 +175,69 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
       return false;
     }
 
+    /// Clear the form only after Firebase confirms publication
     for (final controller in [...titles.values, ...bodies.values]) {
       controller.clear();
     }
-    updatePublishState(
+
+    updateState(
       submission: null,
       isPublishing: false,
-      resultKey: 'announcementPublished',
+      publishResultKey: 'announcementPublished',
     );
     return true;
   }
 
-  /// Retries rejected pushes for one existing announcement at a time
+  /// Retries failed push notifications for an existing announcement
   Future<void> retryPushes(String id) async {
     if (isDisposed || value.isRetrying) {
       return;
     }
 
-    updateRetryState(isRetrying: true);
+    updateState(
+      isRetrying: true,
+      retryResultKey: null,
+    );
+
     String? resultKey;
+
     try {
-      await firebase.publishAnnouncement(id: id);
-    } catch (_) {
+      await firebase.publishAnnouncement(
+        id: id,
+      );
+    } catch (error) {
+      log(
+        'Retrying announcement push notifications failed',
+        error: error,
+      );
+
       resultKey = 'announcementRetryFailure';
     } finally {
-      updateRetryState(isRetrying: false, resultKey: resultKey);
+      updateState(
+        isRetrying: false,
+        retryResultKey: resultKey,
+      );
     }
   }
 
-  /// Updates publication state while preserving the recent announcement retry state
-  void updatePublishState({
-    required AnnouncementSubmission? submission,
-    required bool isPublishing,
-    String? resultKey,
+  /// Updates `state`
+  void updateState({
+    Object? submission = nullStateNoChange,
+    bool? isPublishing,
+    Object? publishResultKey = nullStateNoChange,
+    bool? isRetrying,
+    Object? retryResultKey = nullStateNoChange,
   }) {
     if (isDisposed) {
       return;
     }
 
     value = (
-      submission: submission,
-      isPublishing: isPublishing,
-      publishResultKey: resultKey,
-      isRetrying: value.isRetrying,
-      retryResultKey: value.retryResultKey,
-    );
-  }
-
-  /// Updates the recent announcement retry while preserving publication state
-  void updateRetryState({
-    required bool isRetrying,
-    String? resultKey,
-  }) {
-    if (isDisposed) {
-      return;
-    }
-
-    value = (
-      submission: value.submission,
-      isPublishing: value.isPublishing,
-      publishResultKey: value.publishResultKey,
-      isRetrying: isRetrying,
-      retryResultKey: resultKey,
+      submission: identical(submission, nullStateNoChange) ? value.submission : submission as AnnouncementSubmission?,
+      isPublishing: isPublishing ?? value.isPublishing,
+      publishResultKey: identical(publishResultKey, nullStateNoChange) ? value.publishResultKey : publishResultKey as String?,
+      isRetrying: isRetrying ?? value.isRetrying,
+      retryResultKey: identical(retryResultKey, nullStateNoChange) ? value.retryResultKey : retryResultKey as String?,
     );
   }
 }

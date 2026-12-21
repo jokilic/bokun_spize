@@ -173,15 +173,6 @@ typedef AnnouncementSubmission = ({
   Map<String, AnnouncementTranslation> copy,
 });
 
-/// Tracks the current announcement and separate progress and result keys for publishing and retrying
-typedef AnnouncementsState = ({
-  AnnouncementSubmission? submission,
-  bool isPublishing,
-  String? publishResultKey,
-  bool isRetrying,
-  String? retryResultKey,
-});
-
 /// Pairs the reply text with the status of its push notification
 typedef ContactReply = ({
   String text,
