@@ -8,8 +8,6 @@ enum SupportReplyPushStatus {
   failed,
 }
 
-typedef ContactReply = ({String text, SupportReplyPushStatus pushStatus});
-
 class SupportReply {
   final String id;
   final String text;

@@ -6,31 +6,11 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
+import '../../../../util/announcements.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../announcement_add/announcement_add_sheet.dart';
 
 // TODO: Refactor this to be consistent with other controllers
-
-const announcementLanguageLabels = {
-  'en': 'English',
-  'hr': 'Hrvatski',
-};
-
-const announcementTitleMaxLength = 80;
-const announcementBodyMaxLength = 300;
-
-typedef AnnouncementSubmission = ({
-  String id,
-  Map<String, AnnouncementTranslation> copy,
-});
-
-typedef AnnouncementsState = ({
-  AnnouncementSubmission? submission,
-  bool isPublishing,
-  String? publishResultKey,
-  bool isRetrying,
-  String? retryResultKey,
-});
 
 class AnnouncementsController extends ValueNotifier<AnnouncementsState> implements Disposable {
   final FirebaseService firebase;

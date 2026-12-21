@@ -6,14 +6,6 @@ enum MealCreationMethod {
   copied,
 }
 
-/// Records meal provenance with AI generation duration in milliseconds when available
-typedef MealMetadata = ({
-  MealCreationMethod methodOfCreation,
-  int? durationMilliseconds,
-  String? model,
-  DateTime? lastEditedAt,
-});
-
 /// Creates provenance for a meal before any generation or edits
 MealMetadata createMealMetadata(MealCreationMethod methodOfCreation) => (
   methodOfCreation: methodOfCreation,

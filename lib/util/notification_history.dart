@@ -9,19 +9,6 @@ import '../models/notification/support_reply.dart';
 import '../screens/account/sheets/view_notification/view_notification_sheet.dart';
 import '../theme/extensions.dart';
 
-/// Display data and tap action for a notification tile
-typedef NotificationEntry = ({
-  ValueKey<String> key,
-  String title,
-  String body,
-  int? bodyMaxLines,
-  DateTime date,
-  DateTime sentAt,
-  IconData icon,
-  Color color,
-  Future<void> Function() onPressed,
-});
-
 /// Returns the latest entries across announcements, daily summaries and support replies
 List<NotificationEntry> buildNotificationEntries(
   BuildContext context, {

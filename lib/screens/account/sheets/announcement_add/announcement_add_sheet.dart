@@ -7,6 +7,7 @@ import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../models/notification/announcement.dart';
 import '../../../../theme/extensions.dart';
+import '../../../../util/announcements.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/text_field_widget.dart';
 import '../announcements/announcements_controller.dart';

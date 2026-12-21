@@ -41,8 +41,6 @@ enum SubscriptionStatus {
   unavailable,
 }
 
-typedef SubscriptionsState = ({SubscriptionStatus status, AIMealAllowance? aiMealAllowance});
-
 class SubscriptionsService extends ValueNotifier<SubscriptionsState> with WidgetsBindingObserver implements Disposable {
   ///
   /// CONSTRUCTOR

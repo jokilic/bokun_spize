@@ -1,11 +1,3 @@
-/// Describes the days contributing to the baseline for the latest value
-typedef DailyComparison = ({
-  double change,
-  int recordedDays,
-  int calendarDays,
-  DateTime oldestDate,
-});
-
 /// Uses calendar fields to keep day distances independent of daylight saving
 DateTime calendarDate(DateTime date) => DateTime.utc(
   date.year,

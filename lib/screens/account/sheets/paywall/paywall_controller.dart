@@ -11,14 +11,6 @@ enum PaywallPlansStatus {
   success,
 }
 
-typedef PaywallState = ({
-  PaywallPlansStatus plansStatus,
-  List<Package> packages,
-  String? selectedPackageId,
-  bool isBilling,
-  String? feedbackKey,
-});
-
 class PaywallController extends ValueNotifier<PaywallState> {
   ///
   /// CONSTRUCTOR

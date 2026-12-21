@@ -47,10 +47,8 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
     final announcementsController = getIt.get<AnnouncementsController>();
 
     final announcements = watchFuture<AnnouncementsController, List<Announcement>>(
-      (controller) => getIt.get<FirebaseService>().getAnnouncements(),
-      target: watchIt<AnnouncementsController>(),
+      (controller) => controller.firebase.getAnnouncements(),
       initialValue: const [],
-      allowFutureChange: true,
     );
 
     final entries = buildNotificationEntries(

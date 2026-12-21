@@ -7,8 +7,6 @@ enum AnnouncementPushStatus {
   unconfirmed,
 }
 
-typedef AnnouncementTranslation = ({String title, String body});
-
 class Announcement {
   final String id;
   final DateTime sentAt;
