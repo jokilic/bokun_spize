@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -15,8 +13,6 @@ import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/notification_history.dart';
 import '../../../../util/spacing.dart';
-import '../../../../widgets/blurred_modal_bottom_sheet.dart';
-import '../announcement_add/announcement_add_sheet.dart';
 import 'announcements_controller.dart';
 import 'widgets/announcements_empty.dart';
 import 'widgets/announcements_error.dart';
@@ -46,23 +42,12 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
     super.dispose();
   }
 
-  /// Keeps pending submissions available if the composer is dismissed during publication
-  void openAnnouncementAddSheet() {
-    HapticFeedback.lightImpact();
-
-    showBlurredModalBottomSheet(
-      context: context,
-      builder: (context) => AnnouncementAddSheet(
-        controller: getIt.get<AnnouncementsController>(),
-      ),
-    );
-  }
-
-  /// Watches the latest announcements and refreshes the list after publication
   @override
   Widget build(BuildContext context) {
+    final announcementsController = getIt.get<AnnouncementsController>();
+
     final announcements = watchFuture<AnnouncementsController, List<Announcement>>(
-      (controller) => controller.announcements,
+      (controller) => getIt.get<FirebaseService>().getAnnouncements(),
       target: watchIt<AnnouncementsController>(),
       initialValue: const [],
       allowFutureChange: true,
@@ -119,7 +104,7 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
                       /// ADD BUTTON
                       ///
                       IconButton(
-                        onPressed: openAnnouncementAddSheet,
+                        onPressed: () => announcementsController.openAnnouncementAddSheet(context),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.plus,
                           size: 22,

@@ -1,10 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
+import '../../../../widgets/blurred_modal_bottom_sheet.dart';
+import '../announcement_add/announcement_add_sheet.dart';
 
 // TODO: Refactor this to be consistent with other controllers
 
@@ -38,11 +41,9 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
     for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
   };
 
-  late final adminAccess = firebase.getUserMetrics().then((user) => user?.isAdmin == true);
-  Future<List<Announcement>>? recentAnnouncements;
-
-  /// Reuses the current request while the composer rebuilds
-  Future<List<Announcement>> get announcements => recentAnnouncements ??= firebase.getAnnouncements();
+  late final adminAccess = firebase.getUserMetrics().then(
+    (user) => user?.isAdmin == true,
+  );
 
   var isDisposed = false;
 
@@ -65,6 +66,16 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
       controller.dispose();
     }
     super.dispose();
+  }
+
+  /// Keeps pending submissions available if the composer is dismissed during publication
+  void openAnnouncementAddSheet(BuildContext context) {
+    HapticFeedback.lightImpact();
+
+    showBlurredModalBottomSheet(
+      context: context,
+      builder: (context) => AnnouncementAddSheet(),
+    );
   }
 
   /// Validates trimmed text against the callable's length limits
@@ -136,7 +147,6 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
       return false;
     }
 
-    recentAnnouncements = null;
     for (final controller in [...titles.values, ...bodies.values]) {
       controller.clear();
     }
@@ -158,7 +168,6 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
     String? resultKey;
     try {
       await firebase.publishAnnouncement(id: id);
-      recentAnnouncements = null;
     } catch (_) {
       resultKey = 'announcementRetryFailure';
     } finally {
