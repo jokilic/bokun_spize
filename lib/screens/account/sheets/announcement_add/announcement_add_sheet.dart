@@ -2,24 +2,47 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
+import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/announcements.dart';
+import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
 import '../../../../util/typedefs.dart';
 import '../../../../widgets/text_field_widget.dart';
-import '../announcements/announcements_controller.dart';
+import 'announcement_add_controller.dart';
 
-class AnnouncementAddSheet extends StatelessWidget {
-  final AnnouncementsController controller;
+class AnnouncementAddSheet extends WatchingStatefulWidget {
+  @override
+  State<AnnouncementAddSheet> createState() => AnnouncementAddSheetState();
+}
 
-  const AnnouncementAddSheet({
-    required this.controller,
-  });
+class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
+  @override
+  void initState() {
+    super.initState();
 
-  Future<bool?> confirm(BuildContext context, Map<String, AnnouncementTranslation> copy) => showDialog<bool>(
+    registerIfNotInitialized<AnnouncementAddController>(
+      () => AnnouncementAddController(
+        firebase: getIt.get<FirebaseService>(),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    unRegisterIfNotDisposed<AnnouncementAddController>();
+    super.dispose();
+  }
+
+  /// Shows both translations before publishing the announcement
+  Future<bool?> confirm(
+    BuildContext context,
+    Map<String, AnnouncementTranslation> copy,
+  ) => showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       scrollable: true,
@@ -27,20 +50,49 @@ class AnnouncementAddSheet extends StatelessWidget {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final language in announcementLanguageLabels.entries) ...[
-            Text(language.value, style: context.textStyles.textFieldLabel),
-            const SizedBox(height: 8),
-            Text(copy[language.key]!.title, style: context.textStyles.mainButton),
-            Text(copy[language.key]!.body),
-            const SizedBox(height: 16),
-          ],
+          ///
+          /// ENGLISH
+          ///
+          Text(
+            'English',
+            style: context.textStyles.textFieldLabel,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            copy['en']!.title,
+            style: context.textStyles.mainButton,
+          ),
+          Text(copy['en']!.body),
+          const SizedBox(height: 16),
+
+          ///
+          /// CROATIAN
+          ///
+          Text(
+            'Hrvatski',
+            style: context.textStyles.textFieldLabel,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            copy['hr']!.title,
+            style: context.textStyles.mainButton,
+          ),
+          Text(copy['hr']!.body),
+          const SizedBox(height: 16),
         ],
       ),
       actions: [
+        ///
+        /// EDIT BUTTON
+        ///
         TextButton(
           onPressed: () => Navigator.pop(context, false),
           child: Text('announcementEdit'.tr()),
         ),
+
+        ///
+        /// PUBLISH BUTTON
+        ///
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
           child: Text('announcementPublish'.tr()),
@@ -49,91 +101,59 @@ class AnnouncementAddSheet extends StatelessWidget {
     ),
   );
 
-  /// Previews new copy or retries the previously confirmed submission
-  Future<void> submit(BuildContext context) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    final published = controller.value.submission == null ? await controller.preview(confirm: (copy) => confirm(context, copy)) : await controller.publish();
-    if (published && context.mounted && ModalRoute.of(context)?.isCurrent == true) {
-      Navigator.pop(context);
-    }
-  }
-
-  /// Matches the staggered entrance used by the contact form
-  Widget animateSection(int step, Widget child) => Animate(
-    delay: BokunSpizeDurations.stateTransitionStagger * step,
-    effects: const [
-      FadeEffect(duration: BokunSpizeDurations.animation, curve: Curves.easeOut),
-      MoveEffect(
-        begin: Offset(0, 10),
-        end: Offset.zero,
-        duration: BokunSpizeDurations.animation,
-        curve: Curves.easeOutCubic,
-      ),
-    ],
-    child: child,
-  );
-
-  /// Displays the trimmed character count and flags overlong copy
-  Widget buildField(BuildContext context, String locale, {required bool message}) {
-    final field = message ? controller.bodies[locale]! : controller.titles[locale]!;
-    final limit = message ? announcementBodyMaxLength : announcementTitleMaxLength;
-    final length = field.text.trim().length;
-    final label = message ? 'announcementBody'.tr() : 'announcementTitle'.tr();
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(
-        children: [
-          TextFieldWidget(
-            controller: field,
-            title: '${announcementLanguageLabels[locale]} · $label',
-            rightText: '$length/$limit',
-            textColor: context.colors.text,
-            autofocus: !message && locale == announcementLanguageLabels.keys.first && controller.value.submission == null,
-            readOnly: controller.value.submission != null,
-            minLines: message ? 3 : 1,
-            maxLines: message ? 3 : 1,
-            keyboardType: message ? TextInputType.multiline : TextInputType.text,
-            textInputAction: message ? TextInputAction.newline : TextInputAction.next,
-          ),
-          if (length > limit)
-            Text(
-              'announcementInvalidText'.tr(args: [limit.toString()]),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Keeps the action and character counts in sync with both translations
+  /// Rebuilds the form as the text or publishing state changes
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([controller, ...controller.titles.values, ...controller.bodies.values]),
-    builder: (context, child) {
-      final state = controller.value;
-      final action = state.isPublishing
-          ? 'announcementPublishing'
-          : state.submission != null
-          ? 'announcementRetry'
-          : 'announcementPreview';
+  Widget build(BuildContext context) {
+    final controller = watchIt<AnnouncementAddController>();
+    final state = controller.value;
+    final readOnly = controller.readOnly;
 
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(listTileRadius),
-        child: ColoredBox(
-          color: context.colors.scaffoldBackground,
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(marginHorizontal, 24, marginHorizontal, getBottomSpacing(context)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                animateSection(
-                  1,
-                  Row(
+    final englishTitleLength = controller.englishTitleLength;
+    final englishBodyLength = controller.englishBodyLength;
+    final croatianTitleLength = controller.croatianTitleLength;
+    final croatianBodyLength = controller.croatianBodyLength;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(listTileRadius),
+      child: ColoredBox(
+        color: context.colors.scaffoldBackground,
+        child: CustomScrollView(
+          shrinkWrap: true,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 24),
+            ),
+
+            ///
+            /// TITLE & CLOSE BUTTON
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 10),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const SizedBox(width: 42),
+
+                      ///
+                      /// TITLE
+                      ///
                       Expanded(
                         child: Text(
                           'announcementNew'.tr(),
@@ -141,14 +161,23 @@ class AnnouncementAddSheet extends StatelessWidget {
                           textAlign: TextAlign.center,
                         ),
                       ),
+
+                      ///
+                      /// CLOSE BUTTON
+                      ///
                       IconButton(
                         onPressed: Navigator.of(context).pop,
-                        icon: const PhosphorIcon(PhosphorIconsBold.x, size: 22),
+                        icon: const PhosphorIcon(
+                          PhosphorIconsBold.x,
+                          size: 22,
+                        ),
                         style: IconButton.styleFrom(
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           padding: const EdgeInsets.all(10),
-                          shape: const CircleBorder(),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(100),
+                          ),
                           backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
                           foregroundColor: context.colors.text,
                         ),
@@ -156,35 +185,244 @@ class AnnouncementAddSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                animateSection(
-                  2,
-                  Text(
+              ),
+            ),
+
+            ///
+            /// SUBTITLE
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 2,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 8),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: Text(
                     'announcementAdminSubtitle'.tr(),
                     style: context.textStyles.sheetSubtitle,
                     textAlign: TextAlign.center,
                   ),
                 ),
-                const SizedBox(height: 10),
-                for (final locale in announcementLanguageLabels.keys)
-                  animateSection(
-                    3,
-                    Column(
-                      children: [
-                        buildField(context, locale, message: false),
-                        buildField(context, locale, message: true),
-                      ],
+              ),
+            ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 10),
+            ),
+
+            ///
+            /// ENGLISH
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 3,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
                     ),
+                    MoveEffect(
+                      begin: Offset(0, 10),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+
+                  child: Column(
+                    children: [
+                      ///
+                      /// TITLE
+                      ///
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          children: [
+                            TextFieldWidget(
+                              controller: controller.englishTitle,
+                              title: 'English · ${'announcementTitle'.tr()}',
+                              rightText: '$englishTitleLength/$announcementTitleMaxLength',
+                              textColor: context.colors.text,
+                              autofocus: !readOnly,
+                              readOnly: readOnly,
+                            ),
+                            if (englishTitleLength > announcementTitleMaxLength)
+                              Text(
+                                'announcementInvalidText'.tr(args: [announcementTitleMaxLength.toString()]),
+                                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                              ),
+                          ],
+                        ),
+                      ),
+
+                      ///
+                      /// BODY
+                      ///
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          children: [
+                            TextFieldWidget(
+                              controller: controller.englishBody,
+                              title: 'English · ${'announcementBody'.tr()}',
+                              rightText: '$englishBodyLength/$announcementBodyMaxLength',
+                              textColor: context.colors.text,
+                              readOnly: readOnly,
+                              minLines: 3,
+                              maxLines: 3,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
+                            ),
+                            if (englishBodyLength > announcementBodyMaxLength)
+                              Text(
+                                'announcementInvalidText'.tr(args: [announcementBodyMaxLength.toString()]),
+                                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                const SizedBox(height: 32),
-                if (state.submission != null && state.publishResultKey != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(state.publishResultKey!.tr(), textAlign: TextAlign.center),
+                ),
+              ),
+            ),
+
+            ///
+            /// CROATIAN
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 3,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 10),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+
+                  child: Column(
+                    children: [
+                      ///
+                      /// TITLE
+                      ///
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          children: [
+                            TextFieldWidget(
+                              controller: controller.croatianTitle,
+                              title: 'Hrvatski · ${'announcementTitle'.tr()}',
+                              rightText: '$croatianTitleLength/$announcementTitleMaxLength',
+                              textColor: context.colors.text,
+                              readOnly: readOnly,
+                            ),
+                            if (croatianTitleLength > announcementTitleMaxLength)
+                              Text(
+                                'announcementInvalidText'.tr(args: [announcementTitleMaxLength.toString()]),
+                                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                              ),
+                          ],
+                        ),
+                      ),
+
+                      ///
+                      /// BODY
+                      ///
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          children: [
+                            TextFieldWidget(
+                              controller: controller.croatianBody,
+                              title: 'Hrvatski · ${'announcementBody'.tr()}',
+                              rightText: '$croatianBodyLength/$announcementBodyMaxLength',
+                              textColor: context.colors.text,
+                              readOnly: readOnly,
+                              minLines: 3,
+                              maxLines: 3,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
+                            ),
+                            if (croatianBodyLength > announcementBodyMaxLength)
+                              Text(
+                                'announcementInvalidText'.tr(args: [announcementBodyMaxLength.toString()]),
+                                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                animateSection(
-                  4,
-                  ElevatedButton(
-                    onPressed: state.isPublishing || !controller.canPreview ? null : () => submit(context),
+                ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 32),
+            ),
+
+            ///
+            /// PUBLISH RESULT
+            ///
+            if (readOnly && state.publishResultKey != null)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(marginHorizontal, 0, marginHorizontal, 12),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    state.publishResultKey!.tr(),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+
+            ///
+            /// PREVIEW & RETRY BUTTON
+            ///
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+              sliver: SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * 4,
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 10),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+
+                  child: ElevatedButton(
+                    onPressed: controller.canSubmit
+                        ? () => controller.submit(
+                            context,
+                            confirm: (copy) => confirm(context, copy),
+                          )
+                        : null,
                     style: ElevatedButton.styleFrom(
                       elevation: 0,
                       shape: const StadiumBorder(),
@@ -193,14 +431,23 @@ class AnnouncementAddSheet extends StatelessWidget {
                       backgroundColor: context.colors.fat,
                       foregroundColor: context.colors.buttonText,
                     ),
-                    child: Text(action.tr()),
+                    child: Text(controller.actionKey.tr()),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+
+            ///
+            /// BOTTOM SPACING
+            ///
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: getBottomSpacing(context),
+              ),
+            ),
+          ],
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }

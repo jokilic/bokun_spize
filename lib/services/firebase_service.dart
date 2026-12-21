@@ -327,6 +327,7 @@ class FirebaseService {
   /// Fetches the latest published announcements once, newest first
   Future<List<Announcement>> getAnnouncements() async {
     final snapshot = await firestore.collection('announcements').orderBy('sentAt', descending: true).limit(latestEntriesLimit).get();
+
     return snapshot.docs
         .map(
           (document) => Announcement.fromMap(
