@@ -6,6 +6,8 @@ import 'package:uuid/uuid.dart';
 import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
 
+// TODO: Refactor this to be consistent with other controllers
+
 const announcementLanguageLabels = {
   'en': 'English',
   'hr': 'Hrvatski',
@@ -29,7 +31,6 @@ typedef AnnouncementsState = ({
 
 class AnnouncementsController extends ValueNotifier<AnnouncementsState> implements Disposable {
   final FirebaseService firebase;
-  final formKey = GlobalKey<FormState>();
   final titles = {
     for (final locale in announcementLanguageLabels.keys) locale: TextEditingController(),
   };
@@ -75,12 +76,27 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
     return null;
   }
 
+  /// Enables preview only when every title and message fits the publication limits
+  bool get canPreview => announcementLanguageLabels.keys.every(
+    (locale) =>
+        validateCopy(
+              titles[locale]!.text,
+              announcementTitleMaxLength,
+            ) ==
+            null &&
+        validateCopy(
+              bodies[locale]!.text,
+              announcementBodyMaxLength,
+            ) ==
+            null,
+  );
+
   /// Validates both translations and publishes the previewed copy after confirmation
-  Future<void> preview({
+  Future<bool> preview({
     required Future<bool?> Function(Map<String, AnnouncementTranslation> copy) confirm,
   }) async {
-    if (isDisposed || value.submission != null || formKey.currentState?.validate() != true) {
-      return;
+    if (isDisposed || value.submission != null || !canPreview) {
+      return false;
     }
 
     final copy = {
@@ -92,15 +108,16 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
     };
 
     if (await confirm(copy) == true && !isDisposed && value.submission == null) {
-      await publish(submission: (id: const Uuid().v4(), copy: copy));
+      return publish(submission: (id: const Uuid().v4(), copy: copy));
     }
+    return false;
   }
 
   /// Reuses the same ID and copy when the previous publish outcome is unknown
-  Future<void> publish({AnnouncementSubmission? submission}) async {
+  Future<bool> publish({AnnouncementSubmission? submission}) async {
     final pending = value.submission ?? submission;
     if (isDisposed || value.isPublishing || pending == null) {
-      return;
+      return false;
     }
 
     updatePublishState(submission: pending, isPublishing: true);
@@ -112,11 +129,11 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
         isPublishing: false,
         resultKey: 'announcementPublishFailure',
       );
-      return;
+      return false;
     }
 
     if (isDisposed) {
-      return;
+      return false;
     }
 
     recentAnnouncements = null;
@@ -128,6 +145,7 @@ class AnnouncementsController extends ValueNotifier<AnnouncementsState> implemen
       isPublishing: false,
       resultKey: 'announcementPublished',
     );
+    return true;
   }
 
   /// Retries rejected pushes for one existing announcement at a time

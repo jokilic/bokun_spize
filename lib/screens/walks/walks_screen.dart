@@ -51,7 +51,6 @@ class _WalksScreenState extends State<WalksScreen> {
   @override
   void dispose() {
     getIt.get<WalksController>().pauseStepsRefresh();
-    // unRegisterIfNotDisposed<WalksController>();
     super.dispose();
   }
 

@@ -53,12 +53,6 @@ class _MealsScreenState extends State<MealsScreen> {
   }
 
   @override
-  void dispose() {
-    // unRegisterIfNotDisposed<MealsController>();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final mealsController = getIt.get<MealsController>();
 

@@ -34,7 +34,10 @@ class WeightsScreen extends WatchingStatefulWidget {
 
 class _WeightsScreenState extends State<WeightsScreen> {
   /// Applies the same subscription limits to Firestore reads and visible measurements
-  int effectiveCalendarDays(int savedDays, bool isPlus) => isPlus || isFreeCalendarRange(savedDays) ? savedDays : maxFreeCalendarDays;
+  int effectiveCalendarDays({
+    required int savedDays,
+    required bool isPlus,
+  }) => isPlus || isFreeCalendarRange(savedDays) ? savedDays : maxFreeCalendarDays;
 
   @override
   void initState() {
@@ -42,8 +45,8 @@ class _WeightsScreenState extends State<WeightsScreen> {
 
     /// Loads measurements for the currently available range
     final calendarDays = effectiveCalendarDays(
-      getIt.get<StorageService>().value.calendarDays.weightsCalendarDays,
-      getIt.get<SubscriptionsService>().value.status == SubscriptionStatus.subscribed,
+      savedDays: getIt.get<StorageService>().value.calendarDays.weightsCalendarDays,
+      isPlus: getIt.get<SubscriptionsService>().value.status == SubscriptionStatus.subscribed,
     );
 
     registerIfNotInitialized<WeightsController>(
@@ -71,7 +74,10 @@ class _WeightsScreenState extends State<WeightsScreen> {
     final subscriptions = watchIt<SubscriptionsService>();
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
-    final calendarDays = effectiveCalendarDays(savedCalendarDays, isPlus);
+    final calendarDays = effectiveCalendarDays(
+      savedDays: savedCalendarDays,
+      isPlus: isPlus,
+    );
 
     if (weightsController.calendarDays != calendarDays) {
       WidgetsBinding.instance.addPostFrameCallback(
