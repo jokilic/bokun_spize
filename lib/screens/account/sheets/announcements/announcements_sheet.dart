@@ -11,10 +11,10 @@ import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/notification_history.dart';
 import '../../../../util/spacing.dart';
-import 'widgets/announcements_archive_success.dart';
 import 'widgets/announcements_empty.dart';
 import 'widgets/announcements_error.dart';
 import 'widgets/announcements_loading.dart';
+import 'widgets/announcements_success.dart';
 
 class AnnouncementsSheet extends WatchingWidget {
   @override
@@ -164,7 +164,7 @@ class AnnouncementsSheet extends WatchingWidget {
             /// ANNOUNCEMENTS
             ///
             if (entries.isNotEmpty)
-              AnnouncementsArchiveSuccess(
+              AnnouncementsSuccess(
                 entries: entries,
               )
             else if (loading)
