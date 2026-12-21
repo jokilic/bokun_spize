@@ -92,7 +92,6 @@ class NotificationsSheetState extends State<NotificationsSheet> {
                       ///
                       IconButton(
                         onPressed: controller.openHistory,
-                        tooltip: 'notificationHistoryTitle'.tr(),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.notification,
                           size: 22,

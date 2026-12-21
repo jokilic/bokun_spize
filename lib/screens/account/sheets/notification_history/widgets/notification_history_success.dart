@@ -8,7 +8,7 @@ import '../../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'notification_history_list_tile.dart';
 
 class NotificationHistorySuccess extends StatelessWidget {
-  final List<NotificationHistoryEntry> entries;
+  final List<NotificationEntry> entries;
 
   const NotificationHistorySuccess({
     required this.entries,

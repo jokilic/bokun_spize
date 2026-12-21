@@ -24,7 +24,7 @@ class AnnouncementsSheet extends WatchingWidget {
       initialValue: null,
     );
 
-    final entries = buildNotificationHistoryEntries(
+    final entries = buildNotificationEntries(
       context,
       announcements: announcements.data ?? const [],
       dailySummaries: const [],
@@ -75,8 +75,9 @@ class AnnouncementsSheet extends WatchingWidget {
                       /// ADD BUTTON
                       ///
                       IconButton(
-                        // TODO: Open the new announcement sheet when available
-                        onPressed: null,
+                        onPressed: () {
+                          // TODO
+                        },
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.plus,
                           size: 22,
@@ -85,9 +86,13 @@ class AnnouncementsSheet extends WatchingWidget {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           padding: const EdgeInsets.all(10),
-                          shape: const CircleBorder(),
-                          disabledBackgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                          disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(100),
+                          ),
+                          backgroundColor: context.colors.listTileBackground.withValues(
+                            alpha: 0.5,
+                          ),
+                          foregroundColor: context.colors.text,
                         ),
                       ),
 

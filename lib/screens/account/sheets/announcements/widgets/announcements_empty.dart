@@ -42,7 +42,7 @@ class AnnouncementsEmpty extends StatelessWidget {
             const SizedBox(height: 24),
             PhosphorIcon(
               PhosphorIconsBold.megaphone,
-              color: context.colors.account,
+              color: context.colors.protein,
               size: 88,
             ),
             const SizedBox(height: 16),

@@ -9,8 +9,8 @@ import '../models/notification/support_reply.dart';
 import '../screens/account/sheets/view_notification/view_notification_sheet.dart';
 import '../theme/extensions.dart';
 
-/// Display data and tap action for a notification history tile
-typedef NotificationHistoryEntry = ({
+/// Display data and tap action for a notification tile
+typedef NotificationEntry = ({
   ValueKey<String> key,
   String title,
   String body,
@@ -22,8 +22,8 @@ typedef NotificationHistoryEntry = ({
   Future<void> Function() onPressed,
 });
 
-/// Returns the latest history entries across announcements, daily summaries and support replies
-List<NotificationHistoryEntry> buildNotificationHistoryEntries(
+/// Returns the latest entries across announcements, daily summaries and support replies
+List<NotificationEntry> buildNotificationEntries(
   BuildContext context, {
   required List<Announcement> announcements,
   required List<DailySummary> dailySummaries,
@@ -32,7 +32,7 @@ List<NotificationHistoryEntry> buildNotificationHistoryEntries(
   ValueChanged<String>? onSummaryDeleted,
   ValueChanged<String>? onReplyDeleted,
 }) {
-  final entries = <NotificationHistoryEntry>[];
+  final entries = <NotificationEntry>[];
 
   ///
   /// DAILY SUMMARIES

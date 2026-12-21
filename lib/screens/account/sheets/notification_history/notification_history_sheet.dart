@@ -54,7 +54,7 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
       initialValue: const [],
     );
 
-    final entries = buildNotificationHistoryEntries(
+    final entries = buildNotificationEntries(
       context,
       announcements: announcements.data ?? const [],
       dailySummaries:

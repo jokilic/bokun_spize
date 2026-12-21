@@ -8,7 +8,7 @@ import '../../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'announcements_list_tile.dart';
 
 class AnnouncementsSuccess extends StatelessWidget {
-  final List<NotificationHistoryEntry> entries;
+  final List<NotificationEntry> entries;
 
   const AnnouncementsSuccess({
     required this.entries,

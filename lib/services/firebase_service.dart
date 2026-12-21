@@ -138,7 +138,9 @@ class FirebaseService {
   }) async {
     /// Get current `NotificationSettings` from [Firebase]
     final storedSettings = await getNotificationSettings();
-    final timezone = await getLocalTimezoneIdentifier(fallback: storedSettings?.timezone ?? defaultTimezone);
+    final timezone = await getLocalTimezoneIdentifier(
+      fallback: storedSettings?.timezone ?? defaultTimezone,
+    );
 
     final settings =
         storedSettings ??
@@ -262,7 +264,11 @@ class FirebaseService {
           return ContactMessage.fromMap(
             data,
             id: document.id,
-            createdAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.parse(createdAt as String),
+            createdAt: createdAt is Timestamp
+                ? createdAt.toDate()
+                : DateTime.parse(
+                    createdAt as String,
+                  ),
           );
         }).toList();
       }
@@ -281,10 +287,13 @@ class FirebaseService {
     required String text,
   }) async {
     try {
-      final response = await functions.httpsCallable('replyToContactMessage').call({
-        'messageId': messageId,
-        'text': text,
-      });
+      final response = await functions.httpsCallable('replyToContactMessage').call(
+        {
+          'messageId': messageId,
+          'text': text,
+        },
+      );
+
       return parseContactReply(response.data);
     } on FirebaseFunctionsException catch (error) {
       log(
@@ -304,7 +313,13 @@ class FirebaseService {
       'announcementId': id,
       if (copy != null)
         'copy': copy.map(
-          (locale, text) => MapEntry(locale, {'title': text.title, 'body': text.body}),
+          (locale, text) => MapEntry(
+            locale,
+            {
+              'title': text.title,
+              'body': text.body,
+            },
+          ),
         ),
     });
   }
@@ -312,7 +327,14 @@ class FirebaseService {
   /// Fetches the latest published announcements once, newest first
   Future<List<Announcement>> getAnnouncements() async {
     final snapshot = await firestore.collection('announcements').orderBy('sentAt', descending: true).limit(latestEntriesLimit).get();
-    return snapshot.docs.map((document) => Announcement.fromMap(document.data(), id: document.id)).toList();
+    return snapshot.docs
+        .map(
+          (document) => Announcement.fromMap(
+            document.data(),
+            id: document.id,
+          ),
+        )
+        .toList();
   }
 
   /// Fetches the current user's latest daily summaries once
@@ -322,8 +344,25 @@ class FirebaseService {
       return const [];
     }
 
-    final snapshot = await firestore.collection('users').doc(uid).collection('notificationDailySummaries').orderBy('summaryAt', descending: true).limit(latestEntriesLimit).get();
-    return snapshot.docs.map((document) => DailySummary.fromMap(document.data(), id: document.id)).toList();
+    final snapshot = await firestore
+        .collection('users')
+        .doc(uid)
+        .collection('notificationDailySummaries')
+        .orderBy(
+          'summaryAt',
+          descending: true,
+        )
+        .limit(latestEntriesLimit)
+        .get();
+
+    return snapshot.docs
+        .map(
+          (document) => DailySummary.fromMap(
+            document.data(),
+            id: document.id,
+          ),
+        )
+        .toList();
   }
 
   /// Deletes a `dailySummary` belonging to the current user from [Firebase]
@@ -357,8 +396,22 @@ class FirebaseService {
       return const [];
     }
 
-    final snapshot = await supportRepliesFor(uid).orderBy('sentAt', descending: true).limit(latestEntriesLimit).get();
-    return snapshot.docs.map((document) => SupportReply.fromMap(document.data(), id: document.id)).toList();
+    final snapshot = await supportRepliesFor(uid)
+        .orderBy(
+          'sentAt',
+          descending: true,
+        )
+        .limit(latestEntriesLimit)
+        .get();
+
+    return snapshot.docs
+        .map(
+          (document) => SupportReply.fromMap(
+            document.data(),
+            id: document.id,
+          ),
+        )
+        .toList();
   }
 
   /// Removes a support reply from the current user's history
@@ -372,7 +425,10 @@ class FirebaseService {
       await supportRepliesFor(uid).doc(supportReply.id).delete();
       return true;
     } on FirebaseException catch (error) {
-      log('Deleting the support reply failed', error: error.code);
+      log(
+        'Deleting the support reply failed',
+        error: error.code,
+      );
       return false;
     }
   }
