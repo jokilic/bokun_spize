@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -9,44 +10,32 @@ import '../../../../constants/durations.dart';
 import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
-import '../../../../util/dependencies.dart';
 import '../../../../util/notifications.dart';
 import '../../../../util/spacing.dart';
-import 'announcements_controller.dart';
+import '../../../../widgets/blurred_modal_bottom_sheet.dart';
+import '../announcement_add/announcement_add_sheet.dart';
 import 'widgets/announcements_empty.dart';
 import 'widgets/announcements_error.dart';
 import 'widgets/announcements_loading.dart';
 import 'widgets/announcements_success.dart';
 
-class AnnouncementsSheet extends WatchingStatefulWidget {
-  @override
-  State<AnnouncementsSheet> createState() => AnnouncementsSheetState();
-}
+// TODO: Implement ViewAnnouncementSheet where we open a sheet when pressing some announcement
 
-class AnnouncementsSheetState extends State<AnnouncementsSheet> {
-  @override
-  void initState() {
-    super.initState();
+class AnnouncementsSheet extends WatchingWidget {
+  /// Opens the add announcement sheet
+  void openAnnouncementAddSheet(BuildContext context) {
+    HapticFeedback.lightImpact();
 
-    registerIfNotInitialized<AnnouncementsController>(
-      () => AnnouncementsController(
-        firebase: getIt.get<FirebaseService>(),
-      ),
+    showBlurredModalBottomSheet(
+      context: context,
+      builder: (context) => AnnouncementAddSheet(),
     );
   }
 
   @override
-  void dispose() {
-    unRegisterIfNotDisposed<AnnouncementsController>();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final announcementsController = getIt.get<AnnouncementsController>();
-
-    final announcements = watchFuture<AnnouncementsController, List<Announcement>>(
-      (controller) => controller.firebase.getAnnouncements(),
+    final announcements = watchFuture<FirebaseService, List<Announcement>>(
+      (firebase) => firebase.getAnnouncements(),
       initialValue: const [],
     );
 
@@ -101,7 +90,7 @@ class AnnouncementsSheetState extends State<AnnouncementsSheet> {
                       /// ADD BUTTON
                       ///
                       IconButton(
-                        onPressed: () => announcementsController.openAnnouncementAddSheet(context),
+                        onPressed: () => openAnnouncementAddSheet(context),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.plus,
                           size: 22,
