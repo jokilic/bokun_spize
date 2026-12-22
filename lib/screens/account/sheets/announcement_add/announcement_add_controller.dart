@@ -5,15 +5,16 @@ import 'package:uuid/uuid.dart';
 import '../../../../util/typedefs.dart';
 
 class AnnouncementAddController extends ValueNotifier<bool> implements Disposable {
-  /// Starts with an incomplete announcement
+  ///
+  /// CONSTRUCTOR
+  ///
+
   AnnouncementAddController() : super(false);
 
-  final englishTitleTextEditingController = TextEditingController();
-  final englishBodyTextEditingController = TextEditingController();
-  final croatianTitleTextEditingController = TextEditingController();
-  final croatianBodyTextEditingController = TextEditingController();
+  ///
+  /// INIT
+  ///
 
-  /// Tracks whether both translations are complete
   void init() {
     englishTitleTextEditingController.addListener(validateTextFields);
     englishBodyTextEditingController.addListener(validateTextFields);
@@ -21,7 +22,10 @@ class AnnouncementAddController extends ValueNotifier<bool> implements Disposabl
     croatianBodyTextEditingController.addListener(validateTextFields);
   }
 
-  /// Releases the text fields and their listeners
+  ///
+  /// DISPOSE
+  ///
+
   @override
   void onDispose() {
     englishTitleTextEditingController.dispose();
@@ -30,6 +34,19 @@ class AnnouncementAddController extends ValueNotifier<bool> implements Disposabl
     croatianBodyTextEditingController.dispose();
     super.dispose();
   }
+
+  ///
+  /// VARIABLES
+  ///
+
+  late final englishTitleTextEditingController = TextEditingController();
+  late final englishBodyTextEditingController = TextEditingController();
+  late final croatianTitleTextEditingController = TextEditingController();
+  late final croatianBodyTextEditingController = TextEditingController();
+
+  ///
+  /// METHODS
+  ///
 
   /// Enables submission when all four fields contain text
   void validateTextFields() {
@@ -46,8 +63,11 @@ class AnnouncementAddController extends ValueNotifier<bool> implements Disposabl
       return;
     }
 
+    /// Dismiss keyboard
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.of(context).pop<AnnouncementSubmission>((
+
+    /// Generate new `submission`
+    final submission = (
       id: const Uuid().v4(),
       copy: {
         'en': (
@@ -59,6 +79,9 @@ class AnnouncementAddController extends ValueNotifier<bool> implements Disposabl
           body: croatianBodyTextEditingController.text.trim(),
         ),
       },
-    ));
+    );
+
+    /// Pop `AnnouncementAddSheet` with passed `submission`
+    Navigator.of(context).pop<AnnouncementSubmission>(submission);
   }
 }
