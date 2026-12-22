@@ -10,16 +10,14 @@ import '../../../../constants/durations.dart';
 import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
-import '../../../../util/notifications.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../announcement_add/announcement_add_sheet.dart';
+import '../view_announcement/view_announcement_sheet.dart';
 import 'widgets/announcements_empty.dart';
 import 'widgets/announcements_error.dart';
 import 'widgets/announcements_loading.dart';
 import 'widgets/announcements_success.dart';
-
-// TODO: Implement ViewAnnouncementSheet where we open a sheet when pressing some announcement
 
 class AnnouncementsSheet extends WatchingWidget {
   /// Opens the add announcement sheet
@@ -39,13 +37,7 @@ class AnnouncementsSheet extends WatchingWidget {
       initialValue: const [],
     );
 
-    final entries = buildNotificationEntries(
-      context,
-      announcements: announcements.data ?? const [],
-      dailySummaries: const [],
-      supportReplies: const [],
-      languageCode: context.locale.languageCode,
-    );
+    final items = announcements.data ?? const <Announcement>[];
 
     final loading = announcements.connectionState == ConnectionState.waiting;
     final failed = announcements.hasError;
@@ -181,9 +173,20 @@ class AnnouncementsSheet extends WatchingWidget {
             ///
             /// ANNOUNCEMENTS
             ///
-            if (entries.isNotEmpty)
+            if (items.isNotEmpty)
               AnnouncementsSuccess(
-                entries: entries,
+                announcements: items,
+                onAnnouncementPressed: ({required announcement, required date, required time}) {
+                  HapticFeedback.lightImpact();
+                  showBlurredModalBottomSheet(
+                    context: context,
+                    builder: (context) => ViewAnnouncementSheet(
+                      announcement: announcement,
+                      date: date,
+                      time: time,
+                    ),
+                  );
+                },
               )
             else if (loading)
               AnnouncementsLoading()
