@@ -309,19 +309,21 @@ class FirebaseService {
     required String id,
     Map<String, AnnouncementTranslation>? copy,
   }) async {
-    await functions.httpsCallable('publishAnnouncement').call({
-      'announcementId': id,
-      if (copy != null)
-        'copy': copy.map(
-          (locale, text) => MapEntry(
-            locale,
-            {
-              'title': text.title,
-              'body': text.body,
-            },
+    await functions.httpsCallable('publishAnnouncement').call(
+      {
+        'announcementId': id,
+        if (copy != null)
+          'copy': copy.map(
+            (locale, text) => MapEntry(
+              locale,
+              {
+                'title': text.title,
+                'body': text.body,
+              },
+            ),
           ),
-        ),
-    });
+      },
+    );
   }
 
   /// Fetches the latest published announcements once, newest first

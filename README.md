@@ -7,6 +7,7 @@
     - [ ] Analytics for purchases
 - [ ] Finish up `AnnouncementsSheet`
 - [ ] Implement anouncement notifications
+- [ ] Wrap every necessary Firebase method in try / catch
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
 - [ ] Test staggered animations

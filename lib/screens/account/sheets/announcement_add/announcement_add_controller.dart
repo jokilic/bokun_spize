@@ -5,10 +5,10 @@ import 'package:get_it/get_it.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../services/firebase_service.dart';
-import '../../../../util/announcements.dart';
+import '../../../../util/null_state.dart';
 import '../../../../util/typedefs.dart';
 
-class AnnouncementAddController extends ValueNotifier<({AnnouncementSubmission? submission, bool isPublishing, String? publishResultKey})> implements Disposable {
+class AnnouncementAddController extends ValueNotifier<({bool textFieldsValid, AnnouncementSubmission? submission, bool isLoading})> implements Disposable {
   ///
   /// CONSTRUCTOR
   ///
@@ -18,29 +18,44 @@ class AnnouncementAddController extends ValueNotifier<({AnnouncementSubmission? 
   AnnouncementAddController({
     required this.firebase,
   }) : super((
+         textFieldsValid: false,
          submission: null,
-         isPublishing: false,
-         publishResultKey: null,
-       )) {
-    englishTitle.addListener(notifyListeners);
-    englishBody.addListener(notifyListeners);
-    croatianTitle.addListener(notifyListeners);
-    croatianBody.addListener(notifyListeners);
+         isLoading: false,
+       ));
+
+  ///
+  /// INIT
+  ///
+
+  void init() {
+    /// Validation listeners
+    englishTitleTextEditingController.addListener(
+      validateTextFields,
+    );
+    englishBodyTextEditingController.addListener(
+      validateTextFields,
+    );
+
+    croatianTitleTextEditingController.addListener(
+      validateTextFields,
+    );
+    croatianBodyTextEditingController.addListener(
+      validateTextFields,
+    );
   }
 
   ///
   /// DISPOSE
   ///
 
-  /// Releases the text fields and stops updates when the sheet closes
   @override
   void onDispose() {
     isDisposed = true;
 
-    englishTitle.dispose();
-    englishBody.dispose();
-    croatianTitle.dispose();
-    croatianBody.dispose();
+    englishTitleTextEditingController.dispose();
+    englishBodyTextEditingController.dispose();
+    croatianTitleTextEditingController.dispose();
+    croatianBodyTextEditingController.dispose();
 
     super.dispose();
   }
@@ -51,100 +66,81 @@ class AnnouncementAddController extends ValueNotifier<({AnnouncementSubmission? 
 
   var isDisposed = false;
 
-  final englishTitle = TextEditingController();
-  final englishBody = TextEditingController();
-  final croatianTitle = TextEditingController();
-  final croatianBody = TextEditingController();
+  late final englishTitleTextEditingController = TextEditingController();
+  late final englishBodyTextEditingController = TextEditingController();
 
-  ///
-  /// GETTERS
-  ///
-
-  /// Counts the trimmed English title characters
-  int get englishTitleLength => englishTitle.text.trim().length;
-
-  /// Counts the trimmed English message characters
-  int get englishBodyLength => englishBody.text.trim().length;
-
-  /// Counts the trimmed Croatian title characters
-  int get croatianTitleLength => croatianTitle.text.trim().length;
-
-  /// Counts the trimmed Croatian message characters
-  int get croatianBodyLength => croatianBody.text.trim().length;
-
-  /// Locks the confirmed text for publishing and retries
-  bool get readOnly => value.submission != null;
-
-  /// Enables preview for valid translations and retry for a confirmed submission
-  bool get canSubmit =>
-      !value.isPublishing &&
-      (readOnly ||
-          (englishTitleLength > 0 &&
-              englishTitleLength <= announcementTitleMaxLength &&
-              englishBodyLength > 0 &&
-              englishBodyLength <= announcementBodyMaxLength &&
-              croatianTitleLength > 0 &&
-              croatianTitleLength <= announcementTitleMaxLength &&
-              croatianBodyLength > 0 &&
-              croatianBodyLength <= announcementBodyMaxLength));
-
-  /// Selects the button label for the current publishing state
-  String get actionKey {
-    if (value.isPublishing) {
-      return 'announcementPublishing';
-    }
-
-    return readOnly ? 'announcementRetry' : 'announcementPreview';
-  }
+  late final croatianTitleTextEditingController = TextEditingController();
+  late final croatianBodyTextEditingController = TextEditingController();
 
   ///
   /// METHODS
   ///
 
-  /// Previews new translations or retries the same confirmed submission
-  Future<void> submit(
-    BuildContext context, {
-    required Future<bool?> Function(Map<String, AnnouncementTranslation> copy) confirm,
-  }) async {
-    if (isDisposed || !canSubmit) {
+  /// Triggered on every `TextField` change
+  /// Validates values
+  /// Updates submit button state
+  void validateTextFields() {
+    /// Parse english values
+    final englishTitle = englishTitleTextEditingController.text.trim();
+    final englishBody = englishBodyTextEditingController.text.trim();
+
+    /// Parse croatian values
+    final croatianTitle = croatianTitleTextEditingController.text.trim();
+    final croatianBody = croatianBodyTextEditingController.text.trim();
+
+    /// Validate values
+    final validation = englishTitle.isNotEmpty && englishBody.isNotEmpty && croatianTitle.isNotEmpty && croatianBody.isNotEmpty;
+
+    /// Update `state` with new validation
+    updateState(
+      textFieldsValid: validation,
+    );
+  }
+
+  /// Submits new announcement
+  Future<void> onSubmit(BuildContext context) async {
+    /// Validation failed, don't do anything
+    if (isDisposed || !value.textFieldsValid) {
       return;
     }
 
+    /// Dismiss keyboard
     FocusManager.instance.primaryFocus?.unfocus();
 
+    /// Check if there's a submission waiting to be handled
     var pending = value.submission;
 
+    /// Generate new submission values
     if (pending == null) {
       final copy = {
         'en': (
-          title: englishTitle.text.trim(),
-          body: englishBody.text.trim(),
+          title: englishTitleTextEditingController.text.trim(),
+          body: englishBodyTextEditingController.text.trim(),
         ),
         'hr': (
-          title: croatianTitle.text.trim(),
-          body: croatianBody.text.trim(),
+          title: croatianTitleTextEditingController.text.trim(),
+          body: croatianBodyTextEditingController.text.trim(),
         ),
       };
 
-      final confirmed = await confirm(copy);
-
-      if (confirmed != true || isDisposed || readOnly || !context.mounted) {
+      if (isDisposed || !context.mounted) {
         return;
       }
 
+      /// Generate new submission
       pending = (
         id: const Uuid().v4(),
         copy: copy,
       );
     }
 
-    /// Keep the same ID on retry in case Firebase already published the announcement
-    value = (
+    /// Keep the same ID on retry in case `Firebase` already published the announcement
+    updateState(
       submission: pending,
-      isPublishing: true,
-      publishResultKey: null,
+      isLoading: true,
     );
 
+    /// Trigger `Firebase`
     try {
       await firebase.publishAnnouncement(
         id: pending.id,
@@ -156,13 +152,14 @@ class AnnouncementAddController extends ValueNotifier<({AnnouncementSubmission? 
         error: error,
       );
 
+      /// Remove loading `state`
       if (!isDisposed) {
-        value = (
+        updateState(
           submission: pending,
-          isPublishing: false,
-          publishResultKey: 'announcementPublishFailure',
+          isLoading: false,
         );
       }
+
       return;
     }
 
@@ -170,19 +167,31 @@ class AnnouncementAddController extends ValueNotifier<({AnnouncementSubmission? 
       return;
     }
 
-    englishTitle.clear();
-    englishBody.clear();
-    croatianTitle.clear();
-    croatianBody.clear();
-
-    value = (
+    updateState(
       submission: null,
-      isPublishing: false,
-      publishResultKey: null,
+      isLoading: false,
     );
 
+    /// Dismiss sheet
     if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
-      Navigator.pop(context);
+      Navigator.of(context).pop();
     }
+  }
+
+  /// Updates `state`
+  void updateState({
+    bool? textFieldsValid,
+    Object? submission = nullStateNoChange,
+    bool? isLoading,
+  }) {
+    if (isDisposed) {
+      return;
+    }
+
+    value = (
+      textFieldsValid: textFieldsValid ?? value.textFieldsValid,
+      submission: identical(submission, nullStateNoChange) ? value.submission : submission as AnnouncementSubmission?,
+      isLoading: isLoading ?? value.isLoading,
+    );
   }
 }
