@@ -305,25 +305,39 @@ class FirebaseService {
   }
 
   /// Publishes an announcement or retries its rejected pushes using the same ID
-  Future<void> publishAnnouncement({
+  Future<AnnouncementPublishResult> publishAnnouncement({
     required String id,
     Map<String, AnnouncementTranslation>? copy,
   }) async {
-    await functions.httpsCallable('publishAnnouncement').call(
-      {
-        'announcementId': id,
-        if (copy != null)
-          'copy': copy.map(
-            (locale, text) => MapEntry(
-              locale,
-              {
-                'title': text.title,
-                'body': text.body,
-              },
+    try {
+      final response = await functions.httpsCallable('publishAnnouncement').call(
+        {
+          'announcementId': id,
+          if (copy != null)
+            'copy': copy.map(
+              (locale, text) => MapEntry(
+                locale,
+                {
+                  'title': text.title,
+                  'body': text.body,
+                },
+              ),
             ),
-          ),
-      },
-    );
+        },
+      );
+
+      final data = response.data;
+      if (data is! Map || data['pushStatus'] is! Map) {
+        return AnnouncementPublishResult.publicationUnconfirmed;
+      }
+
+      final statuses = data['pushStatus'] as Map;
+      final accepted = statuses['en'] == 'accepted' && statuses['hr'] == 'accepted';
+      return accepted ? AnnouncementPublishResult.published : AnnouncementPublishResult.pushUnconfirmed;
+    } catch (error, stackTrace) {
+      log('Publishing announcement failed', error: error, stackTrace: stackTrace);
+      return AnnouncementPublishResult.publicationUnconfirmed;
+    }
   }
 
   /// Fetches the latest published announcements once, newest first

@@ -6,7 +6,6 @@ import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
-import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
@@ -26,9 +25,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
     super.initState();
 
     registerIfNotInitialized<AnnouncementAddController>(
-      () => AnnouncementAddController(
-        firebase: getIt.get<FirebaseService>(),
-      ),
+      AnnouncementAddController.new,
       afterRegister: (controller) => controller.init(),
     );
   }
@@ -43,10 +40,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
   Widget build(BuildContext context) {
     final announcementAddController = getIt.get<AnnouncementAddController>();
 
-    final state = watchIt<AnnouncementAddController>().value;
-
-    final validated = state.textFieldsValid;
-    final isLoading = state.isLoading;
+    final validated = watchIt<AnnouncementAddController>().value;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -436,7 +430,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: validated && !isLoading ? () => announcementAddController.onSubmit(context) : null,
+                      onPressed: validated ? () => announcementAddController.onSubmit(context) : null,
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
                         shape: const StadiumBorder(),
@@ -447,7 +441,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                         disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
                         disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                       ),
-                      child: Text(
+                      child: const Text(
                         // TODO: Localize
                         'Submit',
                         textAlign: TextAlign.center,

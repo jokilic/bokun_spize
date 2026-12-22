@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -11,6 +13,7 @@ import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/spacing.dart';
+import '../../../../util/typedefs.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../announcement_add/announcement_add_sheet.dart';
 import '../view_announcement/view_announcement_sheet.dart';
@@ -20,14 +23,22 @@ import 'widgets/announcements_loading.dart';
 import 'widgets/announcements_success.dart';
 
 class AnnouncementsSheet extends WatchingWidget {
-  /// Opens the add announcement sheet
-  void openAnnouncementAddSheet(BuildContext context) {
-    HapticFeedback.lightImpact();
+  /// Returns the submitted announcement to the account screen
+  Future<void> openAnnouncementAddSheet(BuildContext context) async {
+    unawaited(
+      HapticFeedback.lightImpact(),
+    );
 
-    showBlurredModalBottomSheet(
+    /// Open `AnnouncementAddSheet`
+    final submission = await showBlurredModalBottomSheet<AnnouncementSubmission>(
       context: context,
       builder: (context) => AnnouncementAddSheet(),
     );
+
+    /// Submission exists, remove `AnnouncementsSheet` & continue logic
+    if (submission != null && context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop<AnnouncementSubmission>(submission);
+    }
   }
 
   @override

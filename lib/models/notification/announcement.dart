@@ -2,6 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../util/typedefs.dart';
 
+enum AnnouncementPublishResult {
+  published,
+  pushUnconfirmed,
+  publicationUnconfirmed,
+}
+
 enum AnnouncementPushStatus {
   sending,
   accepted,

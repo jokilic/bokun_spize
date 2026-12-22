@@ -7,6 +7,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/contact_message/contact_message.dart';
+import '../../models/notification/announcement.dart';
 import '../../models/user_metrics/user_metrics.dart';
 import '../../services/firebase_service.dart';
 import '../../services/notification_service.dart';
@@ -313,11 +314,43 @@ class AccountController extends ValueNotifier<SettingsValues> {
     );
   }
 
-  /// Opens the admin announcement composer and publication list
-  Future<void> openAnnouncementsSheet(BuildContext context) async => await showBlurredModalBottomSheet<void>(
-    context: context,
-    builder: (context) => AnnouncementsSheet(),
-  );
+  /// Publishes after both announcement sheets close and reports the result
+  Future<void> openAnnouncementsSheet(BuildContext context) async {
+    /// Open `AnnouncementsSheet`
+    final submission = await showBlurredModalBottomSheet<AnnouncementSubmission>(
+      context: context,
+      builder: (sheetContext) => AnnouncementsSheet(),
+    );
+
+    /// No submission returned, don't do anything
+    if (submission == null) {
+      return;
+    }
+
+    /// Trigger `Firebase` with new `submission`
+    final result = await firebase.publishAnnouncement(
+      id: submission.id,
+      copy: submission.copy,
+    );
+
+    if (!context.mounted) {
+      return;
+    }
+
+    /// Generate message for snackbar
+    final message = switch (result) {
+      AnnouncementPublishResult.published => 'announcementPublished',
+      AnnouncementPublishResult.pushUnconfirmed => 'announcementPushWarning',
+      AnnouncementPublishResult.publicationUnconfirmed => 'announcementPublishFailure',
+    };
+
+    /// Show snackbar with publish result
+    showSnackbar(
+      context,
+      text: message.tr(),
+      icon: result == AnnouncementPublishResult.published ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warningOctagon,
+    );
+  }
 
   /// Opens [MessagesSheet] and sends any reply submitted from it
   Future<void> openMessagesSheet(BuildContext context) async {
