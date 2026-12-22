@@ -45,7 +45,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
 
     final state = watchIt<AnnouncementAddController>().value;
 
-    final valuesValidated = state.textFieldsValid;
+    final validated = state.textFieldsValid;
+    final isLoading = state.isLoading;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -435,7 +436,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: valuesValidated ? () => announcementAddController.onSubmit(context) : null,
+                      onPressed: validated && !isLoading ? () => announcementAddController.onSubmit(context) : null,
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
                         shape: const StadiumBorder(),
