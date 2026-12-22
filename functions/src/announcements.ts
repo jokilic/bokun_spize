@@ -11,7 +11,7 @@ const announcementIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a
 type AnnouncementCopy = Record<SupportedLocale, { title: string; body: string }>;
 type AnnouncementPushStatus = "sending" | "accepted" | "failed" | "unconfirmed";
 
-/** Validates the bilingual copy and keeps each FCM topic payload within its size limit */
+/** Validates both announcement translations */
 export function parseAnnouncementCopy(value: unknown): AnnouncementCopy {
   if (typeof value !== "object" || value === null || !("en" in value) || !("hr" in value)) {
     throw new HttpsError("invalid-argument", "Both announcement translations are required");
@@ -29,8 +29,8 @@ export function parseAnnouncementTranslation(value: unknown): AnnouncementCopy[S
 
   const title = value.title.trim();
   const body = value.body.trim();
-  if (title.length === 0 || title.length > 80 || body.length === 0 || body.length > 300) {
-    throw new HttpsError("invalid-argument", "Announcement titles and messages must fit their length limits");
+  if (!title || !body) {
+    throw new HttpsError("invalid-argument", "An announcement title and message are required");
   }
   return { title, body };
 }
