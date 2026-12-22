@@ -69,7 +69,7 @@ class AnnouncementAddController extends ValueNotifier<bool> implements Disposabl
     /// Generate new `submission`
     final submission = (
       id: const Uuid().v4(),
-      copy: {
+      announcement: {
         'en': (
           title: englishTitleTextEditingController.text.trim(),
           body: englishBodyTextEditingController.text.trim(),

@@ -330,7 +330,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
     /// Trigger `Firebase` with new `submission`
     final result = await firebase.publishAnnouncement(
       id: submission.id,
-      copy: submission.copy,
+      announcement: submission.announcement,
     );
 
     if (!context.mounted) {

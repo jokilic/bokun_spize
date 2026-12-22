@@ -8,11 +8,11 @@ import { SupportedLocale } from "./notification-config";
 
 const announcementLocales = ["en", "hr"] as const;
 const announcementIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-type AnnouncementCopy = Record<SupportedLocale, { title: string; body: string }>;
+type BilingualAnnouncement = Record<SupportedLocale, { title: string; body: string }>;
 type AnnouncementPushStatus = "sending" | "accepted" | "failed" | "unconfirmed";
 
 /** Validates both announcement translations */
-export function parseAnnouncementCopy(value: unknown): AnnouncementCopy {
+export function parseAnnouncement(value: unknown): BilingualAnnouncement {
   if (typeof value !== "object" || value === null || !("en" in value) || !("hr" in value)) {
     throw new HttpsError("invalid-argument", "Both announcement translations are required");
   }
@@ -21,7 +21,7 @@ export function parseAnnouncementCopy(value: unknown): AnnouncementCopy {
 }
 
 /** Normalizes one translation before it is saved and sent */
-export function parseAnnouncementTranslation(value: unknown): AnnouncementCopy[SupportedLocale] {
+export function parseAnnouncementTranslation(value: unknown): BilingualAnnouncement[SupportedLocale] {
   if (typeof value !== "object" || value === null || !("title" in value) || !("body" in value) ||
     typeof value.title !== "string" || typeof value.body !== "string") {
     throw new HttpsError("invalid-argument", "An announcement title and message are required");
@@ -35,18 +35,18 @@ export function parseAnnouncementTranslation(value: unknown): AnnouncementCopy[S
   return { title, body };
 }
 
-/** Publishes bilingual copy once and reserves only new or explicitly rejected sends */
+/** Publishes a bilingual announcement once and reserves only new or explicitly rejected sends */
 export async function publishBilingualAnnouncement(
   firestore: Firestore,
   messaging: Messaging,
   adminUid: string,
-  data: { announcementId?: unknown; copy?: unknown } | null | undefined,
+  data: { announcementId?: unknown; announcement?: unknown } | null | undefined,
 ): Promise<{ pushStatus: Record<SupportedLocale, AnnouncementPushStatus> }> {
   const id = data?.announcementId;
   if (typeof id !== "string" || !announcementIdPattern.test(id)) {
     throw new HttpsError("invalid-argument", "A valid announcement ID is required");
   }
-  const suppliedCopy = data?.copy === undefined ? undefined : parseAnnouncementCopy(data.copy);
+  const suppliedAnnouncement = data?.announcement === undefined ? undefined : parseAnnouncement(data.announcement);
   const reference = firestore.collection("announcements").doc(id);
 
   const reservation = await firestore.runTransaction(async (transaction) => {
@@ -60,21 +60,21 @@ export async function publishBilingualAnnouncement(
     }
 
     if (!existing?.exists) {
-      if (suppliedCopy === undefined) {
+      if (suppliedAnnouncement === undefined) {
         throw new HttpsError("not-found", "The announcement was not found");
       }
       const sentAt = Timestamp.now();
       transaction.create(reference, {
-        copy: suppliedCopy,
+        announcement: suppliedAnnouncement,
         sentAt,
         pushStatus: { en: "sending", hr: "sending" },
       });
-      return { copy: suppliedCopy, sentAt, locales: announcementLocales };
+      return { announcement: suppliedAnnouncement, sentAt, locales: announcementLocales };
     }
 
-    const copy = existing.get("copy") as AnnouncementCopy;
-    if (suppliedCopy !== undefined && announcementLocales.some((locale) =>
-      copy[locale].title !== suppliedCopy[locale].title || copy[locale].body !== suppliedCopy[locale].body,
+    const announcement = existing.get("announcement") as BilingualAnnouncement;
+    if (suppliedAnnouncement !== undefined && announcementLocales.some((locale) =>
+      announcement[locale].title !== suppliedAnnouncement[locale].title || announcement[locale].body !== suppliedAnnouncement[locale].body,
     )) {
       throw new HttpsError("already-exists", "This announcement has already been published with different text");
     }
@@ -84,11 +84,11 @@ export async function publishBilingualAnnouncement(
     for (const locale of locales) {
       transaction.update(reference, `pushStatus.${locale}`, "sending");
     }
-    return { copy, sentAt, locales };
+    return { announcement, sentAt, locales };
   });
 
   await Promise.all(reservation.locales.map(async (locale) => {
-    const status = await sendAnnouncementPush(messaging, id, locale, reservation.copy[locale], reservation.sentAt);
+    const status = await sendAnnouncementPush(messaging, id, locale, reservation.announcement[locale], reservation.sentAt);
     await reference.update(`pushStatus.${locale}`, status);
   }));
 
@@ -101,7 +101,7 @@ export async function sendAnnouncementPush(
   messaging: Messaging,
   id: string,
   locale: SupportedLocale,
-  notification: AnnouncementCopy[SupportedLocale],
+  notification: BilingualAnnouncement[SupportedLocale],
   sentAt: Timestamp,
 ): Promise<AnnouncementPushStatus> {
   try {

@@ -307,14 +307,14 @@ class FirebaseService {
   /// Publishes an announcement or retries its rejected pushes using the same ID
   Future<AnnouncementPublishResult> publishAnnouncement({
     required String id,
-    Map<String, AnnouncementTranslation>? copy,
+    Map<String, AnnouncementTranslation>? announcement,
   }) async {
     try {
       final response = await functions.httpsCallable('publishAnnouncement').call(
         {
           'announcementId': id,
-          if (copy != null)
-            'copy': copy.map(
+          if (announcement != null)
+            'announcement': announcement.map(
               (locale, text) => MapEntry(
                 locale,
                 {

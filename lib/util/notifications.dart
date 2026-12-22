@@ -75,13 +75,13 @@ List<NotificationEntry> buildNotificationEntries(
   /// ANNOUNCEMENTS
   ///
   for (final announcement in announcements) {
-    final copy = announcement.forLanguage(languageCode);
+    final translation = announcement.forLanguage(languageCode);
 
     entries.add(
       (
         key: ValueKey('announcement/${announcement.id}'),
-        title: copy.title,
-        body: copy.body,
+        title: translation.title,
+        body: translation.body,
         bodyMaxLines: 3,
         date: announcement.sentAt,
         sentAt: announcement.sentAt,

@@ -73,12 +73,12 @@ class ViewAnnouncementSheet extends StatelessWidget {
                           Text(language, style: context.textStyles.textFieldLabel),
                           const SizedBox(height: 8),
                           Text(
-                            announcement.copy[locale]!.title,
+                            announcement.forLanguage(locale).title,
                             style: context.textStyles.listTileTitle,
                           ),
                           const SizedBox(height: 4),
                           SelectableText(
-                            announcement.copy[locale]!.body,
+                            announcement.forLanguage(locale).body,
                             style: context.textStyles.listTileSubtitle,
                           ),
                         ],

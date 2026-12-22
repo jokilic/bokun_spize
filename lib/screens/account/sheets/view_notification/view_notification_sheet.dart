@@ -69,16 +69,16 @@ Future<void> openAnnouncementSheet(
   BuildContext context, {
   required Announcement announcement,
 }) async {
-  final copy = announcement.forLanguage(
+  final translation = announcement.forLanguage(
     context.locale.languageCode,
   );
 
   await showBlurredModalBottomSheet<void>(
     context: context,
     builder: (_) => ViewNotificationSheet(
-      title: copy.title,
+      title: translation.title,
       bodyTitle: 'announcementBody'.tr(),
-      body: copy.body,
+      body: translation.body,
       date: announcement.sentAt,
       sentAt: announcement.sentAt,
     ),

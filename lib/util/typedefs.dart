@@ -170,7 +170,7 @@ typedef PaywallState = ({
 /// Groups an announcement ID with its translations keyed by language
 typedef AnnouncementSubmission = ({
   String id,
-  Map<String, AnnouncementTranslation> copy,
+  Map<String, AnnouncementTranslation> announcement,
 });
 
 /// Pairs the reply text with the status of its push notification

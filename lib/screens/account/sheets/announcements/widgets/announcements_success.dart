@@ -37,7 +37,7 @@ class AnnouncementsSuccess extends StatelessWidget {
     },
     itemBuilder: (context, index) {
       final announcement = announcements[index];
-      final copy = announcement.forLanguage(
+      final translation = announcement.forLanguage(
         context.locale.languageCode,
       );
 
@@ -63,8 +63,8 @@ class AnnouncementsSuccess extends StatelessWidget {
           time: time,
         ),
         icon: PhosphorIconsBold.megaphone,
-        title: copy.title,
-        body: copy.body,
+        title: translation.title,
+        body: translation.body,
         date: date,
         time: time,
         color: context.colors.account,
