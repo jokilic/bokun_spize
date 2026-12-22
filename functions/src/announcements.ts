@@ -10,6 +10,7 @@ const announcementLocales = ["en", "hr"] as const;
 const announcementIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 type BilingualAnnouncement = Record<SupportedLocale, { title: string; body: string }>;
 type AnnouncementPushStatus = "sending" | "accepted" | "failed" | "unconfirmed";
+type PushStatuses = Record<SupportedLocale, AnnouncementPushStatus>;
 
 /** Validates both announcement translations */
 export function parseAnnouncement(value: unknown): BilingualAnnouncement {
@@ -41,7 +42,7 @@ export async function publishBilingualAnnouncement(
   messaging: Messaging,
   adminUid: string,
   data: { announcementId?: unknown; announcement?: unknown } | null | undefined,
-): Promise<{ pushStatus: Record<SupportedLocale, AnnouncementPushStatus> }> {
+): Promise<{ pushStatus: PushStatuses }> {
   const id = data?.announcementId;
   if (typeof id !== "string" || !announcementIdPattern.test(id)) {
     throw new HttpsError("invalid-argument", "A valid announcement ID is required");
@@ -64,15 +65,16 @@ export async function publishBilingualAnnouncement(
         throw new HttpsError("not-found", "The announcement was not found");
       }
       const sentAt = Timestamp.now();
+      const pushStatus: PushStatuses = { en: "sending", hr: "sending" };
       transaction.create(reference, {
         announcement: suppliedAnnouncement,
         sentAt,
-        pushStatus: { en: "sending", hr: "sending" },
+        pushStatus,
       });
-      return { announcement: suppliedAnnouncement, sentAt, locales: announcementLocales };
+      return { announcement: suppliedAnnouncement, sentAt, pushStatus, locales: announcementLocales };
     }
 
-    const announcement = existing.get("announcement") as BilingualAnnouncement;
+    const announcement = parseAnnouncement(existing.get("announcement"));
     if (suppliedAnnouncement !== undefined && announcementLocales.some((locale) =>
       announcement[locale].title !== suppliedAnnouncement[locale].title || announcement[locale].body !== suppliedAnnouncement[locale].body,
     )) {
@@ -80,20 +82,29 @@ export async function publishBilingualAnnouncement(
     }
 
     const sentAt = existing.get("sentAt") as Timestamp;
-    const locales = announcementLocales.filter((locale) => existing.get(`pushStatus.${locale}`) === "failed");
+    const pushStatus = existing.get("pushStatus") as PushStatuses;
+    const locales = announcementLocales.filter((locale) => pushStatus[locale] === "failed");
     for (const locale of locales) {
       transaction.update(reference, `pushStatus.${locale}`, "sending");
     }
-    return { announcement, sentAt, locales };
+    return { announcement, sentAt, pushStatus, locales };
   });
 
+  // Publication has committed, so each push and status write can finish independently
+  const pushStatus = { ...reservation.pushStatus };
   await Promise.all(reservation.locales.map(async (locale) => {
     const status = await sendAnnouncementPush(messaging, id, locale, reservation.announcement[locale], reservation.sentAt);
-    await reference.update(`pushStatus.${locale}`, status);
+    try {
+      await reference.update(`pushStatus.${locale}`, status);
+      pushStatus[locale] = status;
+    } catch (error) {
+      // The write may have committed despite the error, so never resend here
+      pushStatus[locale] = "unconfirmed";
+      logger.error("Saving announcement push status failed", { announcementId: id, locale, status, error });
+    }
   }));
 
-  const published = await reference.get();
-  return { pushStatus: published.get("pushStatus") as Record<SupportedLocale, AnnouncementPushStatus> };
+  return { pushStatus };
 }
 
 /** Sends one locale and distinguishes known rejections from ambiguous send outcomes */

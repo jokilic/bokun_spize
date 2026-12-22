@@ -77,11 +77,13 @@ Firestore rules allow an owner to get, create, update or delete only a UUID-addr
 
 Announcements use locale-specific `announcements_en` and `announcements_hr` topics. An authorized, signed-in installation subscribes only when `announcementsEnabled` is true. The client reconciles both known topics after startup, registration changes, authentication changes and preference changes so a locale switch cannot leave an old subscription active.
 
-Admins publish from **Account → Announcements**. Enter a title and message in English and Croatian, preview both translations, then select **Publish**. The App Check-protected `publishAnnouncement` callable checks the caller's current admin status, saves one announcement in Firestore and sends the localized title and body to each topic.
+Admins publish from **Account → Announcements**. Enter a title and message in English and Croatian, then select **Submit**. Both sheets close and the Account screen calls `publishAnnouncement`. The callable requires App Check and a signed-in admin with no pending account deletion. It saves both translations under `announcement` in `announcements/{announcementId}` before sending each language to its own topic.
 
 Published announcements appear in **Notification History** for signed-in users even if they have not enabled announcement pushes. A history entry opens the saved announcement in the app's current language. A push tap opens Account.
 
-The admin screen reports FCM acceptance per language. **Retry** sends only the pushes that FCM explicitly rejected. If a send outcome cannot be confirmed, the status remains unconfirmed or awaiting confirmation to avoid a duplicate broadcast.
+The Account snackbar reports success when FCM accepts both pushes. Acceptance does not confirm delivery to individual devices. A warning means the announcement was saved but at least one push or status update could not be confirmed. For example, a long message may fit in Firestore and exceed the FCM payload limit. If publication itself is unconfirmed, check the announcements list before submitting again. Each new submission generates a new ID.
+
+The callable supports retrying with the same `announcementId`. Only languages marked `failed` are retried. The admin screen has no retry button. A timeout can leave a send `unconfirmed`, and an interrupted function or failed status write can leave it `sending`. Neither status triggers another broadcast because the original push may already have reached subscribers.
 
 ## Sender cleanup and retention
 
