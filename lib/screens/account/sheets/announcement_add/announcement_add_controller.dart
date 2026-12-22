@@ -1,7 +1,7 @@
 import 'dart:developer';
 
-import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../services/firebase_service.dart';

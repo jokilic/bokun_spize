@@ -29,6 +29,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
       () => AnnouncementAddController(
         firebase: getIt.get<FirebaseService>(),
       ),
+      afterRegister: (controller) => controller.init(),
     );
   }
 
@@ -202,7 +203,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                   ],
                   child: Text(
                     // TODO: Localize
-                    'Croatian announcement',
+                    'Croatian',
                     style: context.textStyles.sectionTitle,
                   ),
                 ),
@@ -238,9 +239,9 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     // focusNode: mealController.nameFocusNode,
                     // onSubmitted: (_) => mealController.caloriesFocusNode.requestFocus(),
                     // TODO: Localize
-                    title: 'Croatian title',
+                    title: 'Title',
                     // TODO: Localize
-                    hintText: 'Enter some text here',
+                    hintText: 'Enter text here',
                     textColor: context.colors.text,
                   ),
                 ),
@@ -282,9 +283,9 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
                     // TODO: Localize
-                    title: 'Croatian body',
+                    title: 'Content',
                     // TODO: Localize
-                    hintText: 'Enter some text here',
+                    hintText: 'Enter text here',
                     textColor: context.colors.text,
                   ),
                 ),
@@ -319,7 +320,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                   ],
                   child: Text(
                     // TODO: Localize
-                    'English announcement',
+                    'English',
                     style: context.textStyles.sectionTitle,
                   ),
                 ),
@@ -355,9 +356,9 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     // focusNode: mealController.nameFocusNode,
                     // onSubmitted: (_) => mealController.caloriesFocusNode.requestFocus(),
                     // TODO: Localize
-                    title: 'English title',
+                    title: 'Title',
                     // TODO: Localize
-                    hintText: 'Enter some text here',
+                    hintText: 'Enter text here',
                     textColor: context.colors.text,
                   ),
                 ),
@@ -399,9 +400,9 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
                     // TODO: Localize
-                    title: 'English body',
+                    title: 'Content',
                     // TODO: Localize
-                    hintText: 'Enter some text here',
+                    hintText: 'Enter text here',
                     textColor: context.colors.text,
                   ),
                 ),
