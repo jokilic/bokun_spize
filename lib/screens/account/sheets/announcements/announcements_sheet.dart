@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -115,8 +116,7 @@ class AnnouncementsSheet extends WatchingWidget {
                       ///
                       Expanded(
                         child: Text(
-                          // TODO: Localize
-                          'Announcements',
+                          'accountAnnouncementsTitle'.tr(),
                           style: context.textStyles.sheetTitle,
                           textAlign: TextAlign.center,
                         ),
@@ -169,8 +169,7 @@ class AnnouncementsSheet extends WatchingWidget {
                     ),
                   ],
                   child: Text(
-                    // TODO: Localize
-                    'App news and updates',
+                    'accountAnnouncementsSubtitle'.tr(),
                     style: context.textStyles.sheetSubtitle,
                     textAlign: TextAlign.center,
                   ),

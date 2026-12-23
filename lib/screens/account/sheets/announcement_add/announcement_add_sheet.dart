@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -108,8 +109,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                       ///
                       Expanded(
                         child: Text(
-                          // TODO: Localize
-                          'New announcement',
+                          'announcementsAddTitle'.tr(),
                           style: context.textStyles.sheetTitle,
                           textAlign: TextAlign.center,
                         ),
@@ -162,8 +162,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     ),
                   ],
                   child: Text(
-                    // TODO: Localize
-                    'Publish app news and updates',
+                    'announcementsAddSubtitle'.tr(),
                     style: context.textStyles.sheetSubtitle,
                     textAlign: TextAlign.center,
                   ),
@@ -198,8 +197,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     ),
                   ],
                   child: Text(
-                    // TODO: Localize
-                    'Croatian',
+                    'croatian'.tr(),
                     style: context.textStyles.sectionTitle,
                   ),
                 ),
@@ -233,10 +231,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     controller: announcementAddController.croatianTitleTextEditingController,
                     focusNode: announcementAddController.croatianTitleFocusNode,
                     onSubmitted: (_) => announcementAddController.croatianBodyFocusNode.requestFocus(),
-                    // TODO: Localize
-                    title: 'Title',
-                    // TODO: Localize
-                    hintText: 'Enter text here',
+                    title: 'title'.tr(),
+                    hintText: 'enterTextHere'.tr(),
                     textColor: context.colors.text,
                   ),
                 ),
@@ -276,10 +272,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     focusNode: announcementAddController.croatianBodyFocusNode,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
-                    // TODO: Localize
-                    title: 'Content',
-                    // TODO: Localize
-                    hintText: 'Enter text here',
+                    title: 'content'.tr(),
+                    hintText: 'enterTextHere'.tr(),
                     textColor: context.colors.text,
                   ),
                 ),
@@ -313,8 +307,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     ),
                   ],
                   child: Text(
-                    // TODO: Localize
-                    'English',
+                    'english'.tr(),
                     style: context.textStyles.sectionTitle,
                   ),
                 ),
@@ -348,10 +341,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     controller: announcementAddController.englishTitleTextEditingController,
                     focusNode: announcementAddController.englishTitleFocusNode,
                     onSubmitted: (_) => announcementAddController.englishBodyFocusNode.requestFocus(),
-                    // TODO: Localize
-                    title: 'Title',
-                    // TODO: Localize
-                    hintText: 'Enter text here',
+                    title: 'title'.tr(),
+                    hintText: 'enterTextHere'.tr(),
                     textColor: context.colors.text,
                   ),
                 ),
@@ -391,10 +382,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     focusNode: announcementAddController.englishBodyFocusNode,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
-                    // TODO: Localize
-                    title: 'Content',
-                    // TODO: Localize
-                    hintText: 'Enter text here',
+                    title: 'content'.tr(),
+                    hintText: 'enterTextHere'.tr(),
                     textColor: context.colors.text,
                   ),
                 ),
@@ -438,9 +427,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                         disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
                         disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                       ),
-                      child: const Text(
-                        // TODO: Localize
-                        'Submit',
+                      child: Text(
+                        'addAnnouncementButton'.tr(),
                         textAlign: TextAlign.center,
                       ),
                     ),
