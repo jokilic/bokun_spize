@@ -28,6 +28,7 @@ class EntranceScreen extends WatchingStatefulWidget {
 
 class _EntranceScreenState extends State<EntranceScreen> {
   var showLogin = true;
+  var firstFormStep = 4;
 
   @override
   void initState() {
@@ -54,9 +55,11 @@ class _EntranceScreenState extends State<EntranceScreen> {
 
     HapticFeedback.lightImpact();
 
-    setState(
-      () => showLogin = !showLogin,
-    );
+    /// Only the initial login form waits for the illustration, title and subtitle
+    setState(() {
+      firstFormStep = 0;
+      showLogin = !showLogin;
+    });
   }
 
   Future<void> handleOnPressed({
@@ -294,101 +297,87 @@ class _EntranceScreenState extends State<EntranceScreen> {
                   /// LOGIN / REGISTER
                   ///
                   SliverToBoxAdapter(
-                    child: Animate(
-                      delay: BokunSpizeDurations.stateTransitionStagger * 4,
-                      effects: const [
-                        FadeEffect(
-                          duration: BokunSpizeDurations.animation,
-                          curve: Curves.easeOut,
-                        ),
-                        MoveEffect(
-                          begin: Offset(0, 10),
-                          end: Offset.zero,
-                          duration: BokunSpizeDurations.animation,
-                          curve: Curves.easeOutCubic,
-                        ),
-                      ],
-                      child: AnimatedSize(
+                    child: AnimatedSize(
+                      duration: BokunSpizeDurations.stateTransition,
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      clipBehavior: Clip.none,
+                      child: AnimatedSwitcher(
                         duration: BokunSpizeDurations.stateTransition,
-                        curve: Curves.easeOutCubic,
-                        alignment: Alignment.topCenter,
-                        clipBehavior: Clip.none,
-                        child: AnimatedSwitcher(
-                          duration: BokunSpizeDurations.stateTransition,
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          layoutBuilder: (currentChild, previousChildren) => Stack(
-                            alignment: Alignment.topCenter,
-                            clipBehavior: Clip.none,
-                            children: [
-                              for (final previousChild in previousChildren)
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  top: 0,
-                                  child: previousChild,
-                                ),
-                              if (currentChild != null) currentChild,
-                            ],
-                          ),
-                          transitionBuilder: (child, animation) => FadeTransition(
-                            opacity: animation,
-                            child: SlideTransition(
-                              position: Tween<Offset>(
-                                begin: Offset(
-                                  child.key == const ValueKey('entrance-login') ? -0.06 : 0.06,
-                                  0,
-                                ),
-                                end: Offset.zero,
-                              ).animate(animation),
-                              child: ScaleTransition(
-                                scale: Tween<double>(
-                                  begin: 0.98,
-                                  end: 1,
-                                ).animate(animation),
-                                alignment: Alignment.topCenter,
-                                child: child,
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        layoutBuilder: (currentChild, previousChildren) => Stack(
+                          alignment: Alignment.topCenter,
+                          clipBehavior: Clip.none,
+                          children: [
+                            for (final previousChild in previousChildren)
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: 0,
+                                child: previousChild,
                               ),
+                            if (currentChild != null) currentChild,
+                          ],
+                        ),
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: Offset(
+                                child.key == const ValueKey('entrance-login') ? -0.06 : 0.06,
+                                0,
+                              ),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: ScaleTransition(
+                              scale: Tween<double>(
+                                begin: 0.98,
+                                end: 1,
+                              ).animate(animation),
+                              alignment: Alignment.topCenter,
+                              child: child,
                             ),
                           ),
-                          child: showLogin
-                              ? KeyedSubtree(
-                                  key: const ValueKey('entrance-login'),
-                                  child: EntranceLogin(
-                                    emailTextEditingController: entranceController.loginEmailTextEditingController,
-                                    passwordTextEditingController: entranceController.loginPasswordTextEditingController,
-                                    passwordFocusNode: entranceController.loginPasswordFocusNode,
-                                    validated: loginValidated,
-                                    emailValidated: state.loginEmailValid,
-                                    emailIsLoading: emailIsLoading,
-                                    onLoginPressed: () => handleOnPressed(
-                                      context: context,
-                                      onPressed: entranceController.emailSignInPressed,
-                                    ),
-                                    onForgetPasswordPressed: () => handleOnPressedForgetPassword(
-                                      context: context,
-                                      onPressed: entranceController.forgetPasswordPressed,
-                                    ),
+                        ),
+                        child: showLogin
+                            ? KeyedSubtree(
+                                key: const ValueKey('entrance-login'),
+                                child: EntranceLogin(
+                                  firstStep: firstFormStep,
+                                  emailTextEditingController: entranceController.loginEmailTextEditingController,
+                                  passwordTextEditingController: entranceController.loginPasswordTextEditingController,
+                                  passwordFocusNode: entranceController.loginPasswordFocusNode,
+                                  validated: loginValidated,
+                                  emailValidated: state.loginEmailValid,
+                                  emailIsLoading: emailIsLoading,
+                                  onLoginPressed: () => handleOnPressed(
+                                    context: context,
+                                    onPressed: entranceController.emailSignInPressed,
                                   ),
-                                )
-                              : KeyedSubtree(
-                                  key: const ValueKey('entrance-register'),
-                                  child: EntranceRegister(
-                                    emailTextEditingController: entranceController.registerEmailTextEditingController,
-                                    passwordTextEditingController: entranceController.registerPasswordTextEditingController,
-                                    nameTextEditingController: entranceController.registerNameTextEditingController,
-                                    emailFocusNode: entranceController.registerEmailFocusNode,
-                                    passwordFocusNode: entranceController.registerPasswordFocusNode,
-                                    nameFocusNode: entranceController.registerNameFocusNode,
-                                    validated: registerValidated,
-                                    emailIsLoading: emailIsLoading,
-                                    onRegisterPressed: () => handleOnPressed(
-                                      context: context,
-                                      onPressed: entranceController.emailRegisterPressed,
-                                    ),
+                                  onForgetPasswordPressed: () => handleOnPressedForgetPassword(
+                                    context: context,
+                                    onPressed: entranceController.forgetPasswordPressed,
                                   ),
                                 ),
-                        ),
+                              )
+                            : KeyedSubtree(
+                                key: const ValueKey('entrance-register'),
+                                child: EntranceRegister(
+                                  emailTextEditingController: entranceController.registerEmailTextEditingController,
+                                  passwordTextEditingController: entranceController.registerPasswordTextEditingController,
+                                  nameTextEditingController: entranceController.registerNameTextEditingController,
+                                  emailFocusNode: entranceController.registerEmailFocusNode,
+                                  passwordFocusNode: entranceController.registerPasswordFocusNode,
+                                  nameFocusNode: entranceController.registerNameFocusNode,
+                                  validated: registerValidated,
+                                  emailIsLoading: emailIsLoading,
+                                  onRegisterPressed: () => handleOnPressed(
+                                    context: context,
+                                    onPressed: entranceController.emailRegisterPressed,
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
                   ),
@@ -406,7 +395,7 @@ class _EntranceScreenState extends State<EntranceScreen> {
                     ),
                     sliver: SliverToBoxAdapter(
                       child: Animate(
-                        delay: BokunSpizeDurations.stateTransitionStagger * 5,
+                        delay: BokunSpizeDurations.stateTransitionStagger * 7,
                         effects: const [
                           FadeEffect(
                             duration: BokunSpizeDurations.animation,
@@ -441,7 +430,7 @@ class _EntranceScreenState extends State<EntranceScreen> {
                     ),
                     sliver: SliverToBoxAdapter(
                       child: Animate(
-                        delay: BokunSpizeDurations.stateTransitionStagger * 6,
+                        delay: BokunSpizeDurations.stateTransitionStagger * 8,
                         effects: const [
                           FadeEffect(
                             duration: BokunSpizeDurations.animation,
@@ -546,7 +535,7 @@ class _EntranceScreenState extends State<EntranceScreen> {
                     ),
                     sliver: SliverToBoxAdapter(
                       child: Animate(
-                        delay: BokunSpizeDurations.stateTransitionStagger * 7,
+                        delay: BokunSpizeDurations.stateTransitionStagger * 9,
                         effects: const [
                           FadeEffect(
                             duration: BokunSpizeDurations.animation,

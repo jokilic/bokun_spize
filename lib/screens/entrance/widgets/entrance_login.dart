@@ -7,8 +7,10 @@ import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../theme/extensions.dart';
 import '../../../widgets/text_field_widget.dart';
+import 'entrance_form.dart';
 
 class EntranceLogin extends StatelessWidget {
+  final int firstStep;
   final TextEditingController emailTextEditingController;
   final TextEditingController passwordTextEditingController;
   final FocusNode passwordFocusNode;
@@ -19,6 +21,7 @@ class EntranceLogin extends StatelessWidget {
   final Function() onForgetPasswordPressed;
 
   const EntranceLogin({
+    required this.firstStep,
     required this.emailTextEditingController,
     required this.passwordTextEditingController,
     required this.passwordFocusNode,
@@ -30,8 +33,8 @@ class EntranceLogin extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => EntranceForm(
+    firstStep: firstStep,
     children: [
       ///
       /// EMAIL TEXTFIELD
@@ -53,7 +56,6 @@ class EntranceLogin extends StatelessWidget {
           textFieldFontSize: 18,
         ),
       ),
-      const SizedBox(height: 4),
 
       ///
       /// PASSWORD TEXTFIELD & FORGOT PASSWORD
@@ -135,7 +137,6 @@ class EntranceLogin extends StatelessWidget {
       ///
       /// SIGN IN BUTTON
       ///
-      const SizedBox(height: 32),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
         child: SizedBox(

@@ -6,7 +6,7 @@
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
 - [ ] Replace all `CircularProgressIndicators()`
-- [ ] Test staggered animations
+- [ ] Should we stagger main screens?
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../constants/constants.dart';
 import '../../../theme/extensions.dart';
 import '../../../widgets/text_field_widget.dart';
+import 'entrance_form.dart';
 
 class EntranceRegister extends StatelessWidget {
   final TextEditingController emailTextEditingController;
@@ -31,8 +32,8 @@ class EntranceRegister extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => EntranceForm(
+    firstStep: 0,
     children: [
       ///
       /// EMAIL TEXTFIELD
@@ -55,7 +56,6 @@ class EntranceRegister extends StatelessWidget {
           textFieldFontSize: 18,
         ),
       ),
-      const SizedBox(height: 4),
 
       ///
       /// PASSWORD TEXTFIELD
@@ -79,7 +79,6 @@ class EntranceRegister extends StatelessWidget {
           textFieldFontSize: 18,
         ),
       ),
-      const SizedBox(height: 4),
 
       ///
       /// NAME TEXTFIELD
@@ -111,9 +110,8 @@ class EntranceRegister extends StatelessWidget {
       ),
 
       ///
-      /// SIGN IN BUTTON
+      /// REGISTER BUTTON
       ///
-      const SizedBox(height: 32),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
         child: SizedBox(

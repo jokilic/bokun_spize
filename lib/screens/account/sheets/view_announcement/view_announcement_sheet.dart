@@ -226,7 +226,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
             ),
             sliver: SliverToBoxAdapter(
               child: Animate(
-                delay: BokunSpizeDurations.stateTransitionStagger * 4,
+                delay: BokunSpizeDurations.stateTransitionStagger * 3,
                 effects: const [
                   FadeEffect(
                     duration: BokunSpizeDurations.animation,
@@ -257,7 +257,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
             ),
             sliver: SliverToBoxAdapter(
               child: Animate(
-                delay: BokunSpizeDurations.stateTransitionStagger,
+                delay: BokunSpizeDurations.stateTransitionStagger * 4,
                 effects: const [
                   FadeEffect(
                     duration: BokunSpizeDurations.animation,
@@ -293,7 +293,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
             ),
             sliver: SliverToBoxAdapter(
               child: Animate(
-                delay: BokunSpizeDurations.stateTransitionStagger,
+                delay: BokunSpizeDurations.stateTransitionStagger * 5,
                 effects: const [
                   FadeEffect(
                     duration: BokunSpizeDurations.animation,
@@ -333,7 +333,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
             ),
             sliver: SliverToBoxAdapter(
               child: Animate(
-                delay: BokunSpizeDurations.stateTransitionStagger * 4,
+                delay: BokunSpizeDurations.stateTransitionStagger * 6,
                 effects: const [
                   FadeEffect(
                     duration: BokunSpizeDurations.animation,
@@ -364,7 +364,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
             ),
             sliver: SliverToBoxAdapter(
               child: Animate(
-                delay: BokunSpizeDurations.stateTransitionStagger,
+                delay: BokunSpizeDurations.stateTransitionStagger * 7,
                 effects: const [
                   FadeEffect(
                     duration: BokunSpizeDurations.animation,
@@ -400,7 +400,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
             ),
             sliver: SliverToBoxAdapter(
               child: Animate(
-                delay: BokunSpizeDurations.stateTransitionStagger,
+                delay: BokunSpizeDurations.stateTransitionStagger * 8,
                 effects: const [
                   FadeEffect(
                     duration: BokunSpizeDurations.animation,
