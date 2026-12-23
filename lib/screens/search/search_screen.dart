@@ -17,6 +17,7 @@ import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
 import '../../widgets/text_field_widget.dart';
 import 'search_controller.dart';
+// import 'widgets/search_empty.dart';
 import 'widgets/search_error.dart';
 import 'widgets/search_loading.dart';
 import 'widgets/search_success.dart';
@@ -316,7 +317,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
 
               ///
-              /// SUCCESS
+              /// SEARCH RESULTS
               ///
               if (meals.isNotEmpty)
                 SearchSuccess(
@@ -329,28 +330,17 @@ class _SearchScreenState extends State<SearchScreen> {
                   onDeleted: searchController.removeMeal,
                   onEditPressed: widget.onEditPressed,
                   onCopyPressed: widget.onCopyPressed,
-                ),
-
-              ///
-              /// EMPTY
-              ///
-              // if (!isLoading && meals.isEmpty && error == null)
-              //   SearchEmpty(
-              //     query: query,
-              //   ),
-
-              ///
-              /// LOADING
-              ///
-              if (isLoading) SearchLoading(),
-
-              ///
-              /// ERROR
-              ///
-              if (!isLoading && error != null)
+                )
+              else if (isLoading)
+                SearchLoading()
+              else if (error != null)
                 SearchError(
                   error: error,
                 ),
+              // else if (state.query.isNotEmpty)
+              //   SearchEmpty(
+              //     query: state.query,
+              //   ),
 
               ///
               /// BOTTOM SPACING
