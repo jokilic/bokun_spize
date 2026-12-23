@@ -19,6 +19,7 @@ import '../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import '../view_message/view_message_sheet.dart';
 import 'widgets/message_list_tile.dart';
 import 'widgets/messages_empty.dart';
+import 'widgets/messages_loading.dart';
 
 class MessagesSheet extends WatchingStatefulWidget {
   @override
@@ -74,13 +75,12 @@ class _MessagesSheetState extends State<MessagesSheet> {
 
   @override
   Widget build(BuildContext context) {
-    /// Listens to any changes in `contactMessages` from [Firebase]
-    final contactMessages =
-        watchStream<FirebaseService, List<ContactMessage>>(
-          (firebaseService) => firebaseService.listenToContactMessages(),
-          initialValue: const <ContactMessage>[],
-        ).data ??
-        const <ContactMessage>[];
+    final snapshot = watchStream<FirebaseService, List<ContactMessage>>(
+      (firebaseService) => firebaseService.listenToContactMessages(),
+      initialValue: const <ContactMessage>[],
+    );
+
+    final contactMessages = snapshot.data ?? const <ContactMessage>[];
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -244,12 +244,11 @@ class _MessagesSheetState extends State<MessagesSheet> {
                     isNotReplied: message.reply == null,
                   );
                 },
-              ),
-
-            ///
-            /// EMPTY
-            ///
-            if (contactMessages.isEmpty) MessagesEmpty(),
+              )
+            else if (snapshot.connectionState == ConnectionState.waiting)
+              MessagesLoading()
+            else
+              MessagesEmpty(),
 
             ///
             /// BOTTOM SPACING
