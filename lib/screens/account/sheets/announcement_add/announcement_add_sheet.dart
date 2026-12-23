@@ -230,9 +230,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                   ],
                   child: TextFieldWidget(
                     controller: announcementAddController.croatianTitleTextEditingController,
-                    // TODO: Add FocusNodes like in `AIAddMealScreen` or `EntranceRegister`
-                    // focusNode: mealController.nameFocusNode,
-                    // onSubmitted: (_) => mealController.caloriesFocusNode.requestFocus(),
+                    focusNode: announcementAddController.croatianTitleFocusNode,
+                    onSubmitted: (_) => announcementAddController.croatianBodyFocusNode.requestFocus(),
                     // TODO: Localize
                     title: 'Title',
                     // TODO: Localize
@@ -273,8 +272,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     minLines: 3,
                     maxLines: 3,
                     controller: announcementAddController.croatianBodyTextEditingController,
-                    // TODO: Add FocusNodes like in `AIAddMealScreen` or `EntranceRegister`
-                    // focusNode: mealController.textFocusNode,
+                    focusNode: announcementAddController.croatianBodyFocusNode,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
                     // TODO: Localize
@@ -347,9 +345,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                   ],
                   child: TextFieldWidget(
                     controller: announcementAddController.englishTitleTextEditingController,
-                    // TODO: Add FocusNodes like in `AIAddMealScreen` or `EntranceRegister`
-                    // focusNode: mealController.nameFocusNode,
-                    // onSubmitted: (_) => mealController.caloriesFocusNode.requestFocus(),
+                    focusNode: announcementAddController.englishTitleFocusNode,
+                    onSubmitted: (_) => announcementAddController.englishBodyFocusNode.requestFocus(),
                     // TODO: Localize
                     title: 'Title',
                     // TODO: Localize
@@ -390,8 +387,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     minLines: 3,
                     maxLines: 3,
                     controller: announcementAddController.englishBodyTextEditingController,
-                    // TODO: Add FocusNodes like in `AIAddMealScreen` or `EntranceRegister`
-                    // focusNode: mealController.textFocusNode,
+                    focusNode: announcementAddController.englishBodyFocusNode,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
                     // TODO: Localize

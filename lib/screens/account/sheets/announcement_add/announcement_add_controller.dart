@@ -32,6 +32,12 @@ class AnnouncementAddController extends ValueNotifier<bool> implements Disposabl
     englishBodyTextEditingController.dispose();
     croatianTitleTextEditingController.dispose();
     croatianBodyTextEditingController.dispose();
+
+    englishTitleFocusNode.dispose();
+    englishBodyFocusNode.dispose();
+    croatianTitleFocusNode.dispose();
+    croatianBodyFocusNode.dispose();
+
     super.dispose();
   }
 
@@ -43,6 +49,11 @@ class AnnouncementAddController extends ValueNotifier<bool> implements Disposabl
   late final englishBodyTextEditingController = TextEditingController();
   late final croatianTitleTextEditingController = TextEditingController();
   late final croatianBodyTextEditingController = TextEditingController();
+
+  late final englishTitleFocusNode = FocusNode();
+  late final englishBodyFocusNode = FocusNode();
+  late final croatianTitleFocusNode = FocusNode();
+  late final croatianBodyFocusNode = FocusNode();
 
   ///
   /// METHODS
