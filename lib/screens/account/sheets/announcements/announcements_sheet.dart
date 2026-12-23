@@ -23,7 +23,6 @@ import 'widgets/announcements_loading.dart';
 import 'widgets/announcements_success.dart';
 
 class AnnouncementsSheet extends WatchingWidget {
-  /// Returns the submitted announcement to the account screen
   Future<void> openAnnouncementAddSheet(BuildContext context) async {
     unawaited(
       HapticFeedback.lightImpact(),

@@ -8,12 +8,14 @@ import '../../../../../theme/extensions.dart';
 import '../../../../../util/date_time.dart';
 
 class MessageListTile extends StatelessWidget {
-  final ContactMessage message;
   final Function() onPressed;
+  final ContactMessage message;
+  final bool isNotReplied;
 
   const MessageListTile({
-    required this.message,
     required this.onPressed,
+    required this.message,
+    required this.isNotReplied,
   });
 
   @override
@@ -114,6 +116,28 @@ class MessageListTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
+                  ),
+                ),
+
+                ///
+                /// UNREAD ICON
+                ///
+                IconButton(
+                  onPressed: () {},
+                  icon: const PhosphorIcon(
+                    // TODO: Unread PhosphorIcon here
+                    PhosphorIconsBold.x,
+                    size: 22,
+                  ),
+                  style: IconButton.styleFrom(
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.all(10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                    foregroundColor: context.colors.text,
                   ),
                 ),
               ],

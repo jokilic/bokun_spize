@@ -9,7 +9,7 @@ import '../../../../models/notification/announcement.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/spacing.dart';
 
-// TODO: Work on this
+// TODO: Make this look like `AnnouncementAddSheet` (with comments and pretty much same code, we want to be consistent). Have titles and for the values just have 'readOnly' TextFields
 
 class ViewAnnouncementSheet extends StatelessWidget {
   final Announcement announcement;

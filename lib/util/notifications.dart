@@ -86,7 +86,7 @@ List<NotificationEntry> buildNotificationEntries(
         date: announcement.sentAt,
         sentAt: announcement.sentAt,
         icon: PhosphorIconsBold.megaphone,
-        color: context.colors.account,
+        color: context.colors.carbs,
         onPressed: () => openAnnouncementSheet(
           context,
           announcement: announcement,

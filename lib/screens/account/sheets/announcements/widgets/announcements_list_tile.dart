@@ -6,23 +6,17 @@ import '../../../../../theme/extensions.dart';
 
 class AnnouncementsListTile extends StatelessWidget {
   final Function() onPressed;
-  final Color color;
-  final IconData icon;
   final String title;
   final String body;
-  final int? bodyMaxLines;
   final String date;
   final String time;
 
   const AnnouncementsListTile({
     required this.onPressed,
-    required this.color,
-    required this.icon,
     required this.title,
     required this.body,
     required this.date,
     required this.time,
-    this.bodyMaxLines,
   });
 
   @override
@@ -57,9 +51,9 @@ class AnnouncementsListTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(100),
                 child: Container(
                   padding: const EdgeInsets.all(listTileIconRadius / 4),
-                  color: color,
+                  color: context.colors.carbs,
                   child: PhosphorIcon(
-                    icon,
+                    PhosphorIconsBold.megaphone,
                     color: context.colors.buttonText,
                     size: listTileIconRadius / 2,
                   ),
@@ -82,8 +76,8 @@ class AnnouncementsListTile extends StatelessWidget {
                     Text(
                       body,
                       style: context.textStyles.listTileSubtitle,
-                      maxLines: bodyMaxLines,
-                      overflow: bodyMaxLines == null ? null : TextOverflow.ellipsis,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 10),
                     Text.rich(

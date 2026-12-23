@@ -418,7 +418,7 @@ class AccountContent extends WatchingWidget {
                     accountController.openAnnouncementsSheet(context);
                   },
                   icon: PhosphorIconsBold.megaphone,
-                  iconBackgroundColor: context.colors.protein,
+                  iconBackgroundColor: context.colors.carbs,
                   title: 'notificationsAnnouncementsTitle'.tr(),
                   subtitle: 'announcementAdminSubtitle'.tr(),
                 ),

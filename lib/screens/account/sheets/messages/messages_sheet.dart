@@ -241,6 +241,8 @@ class _MessagesSheetState extends State<MessagesSheet> {
                       );
                     },
                     message: message,
+                    // TODO: Should be true if admin hasn't answered
+                    isNotReplied: false,
                   );
                 },
               ),

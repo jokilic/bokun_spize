@@ -1,9 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../../../../models/notification/announcement.dart';
-import '../../../../../theme/extensions.dart';
 import '../../../../../util/date_time.dart';
 import '../../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'announcements_list_tile.dart';
@@ -62,13 +60,10 @@ class AnnouncementsSuccess extends StatelessWidget {
           date: date,
           time: time,
         ),
-        icon: PhosphorIconsBold.megaphone,
         title: translation.title,
         body: translation.body,
         date: date,
         time: time,
-        color: context.colors.account,
-        bodyMaxLines: 3,
       );
     },
   );
