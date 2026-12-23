@@ -14,12 +14,11 @@ import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../util/typedefs.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
-import '../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import '../view_message/view_message_sheet.dart';
-import 'widgets/message_list_tile.dart';
 import 'widgets/messages_empty.dart';
 import 'widgets/messages_error.dart';
 import 'widgets/messages_loading.dart';
+import 'widgets/messages_success.dart';
 
 class MessagesSheet extends StatefulWidget {
   @override
@@ -72,51 +71,6 @@ class _MessagesSheetState extends State<MessagesSheet> {
 
     Navigator.of(context).pop<SupportReplyDraft>(
       (messageId: message.id, text: text),
-    );
-  }
-
-  /// Displays the current loading, error, empty or populated message list
-  Widget buildMessages(BuildContext context, AsyncSnapshot<List<ContactMessage>> snapshot) {
-    if (snapshot.hasError) {
-      return MessagesError();
-    }
-
-    if (snapshot.connectionState == ConnectionState.waiting) {
-      return MessagesLoading();
-    }
-
-    final contactMessages = snapshot.data ?? const <ContactMessage>[];
-    if (contactMessages.isEmpty) {
-      return MessagesEmpty();
-    }
-
-    return BokunSpizeAnimatedSliverList(
-      itemCount: contactMessages.length,
-      itemKey: (index) => ValueKey(
-        contactMessages[index].id,
-      ),
-      staggerOffset: 3,
-      findChildIndexCallback: (key) {
-        final index = contactMessages.indexWhere(
-          (message) => ValueKey(message.id) == key,
-        );
-        return index == -1 ? null : index;
-      },
-      itemBuilder: (context, index) {
-        final message = contactMessages[index];
-
-        return MessageListTile(
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            openViewMessageSheet(
-              context,
-              message: message,
-            );
-          },
-          message: message,
-          isNotReplied: message.reply == null,
-        );
-      },
     );
   }
 
@@ -258,7 +212,22 @@ class _MessagesSheetState extends State<MessagesSheet> {
           ///
           StreamBuilder<List<ContactMessage>>(
             stream: messagesStream,
-            builder: buildMessages,
+            builder: (context, snapshot) {
+              final contactMessages = snapshot.data ?? const <ContactMessage>[];
+
+              if (contactMessages.isNotEmpty) {
+                return MessagesSuccess(
+                  contactMessages: contactMessages,
+                  onMessagePressed: openViewMessageSheet,
+                );
+              } else if (snapshot.connectionState == ConnectionState.waiting) {
+                return MessagesLoading();
+              } else if (snapshot.hasError) {
+                return MessagesError();
+              } else {
+                return MessagesEmpty();
+              }
+            },
           ),
 
           ///
