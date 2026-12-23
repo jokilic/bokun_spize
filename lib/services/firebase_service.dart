@@ -136,31 +136,40 @@ class FirebaseService {
   Future<NotificationSettings> getAndRefreshNotificationSettings({
     required Locale locale,
   }) async {
-    /// Get current `NotificationSettings` from [Firebase]
-    final storedSettings = await getNotificationSettings();
-    final timezone = await getLocalTimezoneIdentifier(
-      fallback: storedSettings?.timezone ?? defaultTimezone,
-    );
-
-    final settings =
-        storedSettings ??
-        NotificationSettings.defaults(
-          timezone: timezone,
-          locale: locale.languageCode,
-        );
-    final synchronizedSettings = settings.copyWith(
-      timezone: timezone,
-      locale: locale.languageCode,
-    );
-
-    /// Update new `NotificationSettings` in [Firebase]
-    if (storedSettings == null || storedSettings.timezone != timezone || storedSettings.locale != locale.languageCode) {
-      await writeNotificationSettings(
-        settings: synchronizedSettings,
+    try {
+      /// Get current `NotificationSettings` from [Firebase]
+      final storedSettings = await getNotificationSettings();
+      final timezone = await getLocalTimezoneIdentifier(
+        fallback: storedSettings?.timezone ?? defaultTimezone,
       );
-    }
 
-    return synchronizedSettings;
+      final settings =
+          storedSettings ??
+          NotificationSettings.defaults(
+            timezone: timezone,
+            locale: locale.languageCode,
+          );
+      final synchronizedSettings = settings.copyWith(
+        timezone: timezone,
+        locale: locale.languageCode,
+      );
+
+      /// Update new `NotificationSettings` in [Firebase]
+      if (storedSettings == null || storedSettings.timezone != timezone || storedSettings.locale != locale.languageCode) {
+        await writeNotificationSettings(
+          settings: synchronizedSettings,
+        );
+      }
+
+      return synchronizedSettings;
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Refreshing notification settings failed',
+      );
+      rethrow;
+    }
   }
 
   /// Fetches notification settings for the current user
@@ -295,10 +304,11 @@ class FirebaseService {
       );
 
       return parseContactReply(response.data);
-    } on FirebaseFunctionsException catch (error) {
+    } catch (error, stackTrace) {
       log(
         'Saving the support reply failed',
-        error: error.code,
+        error: error is FirebaseException ? error.code : error.runtimeType,
+        stackTrace: stackTrace,
       );
       return null;
     }
@@ -342,55 +352,73 @@ class FirebaseService {
 
   /// Fetches the latest published announcements once, newest first
   Future<List<Announcement>> getAnnouncements() async {
-    final snapshot = await firestore.collection('announcements').orderBy('sentAt', descending: true).limit(latestEntriesLimit).get();
+    try {
+      final snapshot = await firestore.collection('announcements').orderBy('sentAt', descending: true).limit(latestEntriesLimit).get();
 
-    return snapshot.docs
-        .map(
-          (document) => Announcement.fromMap(
-            document.data(),
-            id: document.id,
-          ),
-        )
-        .toList();
+      return snapshot.docs
+          .map(
+            (document) => Announcement.fromMap(
+              document.data(),
+              id: document.id,
+            ),
+          )
+          .toList();
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Fetching announcements failed',
+      );
+      rethrow;
+    }
   }
 
   /// Fetches the current user's latest daily summaries once
   Future<List<DailySummary>> getDailySummaries() async {
-    final uid = userUid;
-    if (uid == null) {
-      return const [];
+    try {
+      final uid = userUid;
+      if (uid == null) {
+        return const [];
+      }
+
+      final snapshot = await firestore
+          .collection('users')
+          .doc(uid)
+          .collection('notificationDailySummaries')
+          .orderBy(
+            'summaryAt',
+            descending: true,
+          )
+          .limit(latestEntriesLimit)
+          .get();
+
+      return snapshot.docs
+          .map(
+            (document) => DailySummary.fromMap(
+              document.data(),
+              id: document.id,
+            ),
+          )
+          .toList();
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Fetching daily summaries failed',
+      );
+      rethrow;
     }
-
-    final snapshot = await firestore
-        .collection('users')
-        .doc(uid)
-        .collection('notificationDailySummaries')
-        .orderBy(
-          'summaryAt',
-          descending: true,
-        )
-        .limit(latestEntriesLimit)
-        .get();
-
-    return snapshot.docs
-        .map(
-          (document) => DailySummary.fromMap(
-            document.data(),
-            id: document.id,
-          ),
-        )
-        .toList();
   }
 
   /// Deletes a `dailySummary` belonging to the current user from [Firebase]
   Future<bool> deleteDailySummary({required DailySummary dailySummary}) async {
-    final user = auth.currentUser;
-
-    if (user == null) {
-      return false;
-    }
-
     try {
+      final user = auth.currentUser;
+
+      if (user == null) {
+        return false;
+      }
+
       await firestore.collection('users').doc(user.uid).collection('notificationDailySummaries').doc(dailySummary.id).delete();
 
       return true;
@@ -408,43 +436,53 @@ class FirebaseService {
 
   /// Fetches the current user's latest support replies once
   Future<List<SupportReply>> getSupportReplies() async {
-    final uid = userUid;
-    if (uid == null) {
-      return const [];
+    try {
+      final uid = userUid;
+      if (uid == null) {
+        return const [];
+      }
+
+      final snapshot = await supportRepliesFor(uid)
+          .orderBy(
+            'sentAt',
+            descending: true,
+          )
+          .limit(latestEntriesLimit)
+          .get();
+
+      return snapshot.docs
+          .map(
+            (document) => SupportReply.fromMap(
+              document.data(),
+              id: document.id,
+            ),
+          )
+          .toList();
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Fetching support replies failed',
+      );
+      rethrow;
     }
-
-    final snapshot = await supportRepliesFor(uid)
-        .orderBy(
-          'sentAt',
-          descending: true,
-        )
-        .limit(latestEntriesLimit)
-        .get();
-
-    return snapshot.docs
-        .map(
-          (document) => SupportReply.fromMap(
-            document.data(),
-            id: document.id,
-          ),
-        )
-        .toList();
   }
 
   /// Removes a support reply from the current user's history
   Future<bool> deleteSupportReply({required SupportReply supportReply}) async {
-    final uid = userUid;
-    if (uid == null) {
-      return false;
-    }
-
     try {
+      final uid = userUid;
+      if (uid == null) {
+        return false;
+      }
+
       await supportRepliesFor(uid).doc(supportReply.id).delete();
       return true;
-    } on FirebaseException catch (error) {
+    } catch (error, stackTrace) {
       log(
         'Deleting the support reply failed',
-        error: error.code,
+        error: error is FirebaseException ? error.code : error.runtimeType,
+        stackTrace: stackTrace,
       );
       return false;
     }
@@ -452,15 +490,24 @@ class FirebaseService {
 
   /// Removes user-scoped resources before logging out of [Firebase]
   Future<void> logOut() async {
-    final wasSignedIn = auth.currentUser != null;
+    try {
+      final wasSignedIn = auth.currentUser != null;
 
-    await beforeSignOut?.call();
-    await auth.signOut();
+      await beforeSignOut?.call();
+      await auth.signOut();
 
-    if (wasSignedIn) {
-      unawaited(
-        analytics.logLogout(),
+      if (wasSignedIn) {
+        unawaited(
+          analytics.logLogout(),
+        );
+      }
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Signing out failed',
       );
+      rethrow;
     }
   }
 
@@ -942,46 +989,51 @@ class FirebaseService {
     required User? user,
     required String? providerName,
   }) async {
-    if (user == null) {
-      return;
-    }
-
-    final displayName = user.displayName?.trim();
-    final fallbackName = providerName?.trim();
-    final name = (displayName?.isNotEmpty ?? false)
-        ? displayName
-        : (fallbackName?.isNotEmpty ?? false)
-        ? fallbackName
-        : null;
-
-    final document = firestore.collection('users').doc(user.uid);
-    final registeredAt = user.metadata.creationTime ?? DateTime.now();
-
-    await firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(document);
-      final data = snapshot.data();
-      final existingUserMetrics = data != null ? UserMetrics.fromMap(data) : null;
-      final existingName = existingUserMetrics?.name?.trim();
-      final hasExistingName = existingName != null && existingName.isNotEmpty;
-      final hasExistingRegistrationDate = existingUserMetrics?.registeredAt != null;
-
-      if (hasExistingName && hasExistingRegistrationDate) {
+    try {
+      if (user == null) {
         return;
       }
 
-      final userMetrics = UserMetrics(
-        registeredAt: existingUserMetrics?.registeredAt ?? registeredAt,
-        name: hasExistingName ? existingName : name,
-      );
+      final displayName = user.displayName?.trim();
+      final fallbackName = providerName?.trim();
+      final name = (displayName?.isNotEmpty ?? false)
+          ? displayName
+          : (fallbackName?.isNotEmpty ?? false)
+          ? fallbackName
+          : null;
 
-      transaction.set(
-        document,
-        userMetrics.toMap(
-          includeMetrics: false,
-        ),
-        SetOptions(merge: true),
-      );
-    });
+      final document = firestore.collection('users').doc(user.uid);
+      final registeredAt = user.metadata.creationTime ?? DateTime.now();
+
+      await firestore.runTransaction((transaction) async {
+        final snapshot = await transaction.get(document);
+        final data = snapshot.data();
+        final existingUserMetrics = data != null ? UserMetrics.fromMap(data) : null;
+        final existingName = existingUserMetrics?.name?.trim();
+        final hasExistingName = existingName != null && existingName.isNotEmpty;
+        final hasExistingRegistrationDate = existingUserMetrics?.registeredAt != null;
+
+        if (hasExistingName && hasExistingRegistrationDate) {
+          return;
+        }
+
+        final userMetrics = UserMetrics(
+          registeredAt: existingUserMetrics?.registeredAt ?? registeredAt,
+          name: hasExistingName ? existingName : name,
+        );
+
+        transaction.set(
+          document,
+          userMetrics.toMap(
+            includeMetrics: false,
+          ),
+          SetOptions(merge: true),
+        );
+      });
+    } catch (error, stackTrace) {
+      log('Saving user metadata failed', error: error, stackTrace: stackTrace);
+      rethrow;
+    }
   }
 
   /// Requests durable deletion of the current user's account and signs out locally
@@ -1120,71 +1172,98 @@ class FirebaseService {
     required String? email,
     required String? password,
   }) async {
-    if (email == null || password == null) {
-      log(
-        'Email reauthentication failed',
-        error: 'Email and password are required',
+    try {
+      if (email == null || password == null) {
+        log(
+          'Email reauthentication failed',
+          error: 'Email and password are required',
+        );
+        return false;
+      }
+
+      final credential = EmailAuthProvider.credential(
+        email: email,
+        password: password,
+      );
+      final userCredential = await user.reauthenticateWithCredential(credential);
+
+      return userCredential.user != null;
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Email reauthentication failed',
       );
       return false;
     }
-
-    final credential = EmailAuthProvider.credential(
-      email: email,
-      password: password,
-    );
-    final userCredential = await user.reauthenticateWithCredential(credential);
-
-    return userCredential.user != null;
   }
 
   /// Reauthenticates a Google user
   Future<bool> reauthenticateWithGoogle(User user) async {
-    await googleSignIn.initialize();
+    try {
+      await googleSignIn.initialize();
 
-    if (!googleSignIn.supportsAuthenticate()) {
+      if (!googleSignIn.supportsAuthenticate()) {
+        return false;
+      }
+
+      final googleUser = await googleSignIn.authenticate();
+      final idToken = googleUser.authentication.idToken;
+
+      if (idToken == null || idToken.isEmpty) {
+        return false;
+      }
+
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+      final userCredential = await user.reauthenticateWithCredential(credential);
+
+      return userCredential.user != null;
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Google reauthentication failed',
+      );
       return false;
     }
-
-    final googleUser = await googleSignIn.authenticate();
-    final idToken = googleUser.authentication.idToken;
-
-    if (idToken == null || idToken.isEmpty) {
-      return false;
-    }
-
-    final credential = GoogleAuthProvider.credential(idToken: idToken);
-    final userCredential = await user.reauthenticateWithCredential(credential);
-
-    return userCredential.user != null;
   }
 
   /// Reauthenticates an Apple user and returns Apple authorization code
   Future<ReauthenticationResult> reauthenticateWithApple(User user) async {
-    final appleCredential = await SignInWithApple.getAppleIDCredential(
-      scopes: [
-        AppleIDAuthorizationScopes.email,
-        AppleIDAuthorizationScopes.fullName,
-      ],
-    );
-    final identityToken = appleCredential.identityToken;
-
-    if (identityToken == null || identityToken.isEmpty) {
-      return (
-        success: false,
-        appleAuthorizationCode: null,
+    try {
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
       );
+      final identityToken = appleCredential.identityToken;
+
+      if (identityToken == null || identityToken.isEmpty) {
+        return (
+          success: false,
+          appleAuthorizationCode: null,
+        );
+      }
+
+      final credential = OAuthProvider('apple.com').credential(
+        idToken: identityToken,
+        accessToken: appleCredential.authorizationCode,
+      );
+      final userCredential = await user.reauthenticateWithCredential(credential);
+
+      return (
+        success: userCredential.user != null,
+        appleAuthorizationCode: appleCredential.authorizationCode,
+      );
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Apple reauthentication failed',
+      );
+      return (success: false, appleAuthorizationCode: null);
     }
-
-    final credential = OAuthProvider('apple.com').credential(
-      idToken: identityToken,
-      accessToken: appleCredential.authorizationCode,
-    );
-    final userCredential = await user.reauthenticateWithCredential(credential);
-
-    return (
-      success: userCredential.user != null,
-      appleAuthorizationCode: appleCredential.authorizationCode,
-    );
   }
 
   ///
@@ -1219,14 +1298,14 @@ class FirebaseService {
 
   /// Listens for real-time changes to `userMetrics` in the current user's document in [Firebase]
   Stream<UserMetrics?> listenToUserMetrics() async* {
-    final user = auth.currentUser;
-
-    if (user == null) {
-      yield null;
-      return;
-    }
-
     try {
+      final user = auth.currentUser;
+
+      if (user == null) {
+        yield null;
+        return;
+      }
+
       final document = firestore.collection('users').doc(user.uid);
 
       await for (final snapshot in document.snapshots()) {
@@ -1499,49 +1578,58 @@ class FirebaseService {
     required DateTime date,
     required String languageCode,
   }) async* {
-    final user = auth.currentUser;
+    try {
+      final user = auth.currentUser;
 
-    if (user == null) {
-      throw StateError('User is not authenticated');
-    }
+      if (user == null) {
+        throw StateError('User is not authenticated');
+      }
 
-    final startOfDay = DateTime(
-      date.year,
-      date.month,
-      date.day,
-    );
-    final startOfNextDay = DateTime(
-      date.year,
-      date.month,
-      date.day + 1,
-    );
+      final startOfDay = DateTime(
+        date.year,
+        date.month,
+        date.day,
+      );
+      final startOfNextDay = DateTime(
+        date.year,
+        date.month,
+        date.day + 1,
+      );
 
-    Query<Map<String, dynamic>> query = firestore.collection('users').doc(user.uid).collection('meals');
+      Query<Map<String, dynamic>> query = firestore.collection('users').doc(user.uid).collection('meals');
 
-    query = query
-        .where(
-          'mealDateTime',
-          isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
-        )
-        .where(
-          'mealDateTime',
-          isLessThan: Timestamp.fromDate(startOfNextDay),
-        )
-        .orderBy(
-          'mealDateTime',
-          descending: true,
-        );
-
-    await for (final snapshot in query.snapshots()) {
-      yield snapshot.docs
-          .map(
-            (document) => parseMealDocument(
-              document,
-              languageCode: languageCode,
-            ),
+      query = query
+          .where(
+            'mealDateTime',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
           )
-          .whereType<Meal>()
-          .toList();
+          .where(
+            'mealDateTime',
+            isLessThan: Timestamp.fromDate(startOfNextDay),
+          )
+          .orderBy(
+            'mealDateTime',
+            descending: true,
+          );
+
+      await for (final snapshot in query.snapshots()) {
+        yield snapshot.docs
+            .map(
+              (document) => parseMealDocument(
+                document,
+                languageCode: languageCode,
+              ),
+            )
+            .whereType<Meal>()
+            .toList();
+      }
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Listening to meals failed',
+      );
+      rethrow;
     }
   }
 
@@ -1579,8 +1667,17 @@ class FirebaseService {
 
   /// Asks the backend whether the user has a free attempt or an active subscription
   Future<bool> checkAIMealAccess() async {
-    final response = await functions.httpsCallable('checkAIMealAccess').call();
-    return response.data as bool;
+    try {
+      final response = await functions.httpsCallable('checkAIMealAccess').call();
+      return response.data as bool;
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Checking AI meal access failed',
+      );
+      return false;
+    }
   }
 
   /// Fetches and validates the server's weekly limit settings
@@ -1626,75 +1723,98 @@ class FirebaseService {
     List<Timestamp>? completed;
     Timer? weekReset;
 
-    /// Recalculates the allowance after a usage snapshot or at the next Monday in Zagreb
-    void updateAllowance() {
+    /// Marks usage as unknown until the next successful snapshot
+    void handleUsageError(Object error, StackTrace stackTrace) {
       weekReset?.cancel();
-      final attempts = completed;
-
-      if (attempts == null) {
-        updates.add((
-          weeklyLimitEnabled: true,
-          remainingFreeAICalls: null,
-        ));
-        return;
-      }
-
-      final now = inTimezone(DateTime.now(), defaultTimezone);
-      final daysSinceMonday = now.weekday - DateTime.monday;
-      final weekStart = dateTimeInTimezone(defaultTimezone, now.year, now.month, now.day - daysSinceMonday);
-      final nextWeekStart = dateTimeInTimezone(defaultTimezone, now.year, now.month, now.day - daysSinceMonday + 7);
-
-      final used = attempts
-          .where(
-            (attempt) => !attempt.toDate().isBefore(weekStart),
-          )
-          .length;
-
-      updates.add(
-        (
-          weeklyLimitEnabled: true,
-          remainingFreeAICalls: (weeklyLimit - used).clamp(0, weeklyLimit),
-        ),
-      );
-
-      weekReset = Timer(
-        nextWeekStart.difference(now),
-        updateAllowance,
+      completed = null;
+      updates.add((
+        weeklyLimitEnabled: true,
+        remainingFreeAICalls: null,
+      ));
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'listen_ai_meal_allowance_usage',
       );
     }
 
-    final lifecycleListener = AppLifecycleListener(
-      onResume: updateAllowance,
-    );
-    final usageSubscription = firestore
-        .collection('users')
-        .doc(uid)
-        .collection('weeklyAIMealTriggers')
-        .doc('successful')
-        .snapshots(includeMetadataChanges: true)
-        .listen(
-          (snapshot) {
-            completed = !snapshot.exists && snapshot.metadata.isFromCache ? null : (snapshot.data()?['done'] as List<Object?>? ?? const []).whereType<Timestamp>().toList();
-            updateAllowance();
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            completed = null;
-            updateAllowance();
-            reportHandledError(
-              error: error,
-              stackTrace: stackTrace,
-              reason: 'listen_ai_meal_allowance_usage',
-            );
-          },
+    /// Recalculates the allowance after a usage snapshot or at the next Monday in Zagreb
+    void updateAllowance() {
+      weekReset?.cancel();
+      try {
+        final attempts = completed;
+
+        if (attempts == null) {
+          updates.add((
+            weeklyLimitEnabled: true,
+            remainingFreeAICalls: null,
+          ));
+          return;
+        }
+
+        final now = inTimezone(DateTime.now(), defaultTimezone);
+        final daysSinceMonday = now.weekday - DateTime.monday;
+        final weekStart = dateTimeInTimezone(defaultTimezone, now.year, now.month, now.day - daysSinceMonday);
+        final nextWeekStart = dateTimeInTimezone(defaultTimezone, now.year, now.month, now.day - daysSinceMonday + 7);
+
+        final used = attempts
+            .where(
+              (attempt) => !attempt.toDate().isBefore(weekStart),
+            )
+            .length;
+
+        updates.add(
+          (
+            weeklyLimitEnabled: true,
+            remainingFreeAICalls: (weeklyLimit - used).clamp(0, weeklyLimit),
+          ),
         );
 
+        weekReset = Timer(
+          nextWeekStart.difference(now),
+          updateAllowance,
+        );
+      } catch (error, stackTrace) {
+        handleUsageError(error, stackTrace);
+      }
+    }
+
+    AppLifecycleListener? lifecycleListener;
+    StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? usageSubscription;
     try {
+      lifecycleListener = AppLifecycleListener(
+        onResume: updateAllowance,
+      );
+      usageSubscription = firestore.collection('users').doc(uid).collection('weeklyAIMealTriggers').doc('successful').snapshots(includeMetadataChanges: true).listen(
+        (snapshot) {
+          try {
+            completed = !snapshot.exists && snapshot.metadata.isFromCache ? null : (snapshot.data()?['done'] as List<Object?>? ?? const []).whereType<Timestamp>().toList();
+            updateAllowance();
+          } catch (error, stackTrace) {
+            handleUsageError(error, stackTrace);
+          }
+        },
+        onError: handleUsageError,
+      );
+
       yield* updates.stream.distinct();
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Listening to AI meal allowance failed',
+      );
+      yield null;
     } finally {
-      lifecycleListener.dispose();
+      lifecycleListener?.dispose();
       weekReset?.cancel();
-      await usageSubscription.cancel();
-      await updates.close();
+      try {
+        await usageSubscription?.cancel();
+      } catch (error, stackTrace) {
+        log('Canceling AI meal allowance listener failed', error: error, stackTrace: stackTrace);
+      } finally {
+        unawaited(updates.close());
+      }
     }
   }
 
@@ -2036,13 +2156,6 @@ class FirebaseService {
         imageStoragePath: storagePath,
         imageBlurHash: await imageBlurHashFuture,
       );
-    } on FirebaseException catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
-        error: error,
-        stackTrace: stackTrace,
-        message: 'Uploading meal image failed',
-      );
-      return null;
     } catch (error, stackTrace) {
       logAndReportFirebaseFailure(
         error: error,
@@ -2056,27 +2169,19 @@ class FirebaseService {
   /// Deletes an uploaded meal image when it is no longer needed
   Future<bool> deleteMealImage({required String imageStoragePath}) async {
     try {
-      await storage.ref(imageStoragePath).delete();
+      try {
+        await storage.ref(imageStoragePath).delete();
+      } on FirebaseException catch (error) {
+        if (error.code != 'object-not-found') {
+          rethrow;
+        }
+      }
 
       await cache.removeMealImageDownloadUrl(
         imageStoragePath: imageStoragePath,
       );
 
       return true;
-    } on FirebaseException catch (error) {
-      if (error.code == 'object-not-found') {
-        await cache.removeMealImageDownloadUrl(
-          imageStoragePath: imageStoragePath,
-        );
-
-        return true;
-      }
-
-      log(
-        'Deleting meal image failed',
-        error: error,
-      );
-      return false;
     } catch (error) {
       log(
         'Deleting meal image failed',
@@ -2125,29 +2230,38 @@ class FirebaseService {
     required DateTime before,
     required String? beforeId,
   }) async {
-    final user = auth.currentUser;
-    if (user == null) {
+    try {
+      final user = auth.currentUser;
+      if (user == null) {
+        return null;
+      }
+
+      // Only the initial query can split measurements with identical timestamps
+      // A timestamp alone skips the entire previously loaded midnight boundary
+      final snapshot = await firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('weightTracks')
+          .orderBy('dateTime', descending: true)
+          .orderBy(FieldPath.documentId, descending: true)
+          .startAfter([
+            Timestamp.fromDate(before),
+            if (beforeId != null) beforeId,
+          ])
+          .endAt(
+            [Timestamp.fromDate(start)],
+          )
+          .get();
+
+      return snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();
+    } catch (error, stackTrace) {
+      logAndReportFirebaseFailure(
+        error: error,
+        stackTrace: stackTrace,
+        message: 'Fetching weight tracks in range failed',
+      );
       return null;
     }
-
-    // Only the initial query can split measurements with identical timestamps
-    // A timestamp alone skips the entire previously loaded midnight boundary
-    final snapshot = await firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('weightTracks')
-        .orderBy('dateTime', descending: true)
-        .orderBy(FieldPath.documentId, descending: true)
-        .startAfter([
-          Timestamp.fromDate(before),
-          if (beforeId != null) beforeId,
-        ])
-        .endAt(
-          [Timestamp.fromDate(start)],
-        )
-        .get();
-
-    return snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();
   }
 
   /// Adds a new `weightTrack` into [Firebase]
