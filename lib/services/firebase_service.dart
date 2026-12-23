@@ -281,7 +281,7 @@ class FirebaseService {
         'Listening to contact messages failed',
         error: error,
       );
-      yield const <ContactMessage>[];
+      rethrow;
     }
   }
 

@@ -211,6 +211,8 @@
     "accountMessagesSubtitle": "See user messages",
     "messagesEmptyTitle": "No user messages",
     "messagesEmptySubtitle": "Try again later",
+    "messagesErrorTitle": "Couldn't load messages",
+    "messagesErrorSubtitle": "Try again later",
     "accountAnnouncementsTitle": "Announcements",
     "accountAnnouncementsSubtitle": "App related news",
     "announcementEmptyTitle": "No announcements yet",
