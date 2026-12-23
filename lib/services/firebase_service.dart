@@ -266,7 +266,8 @@ class FirebaseService {
   }
 
   /// Watches the latest contact messages, newest first
-  Stream<List<ContactMessage>> listenToContactMessages() async* {
+  /// Emits null on failure and an empty list when there are no messages
+  Stream<List<ContactMessage>?> listenToContactMessages() async* {
     try {
       final query = firestore.collection('contactMessages').orderBy('createdAt', descending: true).limit(latestEntriesLimit);
 
@@ -281,7 +282,7 @@ class FirebaseService {
         'Listening to contact messages failed',
         error: error,
       );
-      rethrow;
+      yield null;
     }
   }
 
