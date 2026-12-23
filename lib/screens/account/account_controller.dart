@@ -339,12 +339,9 @@ class AccountController extends ValueNotifier<SettingsValues> {
 
     /// Generate message for snackbar
     final message = switch (result) {
-      // TODO: Localize
-      AnnouncementPublishResult.published => 'Announcement published',
-      // TODO: Localize
-      AnnouncementPublishResult.pushUnconfirmed => 'Published, but some push notifications could not be confirmed',
-      // TODO: Localize
-      AnnouncementPublishResult.publicationUnconfirmed => 'Could not confirm publication. Check Announcements before trying again',
+      AnnouncementPublishResult.published => 'announcementPublishResultPublished'.tr(),
+      AnnouncementPublishResult.pushUnconfirmed => 'announcementPublishResultPushUnconfirmed'.tr(),
+      AnnouncementPublishResult.publicationUnconfirmed => 'announcementPublishResultPublishUnconfirmed'.tr(),
     };
 
     /// Show snackbar with publish result

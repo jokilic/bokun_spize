@@ -73,12 +73,11 @@ Future<void> openAnnouncementSheet(
     context.locale.languageCode,
   );
 
-  await showBlurredModalBottomSheet<void>(
+  await showBlurredModalBottomSheet(
     context: context,
     builder: (_) => ViewNotificationSheet(
       title: translation.title,
-      // TODO: Localize
-      bodyTitle: 'Message',
+      bodyTitle: 'message'.tr(),
       body: translation.body,
       date: announcement.sentAt,
       sentAt: announcement.sentAt,

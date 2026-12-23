@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -137,8 +138,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                     ///
                     Expanded(
                       child: Text(
-                        // TODO: Localize
-                        'Preview',
+                        'viewAnnouncementTitle'.tr(),
                         style: context.textStyles.sheetTitle,
                         textAlign: TextAlign.center,
                       ),
@@ -240,8 +240,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   ),
                 ],
                 child: Text(
-                  // TODO: Localize
-                  'Croatian',
+                  'croatian'.tr(),
                   style: context.textStyles.sectionTitle,
                 ),
               ),
@@ -274,8 +273,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                 child: TextFieldWidget(
                   controller: croatianTitleTextEditingController,
                   readOnly: true,
-                  // TODO: Localize
-                  title: 'Title',
+                  title: 'title'.tr(),
                   textColor: context.colors.text,
                 ),
               ),
@@ -315,8 +313,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   readOnly: true,
                   keyboardType: TextInputType.multiline,
                   textInputAction: TextInputAction.newline,
-                  // TODO: Localize
-                  title: 'Content',
+                  title: 'content'.tr(),
                   textColor: context.colors.text,
                 ),
               ),
@@ -350,8 +347,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   ),
                 ],
                 child: Text(
-                  // TODO: Localize
-                  'English',
+                  'english'.tr(),
                   style: context.textStyles.sectionTitle,
                 ),
               ),
@@ -384,8 +380,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                 child: TextFieldWidget(
                   controller: englishTitleTextEditingController,
                   readOnly: true,
-                  // TODO: Localize
-                  title: 'Title',
+                  title: 'title'.tr(),
                   textColor: context.colors.text,
                 ),
               ),
@@ -425,8 +420,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   readOnly: true,
                   keyboardType: TextInputType.multiline,
                   textInputAction: TextInputAction.newline,
-                  // TODO: Localize
-                  title: 'Content',
+                  title: 'content'.tr(),
                   textColor: context.colors.text,
                 ),
               ),

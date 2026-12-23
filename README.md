@@ -5,13 +5,10 @@
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
-- [ ] Finish up `AnnouncementsSheet`
-- [ ] Delete announcments
-- [ ] Implement anouncement notifications
+- [ ] Replace all `CircularProgressIndicators()`
+- [ ] Test staggered animations
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
-- [ ] Test staggered animations
-- [ ] Replace all `CircularProgressIndicators()`
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database

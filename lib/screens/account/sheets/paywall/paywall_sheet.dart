@@ -27,7 +27,9 @@ class PaywallSheetState extends State<PaywallSheet> {
     super.initState();
 
     registerIfNotInitialized<PaywallController>(
-      () => PaywallController(subscriptions: getIt.get<SubscriptionsService>()),
+      () => PaywallController(
+        subscriptions: getIt.get<SubscriptionsService>(),
+      ),
       afterRegister: (controller) => controller.init(),
     );
   }
