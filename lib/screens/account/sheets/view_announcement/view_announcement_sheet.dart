@@ -21,17 +21,15 @@ class ViewAnnouncementSheet extends StatefulWidget {
     required this.time,
   });
 
-  /// Creates the state that owns the read-only text controllers
   @override
   State<ViewAnnouncementSheet> createState() => ViewAnnouncementSheetState();
 }
 
 class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
-  static const languages = {'hr': 'Croatian', 'en': 'English'};
-
-  final controllers = {
-    for (final locale in languages.keys) locale: (title: TextEditingController(), body: TextEditingController()),
-  };
+  late final croatianTitleTextEditingController = TextEditingController();
+  late final croatianBodyTextEditingController = TextEditingController();
+  late final englishTitleTextEditingController = TextEditingController();
+  late final englishBodyTextEditingController = TextEditingController();
 
   /// Loads both translations for the preview
   @override
@@ -44,6 +42,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
   @override
   void didUpdateWidget(ViewAnnouncementSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
+
     if (oldWidget.announcement != widget.announcement) {
       loadTranslations();
     }
@@ -51,20 +50,23 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
 
   /// Copies each translation into its title and content fields
   void loadTranslations() {
-    for (final entry in controllers.entries) {
-      final translation = widget.announcement.forLanguage(entry.key);
-      entry.value.title.text = translation.title;
-      entry.value.body.text = translation.body;
-    }
+    final croatian = widget.announcement.forLanguage('hr');
+    final english = widget.announcement.forLanguage('en');
+
+    croatianTitleTextEditingController.text = croatian.title;
+    croatianBodyTextEditingController.text = croatian.body;
+    englishTitleTextEditingController.text = english.title;
+    englishBodyTextEditingController.text = english.body;
   }
 
-  /// Releases the text controllers when the preview closes
+  /// Disposes the text controllers when the preview closes
   @override
   void dispose() {
-    for (final fields in controllers.values) {
-      fields.title.dispose();
-      fields.body.dispose();
-    }
+    croatianTitleTextEditingController.dispose();
+    croatianBodyTextEditingController.dispose();
+    englishTitleTextEditingController.dispose();
+    englishBodyTextEditingController.dispose();
+
     super.dispose();
   }
 
@@ -214,115 +216,216 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
             child: SizedBox(height: 10),
           ),
 
-          for (final language in languages.entries) ...[
-            ///
-            /// LANGUAGE TITLE
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 4,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 8),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: Text(
-                    language.value,
-                    style: context.textStyles.sectionTitle,
+          ///
+          /// CROATIAN TITLE
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger * 4,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
                   ),
+                  MoveEffect(
+                    begin: Offset(0, 8),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: Text(
+                  'Croatian',
+                  style: context.textStyles.sectionTitle,
                 ),
               ),
             ),
+          ),
 
-            ///
-            /// TEXT FIELD TITLE
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 12),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: TextFieldWidget(
-                    controller: controllers[language.key]!.title,
-                    readOnly: true,
-                    title: 'Title',
-                    textColor: context.colors.text,
+          ///
+          /// CROATIAN TEXT FIELD TITLE
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
                   ),
+                  MoveEffect(
+                    begin: Offset(0, 12),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: TextFieldWidget(
+                  controller: croatianTitleTextEditingController,
+                  readOnly: true,
+                  title: 'Title',
+                  textColor: context.colors.text,
                 ),
               ),
             ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 8),
-            ),
+          ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 8),
+          ),
 
-            ///
-            /// TEXT FIELD BODY
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 12),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: TextFieldWidget(
-                    minLines: 3,
-                    maxLines: 3,
-                    controller: controllers[language.key]!.body,
-                    readOnly: true,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
-                    title: 'Content',
-                    textColor: context.colors.text,
+          ///
+          /// CROATIAN TEXT FIELD BODY
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
                   ),
+                  MoveEffect(
+                    begin: Offset(0, 12),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: TextFieldWidget(
+                  minLines: 3,
+                  maxLines: 3,
+                  controller: croatianBodyTextEditingController,
+                  readOnly: true,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  title: 'Content',
+                  textColor: context.colors.text,
                 ),
               ),
             ),
-            if (language.key != languages.keys.last)
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 16),
+          ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 16),
+          ),
+
+          ///
+          /// ENGLISH TITLE
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger * 4,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 8),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: Text(
+                  'English',
+                  style: context.textStyles.sectionTitle,
+                ),
               ),
-          ],
+            ),
+          ),
+
+          ///
+          /// ENGLISH TEXT FIELD TITLE
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 12),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: TextFieldWidget(
+                  controller: englishTitleTextEditingController,
+                  readOnly: true,
+                  title: 'Title',
+                  textColor: context.colors.text,
+                ),
+              ),
+            ),
+          ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 8),
+          ),
+
+          ///
+          /// ENGLISH TEXT FIELD BODY
+          ///
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: marginHorizontal,
+              vertical: 8,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Animate(
+                delay: BokunSpizeDurations.stateTransitionStagger,
+                effects: const [
+                  FadeEffect(
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOut,
+                  ),
+                  MoveEffect(
+                    begin: Offset(0, 12),
+                    end: Offset.zero,
+                    duration: BokunSpizeDurations.animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ],
+                child: TextFieldWidget(
+                  minLines: 3,
+                  maxLines: 3,
+                  controller: englishBodyTextEditingController,
+                  readOnly: true,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  title: 'Content',
+                  textColor: context.colors.text,
+                ),
+              ),
+            ),
+          ),
 
           ///
           /// BOTTOM SPACING
