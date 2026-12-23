@@ -49,9 +49,10 @@ class AccountContent extends WatchingWidget {
     final theme = state.theme;
 
     /// Listens to any changes in `userMetrics` from [Firebase]
-    final userMetrics = watchStream<FirebaseService, UserMetrics?>(
+    final userMetricsSnapshot = watchStream<FirebaseService, UserMetrics?>(
       (firebaseService) => firebaseService.listenToUserMetrics(),
-    ).data;
+    );
+    final userMetrics = userMetricsSnapshot.data;
 
     final email = firebaseService.userEmail;
     final name = userMetrics?.name;
@@ -391,173 +392,148 @@ class AccountContent extends WatchingWidget {
                 subtitle: 'accountContactMeSubtitle'.tr(),
               ),
 
-              ///
-              /// MESSAGES
-              ///
-              if (showAdminTools)
+              // Start role-dependent animations only after the first metrics event
+              if (userMetricsSnapshot.connectionState != ConnectionState.waiting) ...[
+                ///
+                /// MESSAGES
+                ///
+                if (showAdminTools)
+                  AccountListTile(
+                    animationDelay: BokunSpizeDurations.stateTransitionStagger * messagesAnimationStep,
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      accountController.openMessagesSheet(context);
+                    },
+                    icon: PhosphorIconsBold.chatCircleText,
+                    iconBackgroundColor: context.colors.carbs,
+                    title: 'messages'.tr(),
+                    subtitle: 'accountMessagesSubtitle'.tr(),
+                  ),
+
+                ///
+                /// ANNOUNCEMENTS
+                ///
+                if (showAdminTools)
+                  AccountListTile(
+                    animationDelay: BokunSpizeDurations.stateTransitionStagger * (messagesAnimationStep + 1),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      accountController.openAnnouncementsSheet(context);
+                    },
+                    icon: PhosphorIconsBold.megaphone,
+                    iconBackgroundColor: context.colors.fat,
+                    title: 'accountAnnouncementsTitle'.tr(),
+                    subtitle: 'accountAnnouncementsSubtitle'.tr(),
+                  ),
+
+                ///
+                /// LOGOUT
+                ///
                 AccountListTile(
-                  animationDelay: BokunSpizeDurations.stateTransitionStagger * messagesAnimationStep,
+                  animationDelay: BokunSpizeDurations.stateTransitionStagger * logoutAnimationStep,
                   onPressed: () {
                     HapticFeedback.lightImpact();
-                    accountController.openMessagesSheet(context);
+                    onLogOut();
                   },
-                  icon: PhosphorIconsBold.chatCircleText,
-                  iconBackgroundColor: context.colors.carbs,
-                  title: 'messages'.tr(),
-                  subtitle: 'accountMessagesSubtitle'.tr(),
+                  icon: PhosphorIconsBold.signOut,
+                  iconBackgroundColor: context.colors.text.withValues(alpha: 0.5),
+                  title: 'accountLogoutTitle'.tr(),
+                  subtitle: 'accountLogoutSubtitle'.tr(),
                 ),
 
-              ///
-              /// ANNOUNCEMENTS
-              ///
-              if (showAdminTools)
+                ///
+                /// DELETE ACCOUNT
+                ///
                 AccountListTile(
-                  animationDelay: BokunSpizeDurations.stateTransitionStagger * (messagesAnimationStep + 1),
+                  animationDelay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 1),
                   onPressed: () {
                     HapticFeedback.lightImpact();
-                    accountController.openAnnouncementsSheet(context);
+                    accountController.openDeleteAccountSheet(
+                      context,
+                      requiresPassword: firebaseService.authProvider == AuthProvider.email,
+                      onDeleteConfirmed: onDeleteAccount,
+                    );
                   },
-                  icon: PhosphorIconsBold.megaphone,
-                  iconBackgroundColor: context.colors.fat,
-                  title: 'accountAnnouncementsTitle'.tr(),
-                  subtitle: 'accountAnnouncementsSubtitle'.tr(),
+                  icon: PhosphorIconsBold.trash,
+                  iconBackgroundColor: context.colors.delete,
+                  title: 'accountDeleteAccountTitle'.tr(),
+                  subtitle: 'accountDeleteAccountSubtitle'.tr(),
                 ),
 
-              ///
-              /// LOGOUT
-              ///
-              AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * logoutAnimationStep,
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  onLogOut();
-                },
-                icon: PhosphorIconsBold.signOut,
-                iconBackgroundColor: context.colors.text.withValues(alpha: 0.5),
-                title: 'accountLogoutTitle'.tr(),
-                subtitle: 'accountLogoutSubtitle'.tr(),
-              ),
-
-              ///
-              /// DELETE ACCOUNT
-              ///
-              AccountListTile(
-                animationDelay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 1),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  accountController.openDeleteAccountSheet(
-                    context,
-                    requiresPassword: firebaseService.authProvider == AuthProvider.email,
-                    onDeleteConfirmed: onDeleteAccount,
-                  );
-                },
-                icon: PhosphorIconsBold.trash,
-                iconBackgroundColor: context.colors.delete,
-                title: 'accountDeleteAccountTitle'.tr(),
-                subtitle: 'accountDeleteAccountSubtitle'.tr(),
-              ),
-
-              ///
-              /// SPACING
-              ///
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 6),
-              ),
-
-              ///
-              /// APP NAME & VERSION
-              ///
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: marginHorizontal,
-                  vertical: 8,
+                ///
+                /// SPACING
+                ///
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: 6),
                 ),
-                sliver: SliverToBoxAdapter(
-                  child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 4),
-                    effects: const [
-                      FadeEffect(
-                        duration: BokunSpizeDurations.stateTransition,
-                        curve: Curves.easeOut,
-                      ),
-                      MoveEffect(
-                        begin: Offset(0, 18),
-                        end: Offset.zero,
-                        duration: BokunSpizeDurations.stateTransition,
-                        curve: Curves.easeOutCubic,
-                      ),
-                      ScaleEffect(
-                        begin: Offset(0.98, 0.98),
-                        end: Offset(1, 1),
-                        alignment: Alignment.topCenter,
-                        duration: BokunSpizeDurations.stateTransition,
-                        curve: Curves.easeOutCubic,
-                      ),
-                    ],
-                    child: FutureBuilder(
-                      future: getAppPackageInfo(),
-                      builder: (_, snapshot) {
-                        final packageInfo = snapshot.data;
 
-                        if (packageInfo != null) {
-                          /// App version
-                          final version = packageInfo.version;
+                ///
+                /// APP NAME & VERSION
+                ///
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: marginHorizontal,
+                    vertical: 8,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Animate(
+                      delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 2),
+                      effects: const [
+                        FadeEffect(
+                          duration: BokunSpizeDurations.stateTransition,
+                          curve: Curves.easeOut,
+                        ),
+                        MoveEffect(
+                          begin: Offset(0, 18),
+                          end: Offset.zero,
+                          duration: BokunSpizeDurations.stateTransition,
+                          curve: Curves.easeOutCubic,
+                        ),
+                        ScaleEffect(
+                          begin: Offset(0.98, 0.98),
+                          end: Offset(1, 1),
+                          alignment: Alignment.topCenter,
+                          duration: BokunSpizeDurations.stateTransition,
+                          curve: Curves.easeOutCubic,
+                        ),
+                      ],
+                      child: FutureBuilder(
+                        future: getAppPackageInfo(),
+                        builder: (_, snapshot) {
+                          final packageInfo = snapshot.data;
 
-                          /// Install time
-                          String? installDate;
-                          String? installTime;
+                          if (packageInfo != null) {
+                            /// App version
+                            final version = packageInfo.version;
 
-                          if (packageInfo.updateTime != null) {
-                            installDate = getDateString(
-                              date: packageInfo.updateTime!,
-                              dateFormat: 'dd MMM',
-                              languageCode: context.locale.languageCode,
-                              includeYearIfNotCurrentYear: true,
-                            );
+                            /// Install time
+                            String? installDate;
+                            String? installTime;
 
-                            installTime = getDateString(
-                              date: packageInfo.updateTime!,
-                              dateFormat: 'HH:mm',
-                              useTodayYesterdayTomorrow: false,
-                              languageCode: context.locale.languageCode,
-                            );
-                          }
+                            if (packageInfo.updateTime != null) {
+                              installDate = getDateString(
+                                date: packageInfo.updateTime!,
+                                dateFormat: 'dd MMM',
+                                languageCode: context.locale.languageCode,
+                                includeYearIfNotCurrentYear: true,
+                              );
 
-                          return Column(
-                            children: [
-                              ///
-                              /// APP NAME & VERSION
-                              ///
-                              Text.rich(
-                                TextSpan(
-                                  text: 'appName'.tr(),
-                                  children: [
-                                    WidgetSpan(
-                                      child: PhosphorIcon(
-                                        PhosphorIconsBold.dotOutline,
-                                        size: 16,
-                                        color: context.colors.text.withValues(alpha: 0.7),
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: 'v$version',
-                                    ),
-                                  ],
-                                ),
-                                style: context.textStyles.appVersion.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
+                              installTime = getDateString(
+                                date: packageInfo.updateTime!,
+                                dateFormat: 'HH:mm',
+                                useTodayYesterdayTomorrow: false,
+                                languageCode: context.locale.languageCode,
+                              );
+                            }
 
-                              ///
-                              /// INSTALL TIME
-                              ///
-                              if (installDate != null && installTime != null) ...[
-                                const SizedBox(height: 2),
+                            return Column(
+                              children: [
+                                ///
+                                /// APP NAME & VERSION
+                                ///
                                 Text.rich(
                                   TextSpan(
-                                    text: installTime,
+                                    text: 'appName'.tr(),
                                     children: [
                                       WidgetSpan(
                                         child: PhosphorIcon(
@@ -567,23 +543,51 @@ class AccountContent extends WatchingWidget {
                                         ),
                                       ),
                                       TextSpan(
-                                        text: installDate,
+                                        text: 'v$version',
                                       ),
                                     ],
                                   ),
-                                  style: context.textStyles.appVersion,
+                                  style: context.textStyles.appVersion.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                   textAlign: TextAlign.center,
                                 ),
+
+                                ///
+                                /// INSTALL TIME
+                                ///
+                                if (installDate != null && installTime != null) ...[
+                                  const SizedBox(height: 2),
+                                  Text.rich(
+                                    TextSpan(
+                                      text: installTime,
+                                      children: [
+                                        WidgetSpan(
+                                          child: PhosphorIcon(
+                                            PhosphorIconsBold.dotOutline,
+                                            size: 16,
+                                            color: context.colors.text.withValues(alpha: 0.7),
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: installDate,
+                                        ),
+                                      ],
+                                    ),
+                                    style: context.textStyles.appVersion,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
                               ],
-                            ],
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
 
               ///
               /// BOTTOM SPACING
