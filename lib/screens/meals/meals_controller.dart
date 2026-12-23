@@ -754,11 +754,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
           editedNutrition: result.nutrition,
           editedFoods: result.foods,
         ),
-        localizedData: loadingMeal.getEditedLocalizedData(
-          editedName: result.name,
-          editedNutrition: result.nutrition,
-          editedFoods: result.foods,
-        ),
+        localizedData: loadingMeal.getEditedLocalizedData(editedName: result.name),
         imageStoragePath: imageStoragePath,
         imageBlurHash: imageBlurHash,
         isLoading: false,

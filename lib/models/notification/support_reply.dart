@@ -43,3 +43,8 @@ ContactReply? parseContactReply(Object? data) {
 
   return (text: data['text'] as String, pushStatus: pushStatus);
 }
+
+extension ContactReplyRequest on SupportReplyDraft {
+  /// Encodes the draft for the support reply callable
+  Map<String, String> toMap() => {'messageId': messageId, 'text': text};
+}

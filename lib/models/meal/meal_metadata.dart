@@ -31,6 +31,9 @@ MealMetadata parseMealMetadata(Map<String, dynamic> meal) {
 }
 
 extension MealMetadataSerialization on MealMetadata {
+  /// Marks a user edit with the server time
+  Map<String, dynamic> toEditMap() => {...toMap(), 'lastEditedAt': FieldValue.serverTimestamp()};
+
   /// Serializes meal provenance for Firestore or JSON
   Map<String, dynamic> toMap({bool forJson = false}) => {
     'methodOfCreation': methodOfCreation.name,

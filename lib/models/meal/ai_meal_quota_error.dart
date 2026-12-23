@@ -1,6 +1,13 @@
 enum AIMealAccessError implements Exception {
   subscriptionRequired,
-  unavailable,
+  unavailable;
+
+  /// Recognizes subscription failures only for the matching callable error code
+  static AIMealAccessError? tryParse(String code, Object? details) => switch ((code, details)) {
+    ('permission-denied', {'reason': 'subscription-required'}) => subscriptionRequired,
+    ('unavailable', {'reason': 'subscription-unavailable'}) => unavailable,
+    _ => null,
+  };
 }
 
 class AIMealQuotaError implements Exception {

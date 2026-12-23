@@ -16,10 +16,15 @@ import 'package:uuid/uuid.dart';
 
 import '../constants/constants.dart';
 import '../constants/durations.dart';
+import '../models/account_deletion_request.dart';
 import '../models/contact_message/contact_message.dart';
+import '../models/localized_value.dart';
+import '../models/meal/ai_meal_generation.dart';
 import '../models/meal/ai_meal_quota_error.dart';
 import '../models/meal/ai_meal_weekly_config.dart';
+import '../models/meal/ai_meal_weekly_usage.dart';
 import '../models/meal/meal.dart';
+import '../models/meal/meal_image_metadata.dart';
 import '../models/meal/meal_metadata.dart';
 import '../models/notification/announcement.dart';
 import '../models/notification/daily_summary.dart';
@@ -268,17 +273,7 @@ class FirebaseService {
       await for (final snapshot in query.snapshots()) {
         yield snapshot.docs.map((document) {
           final data = document.data();
-          final createdAt = data['createdAt'];
-
-          return ContactMessage.fromMap(
-            data,
-            id: document.id,
-            createdAt: createdAt is Timestamp
-                ? createdAt.toDate()
-                : DateTime.parse(
-                    createdAt as String,
-                  ),
-          );
+          return ContactMessage.fromMap(data, id: document.id);
         }).toList();
       }
     } catch (error) {
@@ -291,17 +286,9 @@ class FirebaseService {
   }
 
   /// Submits an admin reply and returns the saved text and push status
-  Future<ContactReply?> replyToContactMessage({
-    required String messageId,
-    required String text,
-  }) async {
+  Future<ContactReply?> replyToContactMessage(SupportReplyDraft draft) async {
     try {
-      final response = await functions.httpsCallable('replyToContactMessage').call(
-        {
-          'messageId': messageId,
-          'text': text,
-        },
-      );
+      final response = await functions.httpsCallable('replyToContactMessage').call(draft.toMap());
 
       return parseContactReply(response.data);
     } catch (error, stackTrace) {
@@ -317,33 +304,12 @@ class FirebaseService {
   /// Publishes an announcement or retries its rejected pushes using the same ID
   Future<AnnouncementPublishResult> publishAnnouncement({
     required String id,
-    Map<String, AnnouncementTranslation>? announcement,
+    LocalizedValue<AnnouncementTranslation>? announcement,
   }) async {
     try {
-      final response = await functions.httpsCallable('publishAnnouncement').call(
-        {
-          'announcementId': id,
-          if (announcement != null)
-            'announcement': announcement.map(
-              (locale, text) => MapEntry(
-                locale,
-                {
-                  'title': text.title,
-                  'body': text.body,
-                },
-              ),
-            ),
-        },
-      );
-
-      final data = response.data;
-      if (data is! Map || data['pushStatus'] is! Map) {
-        return AnnouncementPublishResult.publicationUnconfirmed;
-      }
-
-      final statuses = data['pushStatus'] as Map;
-      final accepted = statuses['en'] == 'accepted' && statuses['hr'] == 'accepted';
-      return accepted ? AnnouncementPublishResult.published : AnnouncementPublishResult.pushUnconfirmed;
+      final request = PublishAnnouncementRequest(announcementId: id, announcement: announcement);
+      final response = await functions.httpsCallable('publishAnnouncement').call(request.toMap());
+      return parseAnnouncementPublishResult(response.data);
     } catch (error, stackTrace) {
       log('Publishing announcement failed', error: error, stackTrace: stackTrace);
       return AnnouncementPublishResult.publicationUnconfirmed;
@@ -1125,9 +1091,8 @@ class FirebaseService {
       }
 
       stage = 'request_deletion';
-      await functions.httpsCallable('requestAccountDeletion').call({
-        'expectedUid': user.uid,
-      });
+      final request = AccountDeletionRequest(expectedUid: user.uid);
+      await functions.httpsCallable('requestAccountDeletion').call(request.toMap());
       unawaited(
         analytics.logDeleteAccount(),
       );
@@ -1432,24 +1397,8 @@ class FirebaseService {
 
       final document = firestore.collection('users').doc(user.uid);
 
-      if (onlyMacros) {
-        await document.update({
-          'dailyCalories': FieldValue.delete(),
-          'dailyProtein': FieldValue.delete(),
-          'dailyCarbs': FieldValue.delete(),
-          'dailyFat': FieldValue.delete(),
-        });
-      } else if (onlyMetricsAndMacros) {
-        await document.update({
-          'age': FieldValue.delete(),
-          'gender': FieldValue.delete(),
-          'height': FieldValue.delete(),
-          'weight': FieldValue.delete(),
-          'dailyCalories': FieldValue.delete(),
-          'dailyProtein': FieldValue.delete(),
-          'dailyCarbs': FieldValue.delete(),
-          'dailyFat': FieldValue.delete(),
-        });
+      if (onlyMacros || onlyMetricsAndMacros) {
+        await document.update(UserMetrics.deletionMap(includeMetrics: !onlyMacros));
       } else {
         await document.delete();
       }
@@ -1647,12 +1596,7 @@ class FirebaseService {
 
       final collection = firestore.collection('users').doc(user.uid).collection('meals');
 
-      final mealData = preserveLocalizedData && newMeal.localizedData != null ? newMeal.toLocalizedMap() : newMeal.toMap();
-
-      await collection.doc(newMeal.id).set({
-        ...mealData,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      await collection.doc(newMeal.id).set(newMeal.toCreateMap(preserveLocalizedData: preserveLocalizedData));
 
       return true;
     } catch (error, stackTrace) {
@@ -1720,13 +1664,13 @@ class FirebaseService {
     }
 
     final updates = StreamController<AIMealAllowance>();
-    List<Timestamp>? completed;
+    AIMealWeeklyUsage? usage;
     Timer? weekReset;
 
     /// Marks usage as unknown until the next successful snapshot
     void handleUsageError(Object error, StackTrace stackTrace) {
       weekReset?.cancel();
-      completed = null;
+      usage = null;
       updates.add((
         weeklyLimitEnabled: true,
         remainingFreeAICalls: null,
@@ -1742,7 +1686,7 @@ class FirebaseService {
     void updateAllowance() {
       weekReset?.cancel();
       try {
-        final attempts = completed;
+        final attempts = usage?.completed;
 
         if (attempts == null) {
           updates.add((
@@ -1759,7 +1703,7 @@ class FirebaseService {
 
         final used = attempts
             .where(
-              (attempt) => !attempt.toDate().isBefore(weekStart),
+              (attempt) => !attempt.isBefore(weekStart),
             )
             .length;
 
@@ -1788,7 +1732,7 @@ class FirebaseService {
       usageSubscription = firestore.collection('users').doc(uid).collection('weeklyAIMealTriggers').doc('successful').snapshots(includeMetadataChanges: true).listen(
         (snapshot) {
           try {
-            completed = !snapshot.exists && snapshot.metadata.isFromCache ? null : (snapshot.data()?['done'] as List<Object?>? ?? const []).whereType<Timestamp>().toList();
+            usage = !snapshot.exists && snapshot.metadata.isFromCache ? null : AIMealWeeklyUsage.fromMap(snapshot.data());
             updateAllowance();
           } catch (error, stackTrace) {
             handleUsageError(error, stackTrace);
@@ -1819,7 +1763,7 @@ class FirebaseService {
   }
 
   /// Sends the meal to the callable and reads metrics from a successful response
-  Future<({bool pending, MealSaveFailure? failure, AIMealGenerationMetrics? metrics})> generateAIMeal({
+  Future<GenerateAIMealResponse> generateAIMeal({
     required String mealId,
     required String languageCode,
     required File? imageFile,
@@ -1865,68 +1809,28 @@ class FirebaseService {
     }
 
     try {
-      final response = await functions.httpsCallable('generateAIMeal').call({
-        'mealId': mealId,
-        'languageCode': languageCode,
-        'imageBase64': imageBase64,
-        'imageContentType': imageFile == null ? null : 'image/webp',
-        'imageBlurHash': imageBlurHash,
-      });
-
-      final data = response.data;
-
-      if (data is! Map || data['success'] is! bool) {
-        reportHandledError(
-          error: const FormatException(),
-          stackTrace: StackTrace.current,
-          reason: 'invalid_ai_meal_response',
-        );
-      }
-
-      if (data is Map && data['success'] == true) {
-        final metrics = switch (data['metrics']) {
-          {
-            'model': final String model,
-            'durationMs': final int durationMs,
-            'backendDurationMs': final int backendDurationMs,
-            'foodCount': final int foodCount,
-          } =>
-            (
-              model: model,
-              durationMs: durationMs,
-              backendDurationMs: backendDurationMs,
-              foodCount: foodCount,
-            ),
-          _ => null,
-        };
-
-        return (
-          pending: data['pending'] == true,
-          failure: null,
-          metrics: metrics,
-        );
-      }
-
-      final reason = data is Map ? data['failureReason'] : null;
-      final failure = switch (reason) {
-        'image_upload' => MealSaveFailure.imageUpload,
-        'persistence' => MealSaveFailure.persistence,
-        'validation' => MealSaveFailure.validation,
-        _ => MealSaveFailure.generation,
-      };
-
-      return (
-        pending: false,
-        failure: failure,
-        metrics: null,
+      final request = GenerateAIMealRequest(
+        mealId: mealId,
+        languageCode: languageCode,
+        imageBase64: imageBase64,
+        imageBlurHash: imageBlurHash,
       );
-    } on FirebaseFunctionsException catch (error, stackTrace) {
-      if (error.details case {'reason': 'subscription-required'} when error.code == 'permission-denied') {
-        throw AIMealAccessError.subscriptionRequired;
+      final response = await functions.httpsCallable('generateAIMeal').call(request.toMap());
+      final result = parseAIMealResponse(response.data);
+      if (result != null) {
+        return result;
       }
 
-      if (error.details case {'reason': 'subscription-unavailable'} when error.code == 'unavailable') {
-        throw AIMealAccessError.unavailable;
+      reportHandledError(
+        error: const FormatException(),
+        stackTrace: StackTrace.current,
+        reason: 'invalid_ai_meal_response',
+      );
+      return (pending: false, failure: MealSaveFailure.generation, metrics: null);
+    } on FirebaseFunctionsException catch (error, stackTrace) {
+      final accessError = AIMealAccessError.tryParse(error.code, error.details);
+      if (accessError != null) {
+        throw accessError;
       }
 
       if (error.code == 'resource-exhausted') {
@@ -1987,17 +1891,7 @@ class FirebaseService {
 
       final collection = firestore.collection('users').doc(user.uid).collection('meals');
 
-      final data = newMeal.toLocalizedMap()
-        ..remove('createdAt')
-        ..putIfAbsent('mealSummary', FieldValue.delete);
-      if (isEdit) {
-        data['metadata'] = {
-          ...newMeal.metadata.toMap(),
-          'lastEditedAt': FieldValue.serverTimestamp(),
-        };
-      }
-
-      await collection.doc(newMeal.id).update(data);
+      await collection.doc(newMeal.id).update(newMeal.toUpdateMap(isEdit: isEdit));
 
       return true;
     } catch (error, stackTrace) {
@@ -2024,13 +1918,7 @@ class FirebaseService {
 
       final document = firestore.collection('users').doc(user.uid).collection('meals').doc(meal.id);
 
-      await document.update({
-        'mealDateTime': Timestamp.fromDate(mealDateTime),
-        'metadata': {
-          ...meal.metadata.toMap(),
-          'lastEditedAt': FieldValue.serverTimestamp(),
-        },
-      });
+      await document.update(meal.toDateTimeUpdateMap(mealDateTime));
 
       return true;
     } catch (error, stackTrace) {
@@ -2145,10 +2033,7 @@ class FirebaseService {
         imageFile,
         SettableMetadata(
           contentType: mealImageContentType(ext),
-          customMetadata: {
-            'imageId': imageId,
-            'userId': user.uid,
-          },
+          customMetadata: MealImageMetadata(imageId: imageId, userId: user.uid).toMap(),
         ),
       );
 

@@ -525,9 +525,7 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
 
         transaction.set(
           deviceDocument,
-          notificationDevice.toMap(
-            createdAt: snapshot.data()?['createdAt'] as Timestamp?,
-          ),
+          notificationDevice.toRegistrationMap(snapshot.data()),
         );
       });
 

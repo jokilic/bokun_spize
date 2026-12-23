@@ -7,7 +7,6 @@
     - [ ] Analytics for purchases
 - [ ] Finish up `AnnouncementsSheet`
 - [ ] Implement anouncement notifications
-- [ ] There are some hardcoded Map variables in Firebase. Can you give me a list so we can make proper typesafe models instead?
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
 - [ ] Test staggered animations

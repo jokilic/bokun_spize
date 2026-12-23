@@ -15,13 +15,14 @@ class NotificationDevice {
     required this.deviceInfo,
   });
 
-  Map<String, dynamic> toMap({Timestamp? createdAt}) => {
+  /// Preserves the registration timestamp when refreshing an existing device
+  Map<String, dynamic> toRegistrationMap(Map<String, dynamic>? existing) => {
     'fid': fid,
     'locale': locale,
     'timezone': timezone,
     'appVersion': appVersion,
     'deviceInfo': deviceInfo,
-    'createdAt': createdAt ?? FieldValue.serverTimestamp(),
+    'createdAt': (existing?['createdAt'] as Timestamp?) ?? FieldValue.serverTimestamp(),
     'lastActiveAt': FieldValue.serverTimestamp(),
   };
 }

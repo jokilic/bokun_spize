@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../models/localized_value.dart';
 import '../../../../util/typedefs.dart';
 
 class AnnouncementAddController extends ValueNotifier<bool> implements Disposable {
@@ -80,16 +81,16 @@ class AnnouncementAddController extends ValueNotifier<bool> implements Disposabl
     /// Generate new `submission`
     final submission = (
       id: const Uuid().v4(),
-      announcement: {
-        'en': (
+      announcement: LocalizedValue<AnnouncementTranslation>(
+        en: (
           title: englishTitleTextEditingController.text.trim(),
           body: englishBodyTextEditingController.text.trim(),
         ),
-        'hr': (
+        hr: (
           title: croatianTitleTextEditingController.text.trim(),
           body: croatianBodyTextEditingController.text.trim(),
         ),
-      },
+      ),
     );
 
     /// Pop `AnnouncementAddSheet` with passed `submission`

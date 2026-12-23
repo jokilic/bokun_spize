@@ -26,10 +26,10 @@ class ContactMessage {
     this.reply,
   });
 
+  /// Reads both current timestamps and legacy ISO dates
   factory ContactMessage.fromMap(
     Map<String, dynamic> map, {
     required String id,
-    required DateTime createdAt,
   }) => ContactMessage(
     id: id,
     message: map['message'],
@@ -37,7 +37,11 @@ class ContactMessage {
     userEmail: map['userEmail'],
     appVersion: map['appVersion'],
     platform: map['platform'],
-    createdAt: createdAt,
+    createdAt: switch (map['createdAt']) {
+      final Timestamp timestamp => timestamp.toDate(),
+      final String date => DateTime.parse(date),
+      _ => throw const FormatException('Invalid contact message timestamp'),
+    },
     reply: parseContactReply(map['reply']),
   );
 

@@ -1,7 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../util/color.dart';
+import '../localized_value.dart';
 import 'nutrition.dart';
+
+/// Retains the original display values so edits only replace the changed translations
+typedef LocalizedFoodData = ({
+  String name,
+  String unit,
+  LocalizedText? translatedName,
+  LocalizedText? translatedUnit,
+  String? color,
+});
 
 class Food {
   final String name;
@@ -10,12 +20,7 @@ class Food {
   final Nutrition nutrition;
   final String? emoji;
   final Color? color;
-  final ({
-    String name,
-    String unit,
-    Map<String, dynamic> data,
-  })?
-  localizedData;
+  final LocalizedFoodData? localizedData;
 
   Food({
     required this.name,
@@ -44,40 +49,43 @@ class Food {
     localizedData: localizedData,
   );
 
-  factory Food.fromMap(
-    Map<String, dynamic> map, {
-    Map<String, dynamic>? localizedData,
-  }) => Food(
-    name: map['name'],
-    quantity: (map['quantity'] as num).toDouble(),
-    unit: map['unit'],
-    nutrition: Nutrition.fromMap(
-      map['nutrition'] as Map<String, dynamic>,
-    ),
-    emoji: map['emoji'],
-    color: map['color'] != null ? colorFromHex(map['color']) : null,
-    localizedData: localizedData == null
-        ? null
-        : (
-            name: map['name'] as String,
-            unit: map['unit'] as String,
-            data: localizedData,
-          ),
-  );
+  /// Reads plain, bilingual and partially edited food entries
+  factory Food.fromMap(Map<String, dynamic> map, {String languageCode = 'en'}) {
+    final translatedName = parseLocalizedText(map['name']);
+    final translatedUnit = parseLocalizedText(map['unit']);
+    final name = translatedName?.forLanguage(languageCode) ?? map['name'] as String;
+    final unit = translatedUnit?.forLanguage(languageCode) ?? map['unit'] as String;
+    final color = map['color'] as String?;
 
-  static Food? tryFromMap(Object? value, {Map<String, dynamic>? localizedData}) {
+    return Food(
+      name: name,
+      quantity: (map['quantity'] as num).toDouble(),
+      unit: unit,
+      nutrition: Nutrition.fromMap(map['nutrition'] as Map<String, dynamic>),
+      emoji: map['emoji'] as String?,
+      color: color == null ? null : colorFromHex(color),
+      localizedData: translatedName == null && translatedUnit == null
+          ? null
+          : (
+              name: name,
+              unit: unit,
+              translatedName: translatedName,
+              translatedUnit: translatedUnit,
+              color: color,
+            ),
+    );
+  }
+
+  /// Skips malformed foods without discarding the entire meal
+  static Food? tryFromMap(Object? value, {String languageCode = 'en'}) {
     try {
-      return value is Map
-          ? Food.fromMap(
-              Map<String, dynamic>.from(value),
-              localizedData: localizedData,
-            )
-          : null;
+      return value is Map ? Food.fromMap(Map<String, dynamic>.from(value), languageCode: languageCode) : null;
     } catch (_) {
       return null;
     }
   }
 
+  /// Encodes the displayed food values
   Map<String, dynamic> toMap() => {
     'name': name,
     'quantity': quantity,
@@ -87,24 +95,18 @@ class Food {
     'color': color != null ? colorToHex(color!) : null,
   };
 
-  bool get hasNameChanged {
-    final original = localizedData;
-    return original != null && name.trim() != original.name.trim();
-  }
-
+  /// Preserves translations for fields the user left unchanged
   Map<String, dynamic> toLocalizedMap() {
     final original = localizedData;
-
     if (original == null) {
       return toMap();
     }
 
     return {
-      ...original.data,
-      'name': hasNameChanged ? name : original.data['name'],
-      'quantity': quantity,
-      'unit': unit.trim() == original.unit.trim() ? original.data['unit'] : unit,
-      'nutrition': nutrition.toMap(),
+      ...toMap(),
+      'color': original.color,
+      if (name.trim() == original.name.trim()) 'name': original.translatedName?.toTextMap() ?? original.name,
+      if (unit.trim() == original.unit.trim()) 'unit': original.translatedUnit?.toTextMap() ?? original.unit,
     };
   }
 

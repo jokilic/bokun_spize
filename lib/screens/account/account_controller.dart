@@ -366,10 +366,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
       return;
     }
 
-    final reply = await firebase.replyToContactMessage(
-      messageId: draft.messageId,
-      text: draft.text,
-    );
+    final reply = await firebase.replyToContactMessage(draft);
 
     if (!context.mounted) {
       return;

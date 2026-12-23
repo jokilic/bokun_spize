@@ -60,6 +60,20 @@ class UserMetrics {
     isAdmin: isAdmin ?? this.isAdmin,
   );
 
+  /// Clears macro targets and optionally the measurements used to calculate them
+  static Map<String, FieldValue> deletionMap({required bool includeMetrics}) => {
+    if (includeMetrics) ...{
+      'age': FieldValue.delete(),
+      'gender': FieldValue.delete(),
+      'height': FieldValue.delete(),
+      'weight': FieldValue.delete(),
+    },
+    'dailyCalories': FieldValue.delete(),
+    'dailyProtein': FieldValue.delete(),
+    'dailyCarbs': FieldValue.delete(),
+    'dailyFat': FieldValue.delete(),
+  };
+
   factory UserMetrics.fromMap(Map<String, dynamic> map) {
     final registeredAt = map['registeredAt'];
 

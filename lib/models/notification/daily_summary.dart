@@ -1,13 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../util/timezone.dart';
+import '../localized_value.dart';
 
 class DailySummary {
   final String id;
   final DateTime dayBeingSummarized;
   final DateTime summaryAt;
   final String timezone;
-  final Map<String, String> notification;
+  final LocalizedText notification;
   final String methodOfCreation;
 
   const DailySummary({
@@ -47,19 +48,23 @@ class DailySummary {
         ),
       },
       timezone: timezone,
-      notification: notification is Map
-          ? notification.map(
-              (key, value) => MapEntry(
-                key.toString(),
-                value.toString(),
-              ),
-            )
-          : const <String, String>{},
+      notification: parseNotification(notification),
       methodOfCreation: map['methodOfCreation'] as String? ?? '--',
     );
   }
 
-  String notificationForLanguage(String languageCode) => notification[languageCode] ?? notification['en'] ?? notification.values.firstOrNull ?? '';
+  /// Falls back to the available translation for older summaries
+  static LocalizedText parseNotification(Object? value) {
+    final data = value is Map ? value : const {};
+    final fallback = data['en'] ?? data.values.firstOrNull ?? '';
+    return LocalizedText(
+      en: fallback.toString(),
+      hr: (data['hr'] ?? fallback).toString(),
+    );
+  }
+
+  /// Reads the summary in the requested language
+  String notificationForLanguage(String languageCode) => notification.forLanguage(languageCode);
 
   @override
   String toString() =>

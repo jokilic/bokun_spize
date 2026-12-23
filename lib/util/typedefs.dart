@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../models/localized_value.dart';
 import '../models/meal/food.dart';
 import '../models/meal/meal.dart';
 import '../models/meal/meal_metadata.dart';
@@ -170,7 +171,7 @@ typedef PaywallState = ({
 /// Groups an announcement ID with its translations keyed by language
 typedef AnnouncementSubmission = ({
   String id,
-  Map<String, AnnouncementTranslation> announcement,
+  LocalizedValue<AnnouncementTranslation> announcement,
 });
 
 /// Pairs the reply text with the status of its push notification
