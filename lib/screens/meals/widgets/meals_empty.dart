@@ -16,6 +16,7 @@ class MealsEmpty extends StatelessWidget {
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
+        delay: BokunSpizeDurations.stateTransitionStagger,
         effects: const [
           FadeEffect(
             duration: BokunSpizeDurations.stateTransition,

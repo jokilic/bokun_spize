@@ -11,11 +11,13 @@ import '../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'weights_list_tile.dart';
 
 class WeightsSuccess extends StatelessWidget {
+  final int historyStep;
   final List<WeightTrack> weightTracks;
   final int visibleCount;
   final Function(WeightTrack weightTrack) onDeletePressed;
 
   const WeightsSuccess({
+    required this.historyStep,
     required this.weightTracks,
     required this.visibleCount,
     required this.onDeletePressed,
@@ -35,6 +37,7 @@ class WeightsSuccess extends StatelessWidget {
         ),
         sliver: SliverToBoxAdapter(
           child: Animate(
+            delay: BokunSpizeDurations.stateTransitionStagger * historyStep,
             effects: const [
               FadeEffect(
                 duration: BokunSpizeDurations.stateTransition,
@@ -59,6 +62,7 @@ class WeightsSuccess extends StatelessWidget {
       /// WEIGHTS LIST
       ///
       BokunSpizeAnimatedSliverList(
+        staggerOffset: historyStep + 1,
         itemCount: visibleCount,
         itemKey: (index) => ValueKey(
           weightTracks[index].id,

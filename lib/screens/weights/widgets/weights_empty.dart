@@ -8,6 +8,12 @@ import '../../../constants/durations.dart';
 import '../../../theme/extensions.dart';
 
 class WeightsEmpty extends StatelessWidget {
+  final int historyStep;
+
+  const WeightsEmpty({
+    required this.historyStep,
+  });
+
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(
@@ -16,6 +22,7 @@ class WeightsEmpty extends StatelessWidget {
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
+        delay: BokunSpizeDurations.stateTransitionStagger * historyStep,
         effects: const [
           FadeEffect(
             duration: BokunSpizeDurations.stateTransition,

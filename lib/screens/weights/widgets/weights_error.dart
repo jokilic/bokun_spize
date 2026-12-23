@@ -8,9 +8,11 @@ import '../../../constants/durations.dart';
 import '../../../theme/extensions.dart';
 
 class WeightsError extends StatelessWidget {
+  final int historyStep;
   final String error;
 
   const WeightsError({
+    required this.historyStep,
     required this.error,
   });
 
@@ -22,6 +24,7 @@ class WeightsError extends StatelessWidget {
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
+        delay: BokunSpizeDurations.stateTransitionStagger * historyStep,
         effects: const [
           FadeEffect(
             duration: BokunSpizeDurations.stateTransition,

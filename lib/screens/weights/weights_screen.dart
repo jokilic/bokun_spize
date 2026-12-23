@@ -70,6 +70,9 @@ class _WeightsScreenState extends State<WeightsScreen> {
     final isHistoryLoading = state.isHistoryLoading;
     final weightTracks = state.weightTracks;
 
+    /// Skip the graph step when there is too little history to display it
+    final historyStep = isLoading || isHistoryLoading || weightTracks.length >= 2 ? 2 : 1;
+
     final savedCalendarDays = watchIt<StorageService>().value.calendarDays.weightsCalendarDays;
     final subscriptions = watchIt<SubscriptionsService>();
 
@@ -289,6 +292,7 @@ class _WeightsScreenState extends State<WeightsScreen> {
                 ///
                 if (weightTracks.isNotEmpty)
                   WeightsSuccess(
+                    historyStep: historyStep,
                     weightTracks: weightTracks,
                     visibleCount: countEntriesInRange(
                       entries: weightTracks,
@@ -307,7 +311,7 @@ class _WeightsScreenState extends State<WeightsScreen> {
                 ///
                 /// EMPTY
                 ///
-                if (!isLoading && weightTracks.isEmpty && error == null) WeightsEmpty(),
+                if (!isLoading && weightTracks.isEmpty && error == null) WeightsEmpty(historyStep: historyStep),
 
                 ///
                 /// LOADING
@@ -319,6 +323,7 @@ class _WeightsScreenState extends State<WeightsScreen> {
                 ///
                 if (!isLoading && error != null)
                   WeightsError(
+                    historyStep: historyStep,
                     error: error,
                   ),
 

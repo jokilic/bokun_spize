@@ -91,6 +91,9 @@ class _WalksScreenState extends State<WalksScreen> {
         .toList();
     final latestCompletedStepsWithDate = completedStepsWithDate.firstOrNull;
 
+    /// Skip the graph step when there is too little history to display it
+    final historyStep = isLoading || isHistoryLoading || completedStepsWithDate.length >= 2 ? 2 : 1;
+
     final showRefreshButton = !isLoading && (stepsWithDate.isEmpty || (error != null || permissionAuthorized == false));
 
     final comparison = getDailyComparison(
@@ -256,6 +259,7 @@ class _WalksScreenState extends State<WalksScreen> {
                 ///
                 if (stepsWithDate.isNotEmpty)
                   WalksSuccess(
+                    historyStep: historyStep,
                     stepsWithDate: stepsWithDate,
                     visibleCount: countEntriesInRange(
                       entries: stepsWithDate,
@@ -268,7 +272,7 @@ class _WalksScreenState extends State<WalksScreen> {
                 ///
                 /// EMPTY
                 ///
-                if (!isLoading && stepsWithDate.isEmpty && error == null) WalksEmpty(),
+                if (!isLoading && stepsWithDate.isEmpty && error == null) WalksEmpty(historyStep: historyStep),
 
                 ///
                 /// LOADING
@@ -280,6 +284,7 @@ class _WalksScreenState extends State<WalksScreen> {
                 ///
                 if (!isLoading && (error != null || (permissionAuthorized != null && !permissionAuthorized)))
                   WalksError(
+                    historyStep: historyStep,
                     error: error ?? 'walksErrorProperPermissionNotGranted'.tr(),
                     permissionAuthorized: permissionAuthorized,
                   ),

@@ -10,11 +10,13 @@ import '../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'walks_list_tile.dart';
 
 class WalksSuccess extends StatelessWidget {
+  final int historyStep;
   final List<StepsWithDate> stepsWithDate;
   final int visibleCount;
   final bool isWalking;
 
   const WalksSuccess({
+    required this.historyStep,
     required this.stepsWithDate,
     required this.visibleCount,
     required this.isWalking,
@@ -34,6 +36,7 @@ class WalksSuccess extends StatelessWidget {
         ),
         sliver: SliverToBoxAdapter(
           child: Animate(
+            delay: BokunSpizeDurations.stateTransitionStagger * historyStep,
             effects: const [
               FadeEffect(
                 duration: BokunSpizeDurations.stateTransition,
@@ -58,6 +61,7 @@ class WalksSuccess extends StatelessWidget {
       /// STEPS LIST
       ///
       BokunSpizeAnimatedSliverList(
+        staggerOffset: historyStep + 1,
         itemCount: visibleCount,
         itemKey: (index) => ValueKey(
           stepsWithDate[index].dateTime.microsecondsSinceEpoch,

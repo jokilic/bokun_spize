@@ -1,14 +1,16 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:watch_it/watch_it.dart';
 
 import '../constants/constants.dart';
 import '../constants/durations.dart';
 import '../theme/extensions.dart';
 import '../util/date_time.dart';
 
-class GraphSection extends StatelessWidget {
+class GraphSection extends WatchingWidget {
   final bool isLoading;
   final bool hasEnoughData;
   final bool isPlus;
@@ -31,93 +33,123 @@ class GraphSection extends StatelessWidget {
     required this.chart,
   });
 
+  /// Reserve the graph space immediately and start the line reveal with the graph entrance
   @override
-  Widget build(BuildContext context) => SliverToBoxAdapter(
-    child: AnimatedSwitcher(
-      duration: BokunSpizeDurations.stateTransition,
-      switchInCurve: Curves.easeInOutCubic,
-      switchOutCurve: Curves.easeInOutCubic,
-      transitionBuilder: (child, animation) => buildVisibilityTransition(
-        child,
-        animation: animation,
+  Widget build(BuildContext context) {
+    final showChart = createOnce(
+      () => ValueNotifier(false),
+      dispose: (notifier) => notifier.dispose(),
+    );
+
+    return SliverToBoxAdapter(
+      child: Animate(
+        delay: BokunSpizeDurations.stateTransitionStagger,
+        onPlay: (_) => showChart.value = true,
+        effects: const [
+          FadeEffect(
+            duration: BokunSpizeDurations.stateTransition,
+            curve: Curves.easeOut,
+          ),
+          MoveEffect(
+            begin: Offset(0, 12),
+            end: Offset.zero,
+            duration: BokunSpizeDurations.stateTransition,
+            curve: Curves.easeOutCubic,
+          ),
+        ],
+        child: buildGraph(context, showChart),
       ),
-      child: isLoading || hasEnoughData
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(
-                marginHorizontal,
-                12,
-                marginHorizontal,
-                28,
-              ),
-              child: Column(
-                children: [
-                  Stack(
-                    alignment: Alignment.bottomCenter,
-                    children: [
-                      IgnorePointer(
-                        ignoring: isLoading,
-                        child: AnimatedOpacity(
-                          opacity: isLoading ? 0 : 1,
-                          duration: BokunSpizeDurations.animation,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 34),
-                            child: buildHeader(context),
-                          ),
+    );
+  }
+
+  /// Keep loading and range changes independent of the initial entrance
+  Widget buildGraph(BuildContext context, ValueListenable<bool> showChart) => AnimatedSwitcher(
+    duration: BokunSpizeDurations.stateTransition,
+    switchInCurve: Curves.easeInOutCubic,
+    switchOutCurve: Curves.easeInOutCubic,
+    transitionBuilder: (child, animation) => buildVisibilityTransition(
+      child,
+      animation: animation,
+    ),
+    child: isLoading || hasEnoughData
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(
+              marginHorizontal,
+              12,
+              marginHorizontal,
+              28,
+            ),
+            child: Column(
+              children: [
+                Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    IgnorePointer(
+                      ignoring: isLoading,
+                      child: AnimatedOpacity(
+                        opacity: isLoading ? 0 : 1,
+                        duration: BokunSpizeDurations.animation,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 34),
+                          child: buildHeader(context),
                         ),
                       ),
-                      AnimatedSwitcher(
-                        duration: BokunSpizeDurations.animation,
-                        child: isLoading
-                            ? Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  buildSkeleton(
-                                    context,
-                                    width: 144,
-                                    height: 30,
-                                    radius: 4,
-                                  ),
-                                  buildSkeleton(
-                                    context,
-                                    width: 104,
-                                    height: buttonSkeletonHeight,
-                                    radius: 4,
-                                  ),
-                                ],
-                              )
-                            : null,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  AspectRatio(
-                    aspectRatio: 1.8,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(listTileRadius),
-                      child: AnimatedSwitcher(
-                        duration: BokunSpizeDurations.animation,
-                        switchInCurve: Curves.easeOut,
-                        switchOutCurve: Curves.easeIn,
-                        child: isLoading
-                            ? buildSkeleton(
-                                context,
-                                radius: listTileRadius,
-                              )
-                            : ColoredBox(
-                                color: context.colors.listTileBackground.withValues(alpha: 0.5),
-                                child: SizedBox.expand(
-                                  child: chart,
+                    ),
+                    AnimatedSwitcher(
+                      duration: BokunSpizeDurations.animation,
+                      child: isLoading
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                buildSkeleton(
+                                  context,
+                                  width: 144,
+                                  height: 30,
+                                  radius: 4,
+                                ),
+                                buildSkeleton(
+                                  context,
+                                  width: 104,
+                                  height: buttonSkeletonHeight,
+                                  radius: 4,
+                                ),
+                              ],
+                            )
+                          : null,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                AspectRatio(
+                  aspectRatio: 1.8,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(listTileRadius),
+                    child: AnimatedSwitcher(
+                      duration: BokunSpizeDurations.animation,
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: isLoading
+                          ? buildSkeleton(
+                              context,
+                              radius: listTileRadius,
+                            )
+                          : ColoredBox(
+                              color: context.colors.listTileBackground.withValues(alpha: 0.5),
+                              child: SizedBox.expand(
+                                child: ValueListenableBuilder<bool>(
+                                  valueListenable: showChart,
+                                  builder: (context, visible, child) => visible ? chart : const SizedBox.shrink(),
                                 ),
                               ),
-                      ),
+                            ),
                     ),
                   ),
-                ],
-              ),
-            )
-          : null,
-    ),
+                ),
+              ],
+            ),
+          )
+        : null,
   );
 
   /// Keep the top edge fixed while the list moves with the bottom edge

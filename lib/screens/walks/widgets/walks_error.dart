@@ -8,10 +8,12 @@ import '../../../constants/durations.dart';
 import '../../../theme/extensions.dart';
 
 class WalksError extends StatelessWidget {
+  final int historyStep;
   final String error;
   final bool? permissionAuthorized;
 
   const WalksError({
+    required this.historyStep,
     required this.error,
     required this.permissionAuthorized,
   });
@@ -24,6 +26,7 @@ class WalksError extends StatelessWidget {
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
+        delay: BokunSpizeDurations.stateTransitionStagger * historyStep,
         effects: const [
           FadeEffect(
             duration: BokunSpizeDurations.stateTransition,

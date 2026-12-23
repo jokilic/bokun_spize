@@ -21,6 +21,7 @@ class MealsSuccess extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BokunSpizeAnimatedSliverList(
+    staggerOffset: 1,
     itemCount: meals.length,
     itemKey: (index) => ValueKey(
       meals[index].id,

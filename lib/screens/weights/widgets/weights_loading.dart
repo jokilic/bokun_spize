@@ -12,6 +12,7 @@ class WeightsLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BokunSpizeAnimatedSliverList(
+    staggerOffset: 2,
     itemCount: itemCount,
     effects: BokunSpizeAnimatedSliverList.loadingEffects,
     itemBuilder: (context, index) => WeightsListTileLoading(),
