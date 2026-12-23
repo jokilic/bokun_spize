@@ -18,7 +18,7 @@ import '../../util/meal.dart';
 import '../../util/parse.dart';
 import '../../util/spacing.dart';
 import '../../util/typedefs.dart';
-import '../../widgets/bokun_spize_animated_sliver_list.dart';
+import '../../widgets/meal_food_sliver_list.dart';
 import '../../widgets/meal_image.dart';
 import '../../widgets/text_field_widget.dart';
 import 'manual_add_meal_controller.dart';
@@ -130,8 +130,8 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
     final nutritionAnimationStep = imageAnimationStep + (showImage ? 1 : 0);
     final foodListAnimationStep = nutritionAnimationStep + 4;
 
-    /// Count the complete food list as one animation step when it is visible
-    final addFoodAnimationStep = foodListAnimationStep + (foods.isNotEmpty ? 1 : 0);
+    /// Reserve one entrance step per existing food, even if the list changes during editing
+    final addFoodAnimationStep = foodListAnimationStep + (widget.passedMeal?.foods?.length ?? 0);
     final dateTimeAnimationStep = isCopyingMeal ? nutritionAnimationStep : addFoodAnimationStep + 1;
 
     return ClipRRect(
@@ -1016,19 +1016,9 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
               ///
               /// FOODS
               ///
-              BokunSpizeAnimatedSliverList(
-                itemCount: foods.length,
-                staggerOffset: foodListAnimationStep,
-                effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
-                itemKey: (index) => ObjectKey(
-                  foods[index],
-                ),
-                findChildIndexCallback: (key) {
-                  final index = foods.indexWhere(
-                    (food) => ObjectKey(food) == key,
-                  );
-                  return index == -1 ? null : index;
-                },
+              MealFoodSliverList(
+                foods: foods,
+                firstStep: foodListAnimationStep,
                 itemBuilder: (context, index) => ManualAddMealFoodListTile(
                   enabled: !isCopyingMeal,
                   onPressed: isCopyingMeal

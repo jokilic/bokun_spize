@@ -17,7 +17,7 @@ import '../../util/meal_type.dart';
 import '../../util/spacing.dart';
 import '../../widgets/animated_digit_widget.dart';
 import '../../widgets/animated_nutrition_bar.dart';
-import '../../widgets/bokun_spize_animated_sliver_list.dart';
+import '../../widgets/meal_food_sliver_list.dart';
 import '../../widgets/meal_image.dart';
 import '../../widgets/text_field_widget.dart';
 import 'widgets/view_meal_food_list_tile.dart';
@@ -47,12 +47,12 @@ class ViewMealScreen extends WatchingWidget {
     final nutrition = passedMeal.nutrition;
     final foods = passedMeal.foods;
     final mealSummary = passedMeal.mealSummary;
-    final hasFoods = foods?.isNotEmpty ?? false;
+    final hasFoods = foods != null && foods.isNotEmpty;
 
     final originalText = passedMeal.originalText;
 
     final foodsStaggerStep = mealSummary == null ? 6 : 8;
-    final originalTextStaggerStep = foodsStaggerStep + (hasFoods ? 2 : 0);
+    final originalTextStaggerStep = foodsStaggerStep + (hasFoods ? 1 + foods.length : 0);
 
     final protein = nutrition?.protein ?? 0.0;
     final carbs = nutrition?.carbs ?? 0.0;
@@ -859,19 +859,9 @@ class ViewMealScreen extends WatchingWidget {
               ///
               /// FOODS
               ///
-              BokunSpizeAnimatedSliverList(
-                itemCount: foods!.length,
-                staggerOffset: foodsStaggerStep + 1,
-                effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
-                itemKey: (index) => ObjectKey(
-                  foods[index],
-                ),
-                findChildIndexCallback: (key) {
-                  final index = foods.indexWhere(
-                    (food) => ObjectKey(food) == key,
-                  );
-                  return index == -1 ? null : index;
-                },
+              MealFoodSliverList(
+                foods: foods,
+                firstStep: foodsStaggerStep + 1,
                 itemBuilder: (context, index) => ViewMealFoodListTile(
                   food: foods[index],
                 ),
