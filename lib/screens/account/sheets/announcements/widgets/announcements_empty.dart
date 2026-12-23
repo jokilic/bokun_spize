@@ -8,7 +8,6 @@ import '../../../../../constants/durations.dart';
 import '../../../../../theme/extensions.dart';
 
 class AnnouncementsEmpty extends StatelessWidget {
-  /// Shows where published announcements will appear
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(

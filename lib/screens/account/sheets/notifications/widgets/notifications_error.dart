@@ -8,14 +8,6 @@ import '../../../../../constants/durations.dart';
 import '../../../../../theme/extensions.dart';
 
 class NotificationsError extends StatelessWidget {
-  final String error;
-  final Function() onRetryPressed;
-
-  const NotificationsError({
-    required this.error,
-    required this.onRetryPressed,
-  });
-
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(
@@ -54,18 +46,15 @@ class NotificationsError extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              error,
-              style: context.textStyles.emptyStateDescription,
+              'notificationsErrorTitle'.tr(),
+              style: context.textStyles.emptyStateTitle,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: onRetryPressed,
-              icon: const PhosphorIcon(
-                PhosphorIconsBold.arrowClockwise,
-                size: 18,
-              ),
-              label: Text('tryAgain'.tr()),
+            const SizedBox(height: 6),
+            Text(
+              'notificationsErrorSubtitle'.tr(),
+              style: context.textStyles.emptyStateDescription,
+              textAlign: TextAlign.center,
             ),
           ],
         ),

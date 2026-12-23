@@ -5,7 +5,7 @@ import '../../../../../theme/extensions.dart';
 
 class NotificationsTimeButton extends StatelessWidget {
   final String time;
-  final VoidCallback onPressed;
+  final Function() onPressed;
 
   const NotificationsTimeButton({
     required this.time,

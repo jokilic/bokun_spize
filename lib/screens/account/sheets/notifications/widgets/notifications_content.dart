@@ -46,10 +46,7 @@ class NotificationsContent extends WatchingWidget {
     /// ERROR
     ///
     if (state.error != null) {
-      return NotificationsError(
-        error: state.error!,
-        onRetryPressed: controller.loadInitialData,
-      );
+      return NotificationsError();
     }
 
     ///

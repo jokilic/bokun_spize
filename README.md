@@ -9,6 +9,7 @@
 - [ ] Test staggered animations
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
+- [ ] Search for all `ElevatedButton.icon` and replace with our button
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database

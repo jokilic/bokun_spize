@@ -177,6 +177,13 @@ class BokunSpizeTextStyles {
     height: 1.6,
   );
 
+  static const TextStyle errorButton = TextStyle(
+    fontFamily: epilogueFontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.6,
+  );
+
   static const TextStyle secondaryAction = TextStyle(
     fontFamily: epilogueFontFamily,
     fontSize: 16,
@@ -538,6 +545,7 @@ enum BokunSpizeTextStyleToken {
   dateTimeSummary(BokunSpizeTextStyles.dateTimeSummary),
   mainButton(BokunSpizeTextStyles.mainButton),
   secondaryButton(BokunSpizeTextStyles.secondaryButton),
+  errorButton(BokunSpizeTextStyles.errorButton),
   secondaryAction(BokunSpizeTextStyles.secondaryAction),
   inlineAction(BokunSpizeTextStyles.inlineAction),
   imageSourceAction(BokunSpizeTextStyles.imageSourceAction),
@@ -640,6 +648,7 @@ class BokunSpizeTextThemesExtension extends ThemeExtension<BokunSpizeTextThemesE
   TextStyle get dateTimeSummary => resolve(BokunSpizeTextStyleToken.dateTimeSummary);
   TextStyle get mainButton => resolve(BokunSpizeTextStyleToken.mainButton);
   TextStyle get secondaryButton => resolve(BokunSpizeTextStyleToken.secondaryButton);
+  TextStyle get errorButton => resolve(BokunSpizeTextStyleToken.errorButton);
   TextStyle get secondaryAction => resolve(BokunSpizeTextStyleToken.secondaryAction);
   TextStyle get inlineAction => resolve(BokunSpizeTextStyleToken.inlineAction);
   TextStyle get imageSourceAction => resolve(BokunSpizeTextStyleToken.imageSourceAction);

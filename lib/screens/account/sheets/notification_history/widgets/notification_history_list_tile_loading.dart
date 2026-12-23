@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../constants/constants.dart';
 import '../../../../../constants/durations.dart';
 import '../../../../../theme/extensions.dart';
+import '../../../../../util/color.dart';
 
 class NotificationHistoryListTileLoading extends StatelessWidget {
   @override
@@ -42,7 +43,7 @@ class NotificationHistoryListTileLoading extends StatelessWidget {
               width: listTileIconRadius,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: context.colors.carbs.withValues(alpha: 0.5),
+                color: getRandomPrimaryColor().withValues(alpha: 0.5),
               ),
             ),
             const SizedBox(width: 20),
