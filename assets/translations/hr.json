@@ -75,6 +75,7 @@
     "mealDeleteFailure": "Obrok nije moguće izbrisati",
     "weightAddFailure": "Nije moguće unijeti težinu",
     "weightDeleteFailure": "Zapis težine nije moguće izbrisati",
+    "announcementDeleteFailure": "Objavu nije moguće izbrisati",
     "messageDeleteFailure": "Poruku nije moguće izbrisati",
     "dailySummaryDeleteFailure": "Dnevni pregled nije moguće izbrisati",
     "bmr": "BMR",

@@ -75,6 +75,7 @@
     "mealDeleteFailure": "Couldn't delete the meal",
     "weightAddFailure": "Couldn't log the weight",
     "weightDeleteFailure": "Couldn't delete the weight entry",
+    "announcementDeleteFailure": "Couldn't delete the announcement",
     "messageDeleteFailure": "Couldn't delete the message",
     "dailySummaryDeleteFailure": "Couldn't delete the daily summary",
     "bmr": "BMR",

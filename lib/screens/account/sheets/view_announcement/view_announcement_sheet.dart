@@ -13,11 +13,13 @@ class ViewAnnouncementSheet extends StatefulWidget {
   final Announcement announcement;
   final String date;
   final String time;
+  final Function() onDeletePressed;
 
   const ViewAnnouncementSheet({
     required this.announcement,
     required this.date,
     required this.time,
+    required this.onDeletePressed,
   });
 
   @override
@@ -107,28 +109,26 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     ///
-                    /// PLACEHOLDER BUTTON
+                    /// DELETE BUTTON
                     ///
-                    Opacity(
-                      opacity: 0,
-                      child: IgnorePointer(
-                        child: IconButton(
-                          onPressed: null,
-                          icon: const PhosphorIcon(
-                            PhosphorIconsBold.x,
-                            size: 22,
-                          ),
-                          style: IconButton.styleFrom(
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            padding: const EdgeInsets.all(10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                            foregroundColor: context.colors.text,
-                          ),
+                    IconButton(
+                      onPressed: () {
+                        widget.onDeletePressed();
+                        Navigator.of(context).pop();
+                      },
+                      icon: const PhosphorIcon(
+                        PhosphorIconsBold.trash,
+                        size: 22,
+                      ),
+                      style: IconButton.styleFrom(
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.all(10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(100),
                         ),
+                        backgroundColor: context.colors.delete,
+                        foregroundColor: context.colors.buttonText,
                       ),
                     ),
 

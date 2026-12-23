@@ -316,19 +316,41 @@ class FirebaseService {
     }
   }
 
+  /// Deletes a published announcement by its Firestore document ID
+  Future<bool> deleteAnnouncement({required Announcement announcement}) async {
+    try {
+      await firestore.collection('announcements').doc(announcement.id).delete();
+      return true;
+    } catch (error) {
+      log(
+        'Deleting announcement failed',
+        error: error,
+      );
+      return false;
+    }
+  }
+
+  /// Selects the latest announcements for both admin and notification history views
+  Query<Map<String, dynamic>> get announcementsQuery => firestore.collection('announcements').orderBy('sentAt', descending: true).limit(latestEntriesLimit);
+
+  /// Maps published announcements using their Firestore document IDs
+  List<Announcement> mapAnnouncements(QuerySnapshot<Map<String, dynamic>> snapshot) => snapshot.docs
+      .map(
+        (document) => Announcement.fromMap(
+          document.data(),
+          id: document.id,
+        ),
+      )
+      .toList();
+
+  /// Keeps the admin list in sync when announcements are deleted
+  Stream<List<Announcement>> listenToAnnouncements() => announcementsQuery.snapshots().map(mapAnnouncements);
+
   /// Fetches the latest published announcements once, newest first
   Future<List<Announcement>> getAnnouncements() async {
     try {
-      final snapshot = await firestore.collection('announcements').orderBy('sentAt', descending: true).limit(latestEntriesLimit).get();
-
-      return snapshot.docs
-          .map(
-            (document) => Announcement.fromMap(
-              document.data(),
-              id: document.id,
-            ),
-          )
-          .toList();
+      final snapshot = await announcementsQuery.get();
+      return mapAnnouncements(snapshot);
     } catch (error, stackTrace) {
       logAndReportFirebaseFailure(
         error: error,

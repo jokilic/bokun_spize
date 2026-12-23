@@ -12,6 +12,8 @@ import '../../../../constants/durations.dart';
 import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
+import '../../../../util/dependencies.dart';
+import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../util/typedefs.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
@@ -23,6 +25,25 @@ import 'widgets/announcements_loading.dart';
 import 'widgets/announcements_success.dart';
 
 class AnnouncementsSheet extends WatchingWidget {
+  /// Deletes the selected announcement and reports failures on the list sheet
+  Future<void> deleteAnnouncement(
+    BuildContext context, {
+    required Announcement announcement,
+  }) async {
+    final success = await getIt.get<FirebaseService>().deleteAnnouncement(
+      announcement: announcement,
+    );
+
+    if (!success && context.mounted) {
+      showSnackbar(
+        context,
+        text: 'announcementDeleteFailure'.tr(),
+        icon: PhosphorIconsBold.warningOctagon,
+      );
+    }
+  }
+
+  /// Opens the announcement editor and returns a completed submission
   Future<void> openAnnouncementAddSheet(BuildContext context) async {
     unawaited(
       HapticFeedback.lightImpact(),
@@ -42,8 +63,8 @@ class AnnouncementsSheet extends WatchingWidget {
 
   @override
   Widget build(BuildContext context) {
-    final announcements = watchFuture<FirebaseService, List<Announcement>>(
-      (firebase) => firebase.getAnnouncements(),
+    final announcements = watchStream<FirebaseService, List<Announcement>>(
+      (firebase) => firebase.listenToAnnouncements(),
       initialValue: const [],
     );
 
@@ -190,10 +211,17 @@ class AnnouncementsSheet extends WatchingWidget {
                   HapticFeedback.lightImpact();
                   showBlurredModalBottomSheet(
                     context: context,
-                    builder: (context) => ViewAnnouncementSheet(
+                    builder: (sheetContext) => ViewAnnouncementSheet(
                       announcement: announcement,
                       date: date,
                       time: time,
+                      onDeletePressed: () {
+                        HapticFeedback.lightImpact();
+                        deleteAnnouncement(
+                          context,
+                          announcement: announcement,
+                        );
+                      },
                     ),
                   );
                 },
