@@ -61,7 +61,7 @@ List<NotificationEntry> buildNotificationEntries(
         date: supportReply.sentAt,
         sentAt: supportReply.sentAt,
         icon: PhosphorIconsBold.envelopeSimple,
-        color: context.colors.fat,
+        color: context.colors.carbs,
         onPressed: () => openSupportReplySheet(
           context,
           supportReply: supportReply,
@@ -86,7 +86,7 @@ List<NotificationEntry> buildNotificationEntries(
         date: announcement.sentAt,
         sentAt: announcement.sentAt,
         icon: PhosphorIconsBold.megaphone,
-        color: context.colors.carbs,
+        color: context.colors.fat,
         onPressed: () => openAnnouncementSheet(
           context,
           announcement: announcement,

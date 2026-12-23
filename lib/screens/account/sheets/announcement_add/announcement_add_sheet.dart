@@ -422,9 +422,9 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                         shape: const StadiumBorder(),
                         textStyle: context.textStyles.mainButton,
                         padding: const EdgeInsets.all(20),
-                        backgroundColor: context.colors.protein,
+                        backgroundColor: context.colors.fat,
                         foregroundColor: context.colors.buttonText,
-                        disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
+                        disabledBackgroundColor: context.colors.fat.withValues(alpha: 0.25),
                         disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                       ),
                       child: Text(

@@ -42,7 +42,7 @@ class AnnouncementsListTileLoading extends StatelessWidget {
               width: listTileIconRadius,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: context.colors.protein.withValues(alpha: 0.5),
+                color: context.colors.fat.withValues(alpha: 0.5),
               ),
             ),
             const SizedBox(width: 20),

@@ -6,6 +6,7 @@
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
 - [ ] Finish up `AnnouncementsSheet`
+- [ ] Delete announcments
 - [ ] Implement anouncement notifications
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots

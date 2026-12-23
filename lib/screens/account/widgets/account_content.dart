@@ -338,7 +338,7 @@ class AccountContent extends WatchingWidget {
                   );
                 },
                 icon: PhosphorIconsBold.palette,
-                iconBackgroundColor: context.colors.account,
+                iconBackgroundColor: context.colors.protein,
                 title: 'theme'.tr(),
                 subtitle: 'accountThemeSubtitle'.tr(),
               ),
@@ -356,7 +356,7 @@ class AccountContent extends WatchingWidget {
                   );
                 },
                 icon: PhosphorIconsBold.globeStand,
-                iconBackgroundColor: context.colors.protein,
+                iconBackgroundColor: context.colors.carbs,
                 title: 'language'.tr(),
                 subtitle: 'accountLanguageSubtitle'.tr(),
               ),
@@ -371,7 +371,7 @@ class AccountContent extends WatchingWidget {
                   accountController.openNotificationsSheet(context);
                 },
                 icon: PhosphorIconsBold.notification,
-                iconBackgroundColor: context.colors.carbs,
+                iconBackgroundColor: context.colors.fat,
                 title: 'notificationsTitle'.tr(),
                 subtitle: 'notificationsAccountSubtitle'.tr(),
               ),
@@ -386,7 +386,7 @@ class AccountContent extends WatchingWidget {
                   accountController.openContactSheet(context);
                 },
                 icon: PhosphorIconsBold.envelopeSimple,
-                iconBackgroundColor: context.colors.fat,
+                iconBackgroundColor: context.colors.protein,
                 title: 'accountContactMeTitle'.tr(),
                 subtitle: 'accountContactMeSubtitle'.tr(),
               ),
@@ -402,7 +402,7 @@ class AccountContent extends WatchingWidget {
                     accountController.openMessagesSheet(context);
                   },
                   icon: PhosphorIconsBold.chatCircleText,
-                  iconBackgroundColor: context.colors.account,
+                  iconBackgroundColor: context.colors.carbs,
                   title: 'messages'.tr(),
                   subtitle: 'accountMessagesSubtitle'.tr(),
                 ),
@@ -418,7 +418,7 @@ class AccountContent extends WatchingWidget {
                     accountController.openAnnouncementsSheet(context);
                   },
                   icon: PhosphorIconsBold.megaphone,
-                  iconBackgroundColor: context.colors.carbs,
+                  iconBackgroundColor: context.colors.fat,
                   title: 'accountAnnouncementsTitle'.tr(),
                   subtitle: 'accountAnnouncementsSubtitle'.tr(),
                 ),

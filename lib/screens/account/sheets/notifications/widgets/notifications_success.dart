@@ -157,10 +157,8 @@ class NotificationsSuccess extends StatelessWidget {
           isActive: settings.announcementsEnabled,
           color: context.colors.fat,
           icon: PhosphorIconsBold.megaphone,
-          // TODO: Localize
-          title: 'Announcements',
-          // TODO: Localize
-          subtitle: 'App news and updates',
+          title: 'accountAnnouncementsTitle'.tr(),
+          subtitle: 'accountAnnouncementsSubtitle'.tr(),
         ),
       },
     ),

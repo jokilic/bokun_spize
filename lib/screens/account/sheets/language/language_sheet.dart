@@ -211,7 +211,7 @@ class _LanguageSheetState extends State<LanguageSheet> {
                     }
                   },
                   isActive: selectedLanguage.languageCode == 'hr',
-                  color: selectedLanguage.languageCode == 'hr' ? context.colors.protein : context.colors.scaffoldBackground,
+                  color: selectedLanguage.languageCode == 'hr' ? context.colors.carbs : context.colors.scaffoldBackground,
                   emojiIcon: '🇭🇷',
                   title: 'croatian'.tr(),
                   subtitle: 'accountLanguageSheetCroatianSubtitle'.tr(),
@@ -262,7 +262,7 @@ class _LanguageSheetState extends State<LanguageSheet> {
                     }
                   },
                   isActive: selectedLanguage.languageCode == 'en',
-                  color: selectedLanguage.languageCode == 'en' ? context.colors.protein : context.colors.scaffoldBackground,
+                  color: selectedLanguage.languageCode == 'en' ? context.colors.carbs : context.colors.scaffoldBackground,
                   emojiIcon: '🇬🇧',
                   title: 'english'.tr(),
                   subtitle: 'accountLanguageSheetEnglishSubtitle'.tr(),
@@ -307,7 +307,7 @@ class _LanguageSheetState extends State<LanguageSheet> {
                         shape: const StadiumBorder(),
                         textStyle: context.textStyles.mainButton,
                         padding: const EdgeInsets.all(20),
-                        backgroundColor: context.colors.protein,
+                        backgroundColor: context.colors.carbs,
                         foregroundColor: context.colors.buttonText,
                       ),
                       child: Text(

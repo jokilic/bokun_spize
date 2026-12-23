@@ -410,9 +410,9 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                         shape: const StadiumBorder(),
                         textStyle: context.textStyles.mainButton,
                         padding: const EdgeInsets.all(20),
-                        backgroundColor: context.colors.protein,
+                        backgroundColor: context.colors.carbs,
                         foregroundColor: context.colors.buttonText,
-                        disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
+                        disabledBackgroundColor: context.colors.carbs.withValues(alpha: 0.25),
                         disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                       ),
                       child: Text(

@@ -64,7 +64,7 @@ class MessageListTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(100),
                   child: Container(
                     padding: const EdgeInsets.all(listTileIconRadius / 4),
-                    color: context.colors.account,
+                    color: context.colors.carbs,
                     child: PhosphorIcon(
                       PhosphorIconsBold.chatCircleText,
                       color: context.colors.buttonText,
@@ -122,21 +122,27 @@ class MessageListTile extends StatelessWidget {
                 ///
                 /// UNREAD ICON
                 ///
-                IconButton(
-                  onPressed: () {},
-                  icon: const PhosphorIcon(
-                    PhosphorIconsBold.envelopeSimple,
-                    size: 22,
-                  ),
-                  style: IconButton.styleFrom(
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: const EdgeInsets.all(10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(100),
+                Opacity(
+                  opacity: isNotReplied ? 1 : 0,
+                  child: IgnorePointer(
+                    ignoring: !isNotReplied,
+                    child: IconButton(
+                      onPressed: () {},
+                      icon: const PhosphorIcon(
+                        PhosphorIconsBold.envelopeSimple,
+                        size: 22,
+                      ),
+                      style: IconButton.styleFrom(
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.all(10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        backgroundColor: context.colors.scaffoldBackground,
+                        foregroundColor: context.colors.delete,
+                      ),
                     ),
-                    backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                    foregroundColor: context.colors.text,
                   ),
                 ),
               ],
