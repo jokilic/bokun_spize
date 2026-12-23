@@ -30,7 +30,7 @@ Future<void> openDailySummarySheet(
   context: context,
   builder: (sheetContext) => ViewNotificationSheet(
     title: 'notificationDailySummaryTitle'.tr(),
-    bodyTitle: 'supportReplyText'.tr(),
+    bodyTitle: 'message'.tr(),
     body: body,
     date: dailySummary.dayBeingSummarized,
     sentAt: dailySummary.summaryAt,

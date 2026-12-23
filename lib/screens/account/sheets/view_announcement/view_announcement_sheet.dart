@@ -240,7 +240,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   ),
                 ],
                 child: Text(
-                  'croatian'.tr(),
+                  '${'croatian'.tr()} 🇭🇷',
                   style: context.textStyles.sectionTitle,
                 ),
               ),
@@ -347,7 +347,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   ),
                 ],
                 child: Text(
-                  'english'.tr(),
+                  '${'english'.tr()} 🇬🇧',
                   style: context.textStyles.sectionTitle,
                 ),
               ),
