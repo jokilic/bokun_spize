@@ -125,8 +125,7 @@ class MessageListTile extends StatelessWidget {
                 IconButton(
                   onPressed: () {},
                   icon: const PhosphorIcon(
-                    // TODO: Unread PhosphorIcon here
-                    PhosphorIconsBold.x,
+                    PhosphorIconsBold.envelopeSimple,
                     size: 22,
                   ),
                   style: IconButton.styleFrom(
