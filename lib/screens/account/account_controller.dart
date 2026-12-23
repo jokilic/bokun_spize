@@ -339,15 +339,18 @@ class AccountController extends ValueNotifier<SettingsValues> {
 
     /// Generate message for snackbar
     final message = switch (result) {
-      AnnouncementPublishResult.published => 'announcementPublished',
-      AnnouncementPublishResult.pushUnconfirmed => 'announcementPushWarning',
-      AnnouncementPublishResult.publicationUnconfirmed => 'announcementPublishFailure',
+      // TODO: Localize
+      AnnouncementPublishResult.published => 'Announcement published',
+      // TODO: Localize
+      AnnouncementPublishResult.pushUnconfirmed => 'Published, but some push notifications could not be confirmed',
+      // TODO: Localize
+      AnnouncementPublishResult.publicationUnconfirmed => 'Could not confirm publication. Check Announcements before trying again',
     };
 
     /// Show snackbar with publish result
     showSnackbar(
       context,
-      text: message.tr(),
+      text: message,
       icon: result == AnnouncementPublishResult.published ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.warningOctagon,
     );
   }

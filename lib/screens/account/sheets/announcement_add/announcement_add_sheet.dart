@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -109,7 +108,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                       ///
                       Expanded(
                         child: Text(
-                          'announcementNew'.tr(),
+                          // TODO: Localize
+                          'New announcement',
                           style: context.textStyles.sheetTitle,
                           textAlign: TextAlign.center,
                         ),
@@ -162,7 +162,8 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                     ),
                   ],
                   child: Text(
-                    'announcementAdminSubtitle'.tr(),
+                    // TODO: Localize
+                    'Publish app news and updates',
                     style: context.textStyles.sheetSubtitle,
                     textAlign: TextAlign.center,
                   ),

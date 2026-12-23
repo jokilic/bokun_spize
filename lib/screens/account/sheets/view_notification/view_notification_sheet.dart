@@ -77,7 +77,8 @@ Future<void> openAnnouncementSheet(
     context: context,
     builder: (_) => ViewNotificationSheet(
       title: translation.title,
-      bodyTitle: 'announcementBody'.tr(),
+      // TODO: Localize
+      bodyTitle: 'Message',
       body: translation.body,
       date: announcement.sentAt,
       sentAt: announcement.sentAt,

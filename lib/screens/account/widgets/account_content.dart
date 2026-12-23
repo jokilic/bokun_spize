@@ -419,8 +419,10 @@ class AccountContent extends WatchingWidget {
                   },
                   icon: PhosphorIconsBold.megaphone,
                   iconBackgroundColor: context.colors.carbs,
-                  title: 'notificationsAnnouncementsTitle'.tr(),
-                  subtitle: 'announcementAdminSubtitle'.tr(),
+                  // TODO: Localize
+                  title: 'Announcements',
+                  // TODO: Localize
+                  subtitle: 'Publish app news and updates',
                 ),
 
               ///

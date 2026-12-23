@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -46,13 +45,15 @@ class AnnouncementsError extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'announcementErrorTitle'.tr(),
+              // TODO: Localize
+              "Couldn't load announcements",
               style: context.textStyles.emptyStateTitle,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
             Text(
-              'announcementErrorSubtitle'.tr(),
+              // TODO: Localize
+              'Try again later',
               style: context.textStyles.emptyStateDescription,
               textAlign: TextAlign.center,
             ),
