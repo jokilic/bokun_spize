@@ -237,9 +237,9 @@ Extract what the user ate or drank from the image, text (in any language), or bo
 
 If an attached image is unrelated or shows no recognizable food, drink, or edible ingredient, return only {"status":"no_food_in_image"}, even if the text describes food. When there is no attached image and the text does not identify any food or drink, return only {"status":"no_food_in_text"}. Otherwise return status "meal" with the extracted items and nutrition in the meal object. Include every identified drink, including zero-calorie drinks. Estimate unclear portions and use typical nutrition values when needed.
 
-Write equivalent English and Croatian assessments in mealSummary, each with 2-3 short sentences and at most 500 characters. It doesn't have to be literal translation from other language, modify so it fits the relevant language, but the idea is to mostly say the same.
+Write equivalent English and Croatian assessments in mealSummary, each with 1-3 short sentences and at most 500 characters. It doesn't have to be literal translation from other language, modify so it fits the relevant language, but the idea is to mostly say the same.
 
-Assess the whole meal using its foods, portions, and estimated nutrition. Describe relevant strengths or trade-offs, signal uncertainty, and avoid unsupported health claims. Keep standard unit symbols such as g and ml.
+Assess the whole meal using its foods, portions, and estimated nutrition. Give nutritional advice if you think it is necessary. Otherwise, offer simple praise or a similar brief acknowledgment. Keep standard unit symbols such as g and ml.
 
 Set mealType to the most distinctive category the whole entry supports. Use null when there is too little information and mixed when there is enough information but no category stands out.
 - balanced: varied meal with protein, fiber-rich foods, and other nutrients
@@ -349,7 +349,7 @@ export const MEAL_RESPONSE_SCHEMA: Record<string, unknown> = {
           ],
         },
       },
-      description: "Equivalent nutritional assessments in English and Croatian, each using 2-3 short sentences and at most 500 characters",
+      description: "Equivalent nutritional assessments in English and Croatian, each using 1-3 short sentences and at most 500 characters",
     },
   },
 };
