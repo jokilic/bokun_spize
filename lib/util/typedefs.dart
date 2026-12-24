@@ -165,7 +165,7 @@ typedef PaywallState = ({
   List<Package> packages,
   String? selectedPackageId,
   bool isBilling,
-  String? feedbackKey,
+  PaywallFeedback? feedback,
 });
 
 /// Groups an announcement ID with its translations keyed by language

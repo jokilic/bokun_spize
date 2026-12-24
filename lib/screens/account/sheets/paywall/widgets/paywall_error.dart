@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -16,7 +15,7 @@ class PaywallError extends StatelessWidget {
     ),
     sliver: SliverToBoxAdapter(
       child: Animate(
-        delay: BokunSpizeDurations.stateTransitionStagger * 3,
+        delay: BokunSpizeDurations.stateTransitionStagger * 6,
         effects: const [
           FadeEffect(
             duration: BokunSpizeDurations.stateTransition,
@@ -46,13 +45,15 @@ class PaywallError extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'paywallPlansLoadFailed'.tr(),
+              // TODO: Localize
+              "Couldn't load subscription plans.",
               style: context.textStyles.emptyStateTitle,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
             Text(
-              'paywallErrorSubtitle'.tr(),
+              // TODO: Localize
+              'Try again later',
               style: context.textStyles.emptyStateDescription,
               textAlign: TextAlign.center,
             ),

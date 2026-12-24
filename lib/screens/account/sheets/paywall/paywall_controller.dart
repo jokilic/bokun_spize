@@ -12,6 +12,14 @@ enum PaywallPlansStatus {
   success,
 }
 
+enum PaywallFeedback {
+  purchaseInactive,
+  purchaseFailed,
+  noPurchasesToRestore,
+  restoreFailed,
+  purchasePending,
+}
+
 class PaywallController extends ValueNotifier<PaywallState> {
   ///
   /// CONSTRUCTOR
@@ -26,7 +34,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
          packages: const [],
          selectedPackageId: null,
          isBilling: false,
-         feedbackKey: null,
+         feedback: null,
        ));
 
   ///
@@ -114,23 +122,23 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
     return runBillingAction(
       () => subscriptions.purchasePackage(package),
-      inactiveKey: 'paywallPurchaseInactive',
-      failureKey: 'paywallPurchaseFailed',
+      inactiveFeedback: PaywallFeedback.purchaseInactive,
+      failureFeedback: PaywallFeedback.purchaseFailed,
     );
   }
 
   /// Restores store purchases and reports whether access is active
   Future<bool> restorePurchases() => runBillingAction(
     () async => await subscriptions.restorePurchases() ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive,
-    inactiveKey: 'paywallNoPurchasesToRestore',
-    failureKey: 'paywallRestoreFailed',
+    inactiveFeedback: PaywallFeedback.noPurchasesToRestore,
+    failureFeedback: PaywallFeedback.restoreFailed,
   );
 
   /// Serializes paywall billing actions and publishes feedback for the result
   Future<bool> runBillingAction(
     Future<SubscriptionPurchaseResult> Function() action, {
-    required String inactiveKey,
-    required String failureKey,
+    required PaywallFeedback inactiveFeedback,
+    required PaywallFeedback failureFeedback,
   }) async {
     if (isDisposed || value.isBilling) {
       return false;
@@ -138,28 +146,28 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
     updateState(
       isBilling: true,
-      feedbackKey: null,
+      feedback: null,
     );
 
-    String? feedbackKey;
+    PaywallFeedback? feedback;
 
     try {
       final result = await action();
 
-      feedbackKey = switch (result) {
+      feedback = switch (result) {
         SubscriptionPurchaseResult.subscriptionActive || SubscriptionPurchaseResult.cancelled => null,
-        SubscriptionPurchaseResult.subscriptionInactive => inactiveKey,
-        SubscriptionPurchaseResult.pending => 'paywallPurchasePending',
+        SubscriptionPurchaseResult.subscriptionInactive => inactiveFeedback,
+        SubscriptionPurchaseResult.pending => PaywallFeedback.purchasePending,
       };
 
       return !isDisposed && result == SubscriptionPurchaseResult.subscriptionActive;
     } catch (_) {
-      feedbackKey = failureKey;
+      feedback = failureFeedback;
       return false;
     } finally {
       updateState(
         isBilling: false,
-        feedbackKey: feedbackKey,
+        feedback: feedback,
       );
     }
   }
@@ -170,7 +178,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
     List<Package>? packages,
     String? selectedPackageId,
     bool? isBilling,
-    Object? feedbackKey = nullStateNoChange,
+    Object? feedback = nullStateNoChange,
   }) {
     if (isDisposed) {
       return;
@@ -181,7 +189,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
       packages: packages ?? value.packages,
       selectedPackageId: selectedPackageId ?? value.selectedPackageId,
       isBilling: isBilling ?? value.isBilling,
-      feedbackKey: identical(feedbackKey, nullStateNoChange) ? value.feedbackKey : feedbackKey as String?,
+      feedback: identical(feedback, nullStateNoChange) ? value.feedback : feedback as PaywallFeedback?,
     );
   }
 }

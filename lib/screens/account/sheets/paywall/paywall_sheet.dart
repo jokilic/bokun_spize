@@ -1,7 +1,7 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
@@ -9,15 +9,17 @@ import '../../../../services/subscriptions_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
-import '../../../../util/typedefs.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
+import '../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'paywall_controller.dart';
-import 'widgets/paywall_content.dart';
+import 'widgets/paywall_actions.dart';
+import 'widgets/paywall_empty.dart';
+import 'widgets/paywall_error.dart';
+import 'widgets/paywall_loading.dart';
 import 'widgets/paywall_sheet_list_tile.dart';
+import 'widgets/paywall_success.dart';
 
-// TODO: Update staggered animations like in other screens / sheets
-
-class PaywallSheet extends StatefulWidget {
+class PaywallSheet extends WatchingStatefulWidget {
   @override
   State<PaywallSheet> createState() => PaywallSheetState();
 }
@@ -43,7 +45,37 @@ class PaywallSheetState extends State<PaywallSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = getIt.get<PaywallController>();
+    final controller = watchIt<PaywallController>();
+    final state = controller.value;
+    final benefits = [
+      PaywallSheetListTile(
+        onPressed: () {},
+        color: context.colors.protein,
+        icon: PhosphorIconsBold.sparkle,
+        // TODO: Localize
+        title: 'Unlimited AI meal logging',
+        // TODO: Localize
+        subtitle: 'Log meals with AI, break down ingredients and track nutrition',
+      ),
+      PaywallSheetListTile(
+        onPressed: () {},
+        color: context.colors.carbs,
+        icon: PhosphorIconsBold.chartLine,
+        // TODO: Localize
+        title: 'Yesterday’s overview',
+        // TODO: Localize
+        subtitle: 'Review yesterday’s meals and nutrition and get a tip for today',
+      ),
+      PaywallSheetListTile(
+        onPressed: () {},
+        color: context.colors.fat,
+        icon: PhosphorIconsBold.clockCounterClockwise,
+        // TODO: Localize
+        title: 'Full weight and step history',
+        // TODO: Localize
+        subtitle: 'See weight and step records beyond the past week',
+      ),
+    ];
 
     final sheet = ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -109,7 +141,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       Expanded(
                         child: Text(
-                          '${'appName'.tr()}+',
+                          // TODO: Localize
+                          'Bite+',
                           style: context.textStyles.sheetTitle,
                           textAlign: TextAlign.center,
                         ),
@@ -162,8 +195,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                     ),
                   ],
                   child: Text(
-                    // TODO
-                    'Oključaj dodatne mogućnosti',
+                    // TODO: Localize
+                    'Unlock more features',
                     style: context.textStyles.sheetSubtitle,
                     textAlign: TextAlign.center,
                   ),
@@ -175,131 +208,17 @@ class PaywallSheetState extends State<PaywallSheet> {
             ),
 
             ///
-            /// UNLIMITED RICH MEALS
+            /// BENEFITS
             ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 5,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 18),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                    ScaleEffect(
-                      begin: Offset(0.98, 0.98),
-                      end: Offset(1, 1),
-                      alignment: Alignment.topCenter,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: PaywallSheetListTile(
-                    onPressed: () {},
-                    color: context.colors.protein,
-                    icon: PhosphorIconsBold.sparkle,
-                    // TODO
-                    title: 'Unlimited rich meals',
-                    // TODO
-                    subtitle: 'AI-powered meal logging, automatic ingredient breakdown & nutrition tracking',
-                  ),
+            BokunSpizeAnimatedSliverList(
+              itemCount: benefits.length,
+              staggerOffset: 3,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: marginHorizontal,
+                  vertical: 8,
                 ),
-              ),
-            ),
-
-            ///
-            /// REVIEW PREVIOUS DAY
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 5,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 18),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                    ScaleEffect(
-                      begin: Offset(0.98, 0.98),
-                      end: Offset(1, 1),
-                      alignment: Alignment.topCenter,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: PaywallSheetListTile(
-                    onPressed: () {},
-                    color: context.colors.carbs,
-                    icon: PhosphorIconsBold.chartLine,
-                    // TODO
-                    title: 'Overview of yesterday',
-                    // TODO
-                    subtitle: "Daily summary of yesterday's meals & nutrition, with a helpful advice for the next day",
-                  ),
-                ),
-              ),
-            ),
-
-            ///
-            /// FULL WALKS DATA
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 5,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 18),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                    ScaleEffect(
-                      begin: Offset(0.98, 0.98),
-                      end: Offset(1, 1),
-                      alignment: Alignment.topCenter,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: PaywallSheetListTile(
-                    onPressed: () {},
-                    color: context.colors.fat,
-                    icon: PhosphorIconsBold.clockCounterClockwise,
-                    // TODO
-                    title: 'Full weights & step history',
-                    // TODO
-                    subtitle: 'Go beyond the week, see full weights & step history',
-                  ),
-                ),
+                child: benefits[index],
               ),
             ),
             const SliverToBoxAdapter(
@@ -307,9 +226,20 @@ class PaywallSheetState extends State<PaywallSheet> {
             ),
 
             ///
-            /// CONTENT
+            /// SUBSCRIPTION PLANS
             ///
-            PaywallContent(),
+            switch (state.plansStatus) {
+              PaywallPlansStatus.success => PaywallSuccess(
+                packages: state.packages,
+                isBilling: state.isBilling,
+              ),
+              PaywallPlansStatus.loading => PaywallLoading(),
+              PaywallPlansStatus.error => PaywallError(),
+              PaywallPlansStatus.empty => PaywallEmpty(),
+            },
+            PaywallActions(
+              controller: controller,
+            ),
 
             ///
             /// BOTTOM SPACING
@@ -324,14 +254,10 @@ class PaywallSheetState extends State<PaywallSheet> {
       ),
     );
 
-    return ValueListenableBuilder<PaywallState>(
-      valueListenable: controller,
+    return RadioGroup<String>(
+      groupValue: controller.selectedPackage?.identifier,
+      onChanged: controller.selectPackage,
       child: sheet,
-      builder: (context, state, child) => RadioGroup<String>(
-        groupValue: controller.selectedPackage?.identifier,
-        onChanged: controller.selectPackage,
-        child: child!,
-      ),
     );
   }
 }
