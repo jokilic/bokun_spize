@@ -7,7 +7,7 @@ import '../../../../../constants/durations.dart';
 import '../../../../../theme/extensions.dart';
 import '../../../../../widgets/bokun_spize_animated_sliver_list.dart';
 
-class PaywallSheetListTile extends StatelessWidget {
+class PaywallListTile extends StatelessWidget {
   final int staggerOffset;
   final Function() onPressed;
   final Color color;
@@ -15,7 +15,7 @@ class PaywallSheetListTile extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  const PaywallSheetListTile({
+  const PaywallListTile({
     required this.staggerOffset,
     required this.onPressed,
     required this.color,

@@ -14,8 +14,8 @@ import 'paywall_controller.dart';
 import 'widgets/paywall_actions.dart';
 import 'widgets/paywall_empty.dart';
 import 'widgets/paywall_error.dart';
+import 'widgets/paywall_list_tile.dart';
 import 'widgets/paywall_loading.dart';
-import 'widgets/paywall_sheet_list_tile.dart';
 import 'widgets/paywall_success.dart';
 
 class PaywallSheet extends WatchingStatefulWidget {
@@ -183,7 +183,7 @@ class PaywallSheetState extends State<PaywallSheet> {
               ///
               /// UNLIMITED AI MEAL LOGGING
               ///
-              PaywallSheetListTile(
+              PaywallListTile(
                 staggerOffset: 3,
                 onPressed: () {},
                 color: context.colors.protein,
@@ -197,7 +197,7 @@ class PaywallSheetState extends State<PaywallSheet> {
               ///
               /// YESTERDAY'S OVERVIEW
               ///
-              PaywallSheetListTile(
+              PaywallListTile(
                 staggerOffset: 4,
                 onPressed: () {},
                 color: context.colors.carbs,
@@ -211,7 +211,7 @@ class PaywallSheetState extends State<PaywallSheet> {
               ///
               /// FULL WEIGHT & STEP HISTORY
               ///
-              PaywallSheetListTile(
+              PaywallListTile(
                 staggerOffset: 5,
                 onPressed: () {},
                 color: context.colors.fat,
@@ -237,6 +237,10 @@ class PaywallSheetState extends State<PaywallSheet> {
                 PaywallPlansStatus.error => PaywallError(),
                 PaywallPlansStatus.empty => PaywallEmpty(),
               },
+
+              ///
+              /// ACTIONS
+              ///
               PaywallActions(
                 controller: controller,
               ),
