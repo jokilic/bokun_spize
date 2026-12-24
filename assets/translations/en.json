@@ -196,6 +196,7 @@
     "paywallSubscribe": "Subscribe",
     "paywallRestorePurchases": "Restore purchases",
     "paywallPlansLoadFailed": "Couldn't load subscription plans.",
+    "paywallErrorSubtitle": "Try again later",
     "paywallNoPlans": "No subscription plans are available.",
     "paywallPurchasePending": "Your payment is pending.",
     "paywallPurchaseInactive": "{}+ isn't active yet. Try restoring purchases.",

@@ -196,6 +196,7 @@
     "paywallSubscribe": "Pretplati se",
     "paywallRestorePurchases": "Obnovi kupnje",
     "paywallPlansLoadFailed": "Nije moguće učitati pretplatničke pakete.",
+    "paywallErrorSubtitle": "Pokušaj ponovno kasnije",
     "paywallNoPlans": "Trenutno nema dostupnih pretplatničkih paketa.",
     "paywallPurchasePending": "Plaćanje je na čekanju.",
     "paywallPurchaseInactive": "{}+ još nije aktivan. Pokušaj obnoviti kupnje.",
