@@ -10,7 +10,6 @@ import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
-import '../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'paywall_controller.dart';
 import 'widgets/paywall_actions.dart';
 import 'widgets/paywall_empty.dart';
@@ -47,217 +46,213 @@ class PaywallSheetState extends State<PaywallSheet> {
   Widget build(BuildContext context) {
     final controller = watchIt<PaywallController>();
     final state = controller.value;
-    final benefits = [
-      PaywallSheetListTile(
-        onPressed: () {},
-        color: context.colors.protein,
-        icon: PhosphorIconsBold.sparkle,
-        // TODO: Localize
-        title: 'Unlimited AI meal logging',
-        // TODO: Localize
-        subtitle: 'Log meals with AI, break down ingredients and track nutrition',
-      ),
-      PaywallSheetListTile(
-        onPressed: () {},
-        color: context.colors.carbs,
-        icon: PhosphorIconsBold.chartLine,
-        // TODO: Localize
-        title: 'Yesterday’s overview',
-        // TODO: Localize
-        subtitle: 'Review yesterday’s meals and nutrition and get a tip for today',
-      ),
-      PaywallSheetListTile(
-        onPressed: () {},
-        color: context.colors.fat,
-        icon: PhosphorIconsBold.clockCounterClockwise,
-        // TODO: Localize
-        title: 'Full weight and step history',
-        // TODO: Localize
-        subtitle: 'See weight and step records beyond the past week',
-      ),
-    ];
 
-    final sheet = ClipRRect(
+    return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
       child: ColoredBox(
         color: context.colors.scaffoldBackground,
-        child: AnimatedSheetScrollView(
-          slivers: [
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 24),
-            ),
+        child: RadioGroup<String>(
+          groupValue: controller.selectedPackage?.identifier,
+          onChanged: controller.selectPackage,
+          child: AnimatedSheetScrollView(
+            slivers: [
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 24),
+              ),
 
-            ///
-            /// TITLE & CLOSE BUTTON
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 10),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      ///
-                      /// PLACEHOLDER BUTTON
-                      ///
-                      Opacity(
-                        opacity: 0,
-                        child: IgnorePointer(
-                          child: IconButton(
-                            onPressed: null,
-                            icon: const PhosphorIcon(
-                              PhosphorIconsBold.x,
-                              size: 22,
-                            ),
-                            style: IconButton.styleFrom(
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              padding: const EdgeInsets.all(10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(100),
-                              ),
-                              backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                              foregroundColor: context.colors.text,
-                            ),
-                          ),
-                        ),
+              ///
+              /// TITLE & CLOSE BUTTON
+              ///
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                sliver: SliverToBoxAdapter(
+                  child: Animate(
+                    delay: BokunSpizeDurations.stateTransitionStagger,
+                    effects: const [
+                      FadeEffect(
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOut,
                       ),
-
-                      ///
-                      /// TITLE
-                      ///
-                      Expanded(
-                        child: Text(
-                          // TODO: Localize
-                          'Bite+',
-                          style: context.textStyles.sheetTitle,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-
-                      ///
-                      /// CLOSE BUTTON
-                      ///
-                      IconButton(
-                        onPressed: Navigator.of(context).pop,
-                        icon: const PhosphorIcon(
-                          PhosphorIconsBold.x,
-                          size: 22,
-                        ),
-                        style: IconButton.styleFrom(
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          padding: const EdgeInsets.all(10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                          foregroundColor: context.colors.text,
-                        ),
+                      MoveEffect(
+                        begin: Offset(0, 10),
+                        end: Offset.zero,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
                       ),
                     ],
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        ///
+                        /// PLACEHOLDER BUTTON
+                        ///
+                        Opacity(
+                          opacity: 0,
+                          child: IgnorePointer(
+                            child: IconButton(
+                              onPressed: null,
+                              icon: const PhosphorIcon(
+                                PhosphorIconsBold.x,
+                                size: 22,
+                              ),
+                              style: IconButton.styleFrom(
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: const EdgeInsets.all(10),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(100),
+                                ),
+                                backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                                foregroundColor: context.colors.text,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        ///
+                        /// TITLE
+                        ///
+                        Expanded(
+                          child: Text(
+                            // TODO: Localize
+                            'Bite+',
+                            style: context.textStyles.sheetTitle,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+
+                        ///
+                        /// CLOSE BUTTON
+                        ///
+                        IconButton(
+                          onPressed: Navigator.of(context).pop,
+                          icon: const PhosphorIcon(
+                            PhosphorIconsBold.x,
+                            size: 22,
+                          ),
+                          style: IconButton.styleFrom(
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.all(10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(100),
+                            ),
+                            backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                            foregroundColor: context.colors.text,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
 
-            ///
-            /// SUBTITLE
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 2,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
+              ///
+              /// SUBTITLE
+              ///
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                sliver: SliverToBoxAdapter(
+                  child: Animate(
+                    delay: BokunSpizeDurations.stateTransitionStagger * 2,
+                    effects: const [
+                      FadeEffect(
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOut,
+                      ),
+                      MoveEffect(
+                        begin: Offset(0, 8),
+                        end: Offset.zero,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ],
+                    child: Text(
+                      // TODO: Localize
+                      'Unlock more features',
+                      style: context.textStyles.sheetSubtitle,
+                      textAlign: TextAlign.center,
                     ),
-                    MoveEffect(
-                      begin: Offset(0, 8),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: Text(
-                    // TODO: Localize
-                    'Unlock more features',
-                    style: context.textStyles.sheetSubtitle,
-                    textAlign: TextAlign.center,
                   ),
                 ),
               ),
-            ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 10),
-            ),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 10),
+              ),
 
-            ///
-            /// BENEFITS
-            ///
-            BokunSpizeAnimatedSliverList(
-              itemCount: benefits.length,
-              staggerOffset: 3,
-              itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: marginHorizontal,
-                  vertical: 8,
+              ///
+              /// UNLIMITED AI MEAL LOGGING
+              ///
+              PaywallSheetListTile(
+                staggerOffset: 3,
+                onPressed: () {},
+                color: context.colors.protein,
+                icon: PhosphorIconsBold.sparkle,
+                // TODO: Localize
+                title: 'Unlimited AI meal logging',
+                // TODO: Localize
+                subtitle: 'Log meals with AI, break down ingredients & track nutrition',
+              ),
+
+              ///
+              /// YESTERDAY'S OVERVIEW
+              ///
+              PaywallSheetListTile(
+                staggerOffset: 4,
+                onPressed: () {},
+                color: context.colors.carbs,
+                icon: PhosphorIconsBold.chartLine,
+                // TODO: Localize
+                title: 'Yesterday’s overview',
+                // TODO: Localize
+                subtitle: 'Review yesterday’s meals & nutrition with a tip for today',
+              ),
+
+              ///
+              /// FULL WEIGHT & STEP HISTORY
+              ///
+              PaywallSheetListTile(
+                staggerOffset: 5,
+                onPressed: () {},
+                color: context.colors.fat,
+                icon: PhosphorIconsBold.clockCounterClockwise,
+                // TODO: Localize
+                title: 'Full weight & step history',
+                // TODO: Localize
+                subtitle: 'See weight & step records beyond the past week',
+              ),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 16),
+              ),
+
+              ///
+              /// SUBSCRIPTION PLANS
+              ///
+              switch (state.plansStatus) {
+                PaywallPlansStatus.success => PaywallSuccess(
+                  packages: state.packages,
+                  isBilling: state.isBilling,
                 ),
-                child: benefits[index],
+                PaywallPlansStatus.loading => PaywallLoading(),
+                PaywallPlansStatus.error => PaywallError(),
+                PaywallPlansStatus.empty => PaywallEmpty(),
+              },
+              PaywallActions(
+                controller: controller,
               ),
-            ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 16),
-            ),
 
-            ///
-            /// SUBSCRIPTION PLANS
-            ///
-            switch (state.plansStatus) {
-              PaywallPlansStatus.success => PaywallSuccess(
-                packages: state.packages,
-                isBilling: state.isBilling,
+              ///
+              /// BOTTOM SPACING
+              ///
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: getBottomSpacing(context),
+                ),
               ),
-              PaywallPlansStatus.loading => PaywallLoading(),
-              PaywallPlansStatus.error => PaywallError(),
-              PaywallPlansStatus.empty => PaywallEmpty(),
-            },
-            PaywallActions(
-              controller: controller,
-            ),
-
-            ///
-            /// BOTTOM SPACING
-            ///
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: getBottomSpacing(context),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    );
-
-    return RadioGroup<String>(
-      groupValue: controller.selectedPackage?.identifier,
-      onChanged: controller.selectPackage,
-      child: sheet,
     );
   }
 }
