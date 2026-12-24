@@ -13,6 +13,7 @@ import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/notifications.dart';
 import '../../../../util/spacing.dart';
+import '../../../../widgets/animated_sheet_scroll_view.dart';
 import 'widgets/notification_history_empty.dart';
 import 'widgets/notification_history_error.dart';
 import 'widgets/notification_history_loading.dart';
@@ -103,10 +104,7 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
       borderRadius: BorderRadius.circular(listTileRadius),
       child: ColoredBox(
         color: context.colors.scaffoldBackground,
-        child: CustomScrollView(
-          shrinkWrap: true,
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const BouncingScrollPhysics(),
+        child: AnimatedSheetScrollView(
           slivers: [
             const SliverToBoxAdapter(
               child: SizedBox(height: 24),

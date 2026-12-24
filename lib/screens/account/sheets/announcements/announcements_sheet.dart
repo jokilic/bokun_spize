@@ -16,6 +16,7 @@ import '../../../../util/dependencies.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../util/typedefs.dart';
+import '../../../../widgets/animated_sheet_scroll_view.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../announcement_add/announcement_add_sheet.dart';
 import '../view_announcement/view_announcement_sheet.dart';
@@ -77,10 +78,7 @@ class AnnouncementsSheet extends WatchingWidget {
       borderRadius: BorderRadius.circular(listTileRadius),
       child: ColoredBox(
         color: context.colors.scaffoldBackground,
-        child: CustomScrollView(
-          shrinkWrap: true,
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const BouncingScrollPhysics(),
+        child: AnimatedSheetScrollView(
           slivers: [
             const SliverToBoxAdapter(
               child: SizedBox(height: 24),

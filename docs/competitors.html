@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bite · Competitor research</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:#faf9f3;color:#193e32;font:16px/1.55 system-ui,sans-serif}
+main,header,footer{width:min(1160px,92%);margin:auto}header,nav,.row,.brand,.filters{display:flex;align-items:center;gap:22px}
+header,.row,footer{justify-content:space-between}header{height:80px;border-bottom:1px solid #d5dad0}
+a{color:inherit;text-underline-offset:4px}nav a{text-decoration:none;font-size:14px;font-weight:550}nav a:hover,a:hover{text-decoration:underline}
+.brand{font-size:30px;font-weight:850;letter-spacing:-2px;gap:9px}.mark{width:30px;height:30px;background:radial-gradient(circle at 95% 15%,#faf9f3 25%,transparent 27%),#246746;border-radius:50%}
+.hero{display:grid;grid-template-columns:1.55fr 1fr;align-items:center;padding:35px 0 42px;gap:3%}
+.hero svg{width:100%;max-height:360px}.label,small{font: bold 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.4px;color:#516b58}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.04;letter-spacing:-.045em}
+h1{font-size:clamp(54px,6.4vw,92px);margin:18px 0 21px}em{color:#287651}.hero p{max-width:580px;font-size:18px;color:#45594f}
+h2{font-size:clamp(36px,4vw,50px)}h3{font-size:29px}section{margin-bottom:62px}.row{flex-wrap:wrap;margin-bottom:20px}
+button,select{font:inherit;color:inherit;cursor:pointer;background:transparent;border:0}button,select,summary{font-size:14px;font-weight:600}
+.filters{gap:4px;background:#eeefe6;padding:4px;border-radius:30px}button{border-radius:24px;padding:9px 16px}
+button[aria-pressed=true]{background:#194735;color:white}button:hover{background:#d9e8d4}select{border:1px solid #cad4c8;padding:10px;border-radius:12px}
+.scroll{overflow:auto;border:1px solid #d8ded2;border-radius:18px;background:#fffefa}
+table{width:100%;min-width:880px;border-collapse:separate;border-spacing:0;font-size:14px}td,th{text-align:center;padding:13px 6px;border-bottom:1px solid #e6e9df}
+thead th{font-weight:550;background:#efefe6;font-size:13px}th:first-child{text-align:left;padding-left:20px;position:sticky;left:0;z-index:1}
+tbody th{background:#fffefa}tbody tr:first-child>*{background:#e2efd9}tbody tr:last-child>*{border:0}tbody tr:hover>*{background:#f0f5e5}
+th button{padding:0;display:flex;gap:10px;align-items:center;width:100%;text-align:left}th button:hover{background:none;text-decoration:underline}
+.initial,.yes{display:inline-grid;place-items:center;background:#e5f1de;color:#24683e;border-radius:50%;width:24px;height:24px;font-weight:700}
+.initial{width:32px;height:32px;border-radius:10px;font-size:15px;color:#183d32}.unknown{color:#87948b}
+.meter{display:inline-block;width:54px;height:6px;border-radius:4px;background:linear-gradient(to right,#43835a var(--pct),#e2e8de var(--pct));margin-right:8px;vertical-align:middle}
+.note,footer{font-size:14px;color:#526459}.note{margin:14px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+article{border:1px solid #d6ddce;padding:25px;border-radius:18px;background:#fffefa}article:first-child{background:#e6efcf}article:nth-child(2){background:#ffe5cb}
+article h3{margin:24px 0 14px}article p{font-size:15px}details{border-bottom:1px solid #d6ddce;padding:16px 0}
+summary{cursor:pointer;font-size:17px}summary span{float:right;font-size:14px;color:#567162;font-weight:400}
+details p{max-width:800px;margin:12px 0}details a{display:inline-block;margin:3px 20px 3px 0;font-size:14px}
+footer{display:flex;padding:24px 0;border-top:1px solid #d6ddce}
+@media(max-width:760px){header{height:68px}nav{gap:12px}nav a{font-size:12px}.hero{grid-template-columns:1fr;padding:36px 0}.hero svg{max-height:210px}.hero p{font-size:16px}.grid{grid-template-columns:1fr}th:first-child{padding-left:10px}.row{gap:12px}.filters button{padding:8px 11px}summary span{display:block;float:none;margin-left:20px}section{margin-bottom:42px}}
+@media print{nav,.filters,select,.hero svg{display:none}.hero{display:block}.scroll{overflow:visible}table{min-width:0}th,td{font-size:10px!important;padding:5px}.meter,.initial{display:none}details,article,tr{break-inside:avoid}.grid{display:block}}
+</style>
+<header id="top"><div class="brand"><i class="mark"></i>Bite</div><nav><a href="#compare">Compare</a><a href="#strategy">Opportunities</a><a href="#profiles">Profiles</a></nav></header>
+<main>
+<div class="hero">
+<div><div class="label">Product research &nbsp; / &nbsp; 23 Dec 2026</div>
+<h1>Who competes<br>with <em>Bite?</em></h1>
+<p>Of 10 meal trackers reviewed, <b>SeeMeEat</b> and <b>Prezzl</b> match all eight Bite features we checked. Both let people add context to a photo, reuse meals and track weight and steps.</p></div>
+<svg viewBox="0 0 460 360" role="img" aria-label="Illustration of avocado toast, an egg and tomatoes framed by a food scanner">
+<defs>
+<pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.3" fill="#c6d6be"/></pattern>
+<g id="tom"><circle r="24" fill="#e75a37"/><circle r="18" fill="#ff8560"/><path d="M-19 0H19M0 0L-9 17" stroke="#e75a37" stroke-width="4"/><path d="M-7 -8l2 2m12 -3 -2 3m4 14 -3 -2m-18 1 3 -2" stroke="#ffe0a2" stroke-width="3" stroke-linecap="round"/></g>
+<g id="avo"><path d="M0 0Q35 -45 112 4Q62 5 35 17Q9 30 0 0" fill="#bbd659" stroke="#396733" stroke-width="3"/><path d="M8 1Q36 -34 93 0Q51 -10 28 9Z" fill="#e3e990"/></g>
+</defs>
+<rect y="20" width="460" height="320" rx="90" fill="url(#dots)"/>
+<circle cx="236" cy="190" r="155" fill="#d2dcc5"/><circle cx="230" cy="180" r="155" fill="#fdfdf6" stroke="#234a38" stroke-width="2.5"/><circle cx="230" cy="180" r="129" fill="#edf1df" stroke="#ccd7bf" stroke-width="2"/>
+<g transform="rotate(-23 188 180)"><path d="M126 248V142C80 85 270 58 253 139V248Q253 260 240 260H138Q126 260 126 248" fill="#edb468" stroke="#a95725" stroke-width="9"/>
+<use href="#avo" x="132" y="133"/><use href="#avo" x="132" y="154"/><use href="#avo" x="132" y="175"/><use href="#avo" x="132" y="196"/><use href="#avo" x="132" y="217"/></g>
+<path d="M221 87C265 41 328 101 320 147C313 188 277 178 252 201C219 230 166 188 190 150C204 130 201 107 221 87" fill="#fffef9" stroke="#e3d8b3" stroke-width="3"/>
+<circle cx="257" cy="137" r="39" fill="#ffa619"/><circle cx="254" cy="133" r="34" fill="#ffc638"/><path d="M234 126q4 -12 17 -13" fill="none" stroke="#fff1b1" stroke-width="7" stroke-linecap="round"/>
+<use href="#tom" x="320" y="203"/><use href="#tom" x="278" y="232"/><use href="#tom" x="311" y="251"/>
+<path d="M254 275Q239 218 212 235Q211 266 254 275M254 275Q266 222 232 214Q222 238 254 275" fill="#39824b"/>
+<path d="M87 85V59Q87 43 103 43H130M330 43H357Q373 43 373 59V85M87 275V301Q87 317 103 317H130M330 317H357Q373 317 373 301V275" stroke="#24583d" stroke-width="5" stroke-linecap="round" fill="none"/>
+<g transform="translate(15 229) rotate(-6)"><rect width="124" height="42" rx="21" fill="#184532"/><text x="62" y="27" text-anchor="middle" fill="white" font-family="system-ui" font-size="16" font-weight="600">&lt; 10 sec</text></g>
+</svg></div>
+<section id="compare">
+<div class="row"><h2>Feature comparison</h2><div class="filters"><button aria-pressed="true" data-group="all">All 10</button><button aria-pressed="false" data-group="play">Google Play</button><button aria-pressed="false" data-group="apple">App Store</button></div></div>
+<div class="row"><p class="note"><span class="yes">✓</span> Documented &nbsp; · &nbsp; — Unverified &nbsp; · &nbsp; Select an app for details and sources</p>
+<select aria-label="Filter by documented feature" id="feature"><option value="">All features</option></select></div>
+<div class="scroll"><table aria-label="Documented feature overlap with Bite"><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+<p class="note" id="count" aria-live="polite"></p>
+<details><summary>How the comparison works</summary>
+<p>The <a href="../README.md">Bite README</a> sets the baseline, including its under-ten-second logging goal. I selected consumer apps that turn meal photos into calorie and nutrient estimates and keep a daily log. This is a targeted sample of English-language listings, including smaller apps with close feature overlap.</p>
+<p>Each documented capability counts once. Description means an everyday meal description, including dictation. Combined means adding context to a photo. Manual includes food search or quick calorie entry. Reuse includes copying, favorites and saved templates. Weight and steps include health data imports. Goals means a calorie target.</p>
+<p>Paid features count. A dash means the sources reviewed did not establish support. Store filters identify the evidence used, not exclusive availability. Scores reflect documentation coverage and feature overlap, not popularity, estimate accuracy or measured speed. Prices are listing examples and may vary.</p></details>
+</section>
+<section id="strategy"><h2>Where Bite can compete</h2>
+<div class="grid">
+<article><small>01 / Speed</small><h3>Time the whole meal log</h3><p>Benchmark Bite against SeeMeEat and Prezzl with a mixed plate, a hidden sauce and a repeat breakfast. Measure from opening the app to saving a corrected entry. Report the share finished in under ten seconds.</p></article>
+<article><small>02 / Corrections</small><h3>Make one edit easy</h3><p>SeeMeEat flags the most useful detail to check. Meelo shows estimate ranges. Try highlighting the ingredient that most affects Bite’s total and let users change its portion directly from the result.</p></article>
+<article><small>03 / Pricing</small><h3>Test before charging</h3><p>Caltrac AI advertises unlimited free logging. YourMeal offers five free analyses a day. Before finalizing Bite Plus, test whether users return more often when manual entries and repeats stay free after a scan limit.</p></article>
+</div></section>
+<section id="profiles"><div class="row"><h2>Competitor profiles</h2><button id="expand">Expand all +</button></div><div id="list"></div></section>
+</main><footer>Bite · Bokun spize <a href="#top">Back to top ↑</a></footer>
+<script>
+const features=['Photo','Description','Combined','Manual','Reuse','Weight','Steps','Goals'];
+// Each digit follows the feature order above and records documented support
+const apps=[
+["SeeMeEat","11111111","Pro · $1.99/month or $9.99/year (US)","The closest Google Play match. Users can add a note to a photo, correct an estimate in plain language and schedule a reviewed meal to repeat. Health Connect supplies steps, and the diary charts weight alongside food intake.","https://play.google.com/store/apps/details?hl=en&id=com.talal916.seemeeat"],
+["Prezzl","11111111","Premium purchase · $39.99 (US, term unspecified)","The closest iPhone match. Users can specify what to ignore in a photo, change individual ingredient macros and save the edited result. Apple Health supplies steps and weight. Calorie targets can adjust to activity.","https://apps.apple.com/us/app/prezzl-ai-calorie-tracker/id6755903613"],
+["Calomin","11011111","Pricing unverified","Users can remove foods from a scan, adjust portions, enter calories directly or reuse recent meals. Health Connect imports steps and weight. Its planner recommends meals that fit the remaining calorie and protein budget.","https://play.google.com/store/apps/details?id=com.calomin.app"],
+["YourMeal","11011101","5 free analyses/day · $3.99/month or $29.99/year (US)","Users can start without an account, copy a meal or share it with another diary. Weight changes update daily goals. Premium includes unlimited analyses and Apple Health activity data, though the listing does not specify step counts.","https://apps.apple.com/us/app/yourmeal-calorie-tracker/id6751727756"],
+["Meelo","11010111","Free manual logging · AI logging in Pro","Photo, voice and text entries sit alongside barcode search. Meelo shows portion checks and estimate ranges before saving. Weight trends and Health Connect steps sit alongside optional controls to hide calorie and weight information.","https://play.google.com/store/apps/details?id=com.meeloapp.meelo"],
+["Caltrac AI","11001111","Unlimited AI logging advertised as free","Users can dictate a meal, scan a barcode or repeat a favorite without running another analysis. Apple Health supplies steps. The app also suggests meals based on remaining calories. Photo preparation settings are documented, but free-form notes with a photo are unclear.","https://apps.apple.com/us/app/caltrac-ai/id6788988687"],
+["Cal AI","11010111","Scan results require a subscription","A photo-first alternative with a short path from setup to a nutrition breakdown. Users can also describe meals, scan barcodes or search manually. The FAQ explains how it imports steps. Compare the point at which a new user sees the subscription prompt.","https://apps.apple.com/us/app/cal-ai-calorie-tracker/id6480417616",{"Product":"https://calai.app/","Activity FAQ":"https://calai.app/faq","Goal calculations":"https://www.calai.app/citations"}],
+["Yazio","10011111","Photo recognition in Pro","A broader diary with fasting and recipe tools. Users can review detected ingredients and portions, then save the scan as a template. The standard diary supports food search, calorie goals, steps and weigh-ins.","https://apps.apple.com/us/app/ai-calorie-tracker-by-yazio/id946099227",{"Photo workflow":"https://help.yazio.com/hc/en-us/articles/39137901903889-What-is-the-AI-Calorie-Tracking-Feature-and-how-does-it-work","Weight diary":"https://help.yazio.com/hc/en-us/articles/360002401337-How-do-I-add-body-measurements-to-track-my-progress"}],
+["Macrolytics","11000111","In-app purchases listed","A focused Google Play alternative with photo, text and barcode logging. It calculates a daily target from profile information and shows weekly trends across intake, activity and weight. The listing gives less detail on reusing meals.","https://play.google.com/store/apps/details?id=com.advereo.macrolytics"],
+["SnapCalorie","11110001","Free access · 1 photo log/day","A useful benchmark for photo capture. Users can dictate a meal or add a voice note about cooking oil to a scan. Supported iPhones use depth sensing for portion estimates. A visual timeline presents the day’s meals.","https://apps.apple.com/gb/app/snapcalorie-ai-calorie-counter/id1574239307",{"Free access":"https://www.snapcalorie.com/free-trial.html"}],
+];
+const head=document.querySelector('#head'), body=document.querySelector('#body'), list=document.querySelector('#list');
+const feature=document.querySelector('#feature'), expand=document.querySelector('#expand');
+const colors=['#cde4c6','#ffe0c5','#d7dff7','#f6d5de','#f7e7ab'];
+let group='all';
+head.innerHTML='<th>App</th>'+features.map(label=>'<th>'+label+'</th>').join('')+'<th>Overlap</th>';
+features.forEach((label,index)=>feature.add(new Option(label,index)));
+
+// Display the store used for evidence
+function platform(url){
+  return url.includes('play.google')?'play':'apple';
+}
+
+// Render source links next to each assessment
+apps.forEach(([name,bits,price,description,url,extra={}],i)=>{
+  const store=platform(url)==='play'?'Google Play':'App Store';
+  const links=Object.entries({[store]:url,...extra}).map(([label,href])=>
+    `<a href="${href}" target="_blank" rel="noopener">${label} ↗</a>`).join('');
+  list.insertAdjacentHTML('beforeend',`<details id="app${i}"><summary>${name}<span>${store}</span></summary><p><b>${price}</b></p><p>${description}</p>${links}</details>`);
+});
+
+// Build a row from the same data used by the filters
+function row(name,bits,i){
+  const score=bits.split('1').length-1;
+  const cells=Array.from(bits,bit=>bit==='1'?'<td><span class="yes" aria-label="Documented">✓</span></td>':'<td class="unknown" aria-label="Unverified">—</td>').join('');
+  const title=i<0?'Bite · baseline':`<button data-index="${i}"><span class="initial" style="background:${colors[i%5]}">${name[0]}</span>${name} ↘</button>`;
+  return `<tr><th scope="row">${title}</th>${cells}<td><span class="meter" style="--pct:${score*12.5}%"></span>${score}/8</td></tr>`;
+}
+
+// Keep Bite visible while narrowing the comparison
+function render(){
+  let html=row('Bite','11111111',-1),total=0;
+  apps.forEach(([name,bits,price,description,url],i)=>{
+    if(group!=='all' && platform(url)!==group) return;
+    if(feature.value!=='' && bits[feature.value]!=='1') return;
+    html+=row(name,bits,i);
+    total++;
+  });
+  body.innerHTML=html;
+  document.querySelector('#count').textContent=`Showing ${total} of 10 competitors. Overlap counts documented features, including paid ones. Store filters refer to the listing reviewed.`;
+}
+
+// Switch the source storefront
+document.querySelectorAll('[data-group]').forEach(button=>button.onclick=()=>{
+  group=button.dataset.group;
+  document.querySelectorAll('[data-group]').forEach(item=>item.setAttribute('aria-pressed',item===button));
+  render();
+});
+feature.onchange=render;
+
+// Move keyboard focus to the selected profile
+body.onclick=event=>{
+  const button=event.target.closest('button');
+  if(!button) return;
+  const detail=document.querySelector('#app'+button.dataset.index);
+  detail.open=true;
+  detail.querySelector('summary').focus({preventScroll:true});
+  detail.scrollIntoView({block:'start'});
+};
+
+// Keep the bulk control aligned with individually opened profiles
+function updateExpand(){
+  expand.textContent=list.querySelector('details:not([open])')?'Expand all +':'Collapse all −';
+}
+list.addEventListener('toggle',updateExpand,true);
+
+// Open or close all profiles together
+expand.onclick=()=>{
+  const open=Boolean(list.querySelector('details:not([open])'));
+  list.querySelectorAll('details').forEach(detail=>detail.open=open);
+};
+render();
+</script>
+</html>
