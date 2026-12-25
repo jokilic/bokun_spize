@@ -7,6 +7,7 @@
     - [ ] Analytics for purchases
 - [ ] Replace all `CircularProgressIndicators()`
 - [ ] Perhaps anonymous sign-in
+- [ ] Limit some sheet height
 - [ ] Proper app screenshots
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly

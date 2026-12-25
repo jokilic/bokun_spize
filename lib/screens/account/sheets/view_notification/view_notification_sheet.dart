@@ -378,7 +378,7 @@ class ViewNotificationSheetState extends State<ViewNotificationSheet> {
                     child: TextFieldWidget(
                       readOnly: true,
                       minLines: 3,
-                      maxLines: 3,
+                      maxLines: null,
                       controller: originalMessageController!,
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
@@ -426,7 +426,7 @@ class ViewNotificationSheetState extends State<ViewNotificationSheet> {
                   child: TextFieldWidget(
                     readOnly: true,
                     minLines: 3,
-                    maxLines: 3,
+                    maxLines: null,
                     controller: bodyController,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,

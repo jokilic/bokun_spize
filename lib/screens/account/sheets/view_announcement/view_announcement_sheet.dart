@@ -271,6 +271,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   ),
                 ],
                 child: TextFieldWidget(
+                  maxLines: null,
                   controller: croatianTitleTextEditingController,
                   readOnly: true,
                   title: 'title'.tr(),
@@ -308,7 +309,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                 ],
                 child: TextFieldWidget(
                   minLines: 3,
-                  maxLines: 3,
+                  maxLines: null,
                   controller: croatianBodyTextEditingController,
                   readOnly: true,
                   keyboardType: TextInputType.multiline,
@@ -378,6 +379,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                   ),
                 ],
                 child: TextFieldWidget(
+                  maxLines: null,
                   controller: englishTitleTextEditingController,
                   readOnly: true,
                   title: 'title'.tr(),
@@ -415,7 +417,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                 ],
                 child: TextFieldWidget(
                   minLines: 3,
-                  maxLines: 3,
+                  maxLines: null,
                   controller: englishBodyTextEditingController,
                   readOnly: true,
                   keyboardType: TextInputType.multiline,

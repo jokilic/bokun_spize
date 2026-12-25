@@ -267,7 +267,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                   child: TextFieldWidget(
                     readOnly: true,
                     minLines: 3,
-                    maxLines: 3,
+                    maxLines: null,
                     controller: messageController,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
@@ -355,7 +355,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                   child: TextFieldWidget(
                     readOnly: isReplySent || isSendingReply,
                     minLines: 3,
-                    maxLines: 3,
+                    maxLines: null,
                     controller: replyController,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
