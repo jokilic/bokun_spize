@@ -319,7 +319,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
     /// Open `AnnouncementsSheet`
     final submission = await showBlurredModalBottomSheet<AnnouncementSubmission>(
       context: context,
-      sheetHeight: MediaQuery.sizeOf(context).height * 0.5,
+      sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
       builder: (sheetContext) => AnnouncementsSheet(),
     );
 
@@ -357,7 +357,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
   Future<void> openMessagesSheet(BuildContext context) async {
     final draft = await showBlurredModalBottomSheet<SupportReplyDraft>(
       context: context,
-      sheetHeight: MediaQuery.sizeOf(context).height * 0.5,
+      sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
       builder: (sheetContext) => MessagesSheet(),
     );
 
@@ -389,7 +389,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
 
     await showBlurredModalBottomSheet(
       context: context,
-      sheetHeight: MediaQuery.sizeOf(context).height * 0.5,
+      sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
       builder: (sheetContext) => NotificationHistorySheet(),
     );
   }
