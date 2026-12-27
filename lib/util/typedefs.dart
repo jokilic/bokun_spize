@@ -163,8 +163,8 @@ typedef SubscriptionsState = ({
 typedef PaywallState = ({
   PaywallPackageStatus packageStatus,
   Package? package,
-  bool isBilling,
-  PaywallFeedback? feedback,
+  bool isBillingInProgress,
+  PaywallFeedback? feedbackMessage,
 });
 
 /// Groups an announcement ID with its translations keyed by language

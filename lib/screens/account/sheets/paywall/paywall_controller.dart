@@ -32,8 +32,8 @@ class PaywallController extends ValueNotifier<PaywallState> {
   }) : super((
          packageStatus: PaywallPackageStatus.empty,
          package: null,
-         isBilling: false,
-         feedback: null,
+         isBillingInProgress: false,
+         feedbackMessage: null,
        ));
 
   ///
@@ -68,7 +68,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
   /// Loads the Bite+ package and publishes the resulting view state
   Future<void> loadPackage() async {
-    if (isDisposed || value.isBilling || value.packageStatus == PaywallPackageStatus.loading) {
+    if (isDisposed || value.isBillingInProgress || value.packageStatus == PaywallPackageStatus.loading) {
       return;
     }
 
@@ -119,13 +119,13 @@ class PaywallController extends ValueNotifier<PaywallState> {
     required PaywallFeedback inactiveFeedback,
     required PaywallFeedback failureFeedback,
   }) async {
-    if (isDisposed || value.isBilling) {
+    if (isDisposed || value.isBillingInProgress) {
       return false;
     }
 
     updateState(
-      isBilling: true,
-      feedback: null,
+      isBillingInProgress: true,
+      feedbackMessage: null,
     );
 
     PaywallFeedback? feedback;
@@ -145,8 +145,8 @@ class PaywallController extends ValueNotifier<PaywallState> {
       return false;
     } finally {
       updateState(
-        isBilling: false,
-        feedback: feedback,
+        isBillingInProgress: false,
+        feedbackMessage: feedback,
       );
     }
   }
@@ -155,8 +155,8 @@ class PaywallController extends ValueNotifier<PaywallState> {
   void updateState({
     PaywallPackageStatus? packageStatus,
     Object? package = nullStateNoChange,
-    bool? isBilling,
-    Object? feedback = nullStateNoChange,
+    bool? isBillingInProgress,
+    Object? feedbackMessage = nullStateNoChange,
   }) {
     if (isDisposed) {
       return;
@@ -165,8 +165,8 @@ class PaywallController extends ValueNotifier<PaywallState> {
     value = (
       packageStatus: packageStatus ?? value.packageStatus,
       package: identical(package, nullStateNoChange) ? value.package : package as Package?,
-      isBilling: isBilling ?? value.isBilling,
-      feedback: identical(feedback, nullStateNoChange) ? value.feedback : feedback as PaywallFeedback?,
+      isBillingInProgress: isBillingInProgress ?? value.isBillingInProgress,
+      feedbackMessage: identical(feedbackMessage, nullStateNoChange) ? value.feedbackMessage : feedbackMessage as PaywallFeedback?,
     );
   }
 }

@@ -58,6 +58,11 @@ class PaywallSheetState extends State<PaywallSheet> {
 
     final state = watchIt<PaywallController>().value;
 
+    final packageStatus = state.packageStatus;
+    final isBillingInProgress = state.isBillingInProgress;
+    final feedbackMessage = state.feedbackMessage;
+    final packagePriceString = state.package?.storeProduct.priceString;
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
       child: ColoredBox(
@@ -229,7 +234,7 @@ class PaywallSheetState extends State<PaywallSheet> {
               subtitle: 'See weight & step records beyond the past week',
             ),
             const SliverToBoxAdapter(
-              child: SizedBox(height: 16),
+              child: SizedBox(height: 32),
             ),
 
             ///
@@ -240,8 +245,19 @@ class PaywallSheetState extends State<PaywallSheet> {
               sliver: SliverToBoxAdapter(
                 child: Animate(
                   delay: BokunSpizeDurations.stateTransitionStagger * 6,
-                  effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
-                  child: switch (state.packageStatus) {
+                  effects: [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 14),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: switch (packageStatus) {
                     // TODO: Localize
                     PaywallPackageStatus.empty => Text(
                       'Bite+ is currently unavailable.',
@@ -254,20 +270,28 @@ class PaywallSheetState extends State<PaywallSheet> {
                       style: context.textStyles.sheetSubtitle,
                       textAlign: TextAlign.center,
                     ),
-                    PaywallPackageStatus.loading => const FilledButton(
-                      onPressed: null,
-                      // TODO: Localize
-                      child: Text('Loading'),
-                    ),
-                    PaywallPackageStatus.success => FilledButton(
-                      onPressed: state.isBilling
+                    PaywallPackageStatus.loading || PaywallPackageStatus.success => ElevatedButton(
+                      onPressed: isBillingInProgress || packageStatus == PaywallPackageStatus.loading
                           ? null
                           : () => closeOnBillingSuccess(
                               context,
                               action: controller.purchasePackage,
                             ),
-                      // TODO: Localize
-                      child: Text('Subscribe for ${state.package!.storeProduct.priceString} / month'),
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        shape: const StadiumBorder(),
+                        textStyle: context.textStyles.mainButton,
+                        padding: const EdgeInsets.all(20),
+                        backgroundColor: context.colors.protein,
+                        foregroundColor: context.colors.buttonText,
+                        disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
+                        disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
+                      ),
+                      child: Text(
+                        // TODO: Localize
+                        packageStatus == PaywallPackageStatus.loading || packagePriceString == null ? 'Loading' : 'Subscribe for $packagePriceString / month',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   },
                 ),
@@ -278,20 +302,52 @@ class PaywallSheetState extends State<PaywallSheet> {
             /// RESTORE PURCHASES BUTTON
             ///
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+              padding: const EdgeInsets.symmetric(
+                horizontal: marginHorizontal,
+                vertical: 8,
+              ),
               sliver: SliverToBoxAdapter(
                 child: Animate(
                   delay: BokunSpizeDurations.stateTransitionStagger * 7,
-                  effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
-                  child: TextButton(
-                    onPressed: state.isBilling
+                  effects: [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 14),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: ElevatedButton.icon(
+                    onPressed: isBillingInProgress
                         ? null
                         : () => closeOnBillingSuccess(
                             context,
                             action: controller.restorePurchases,
                           ),
+                    icon: PhosphorIcon(
+                      PhosphorIconsBold.arrowCounterClockwise,
+                      color: context.colors.text,
+                      size: 20,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      elevation: 0,
+                      shape: const StadiumBorder(),
+                      textStyle: context.textStyles.secondaryButton,
+                      padding: const EdgeInsets.all(16),
+                      shadowColor: Colors.transparent,
+                      overlayColor: Colors.transparent,
+                      surfaceTintColor: context.colors.text.withValues(alpha: 0.5),
+                      backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                      foregroundColor: context.colors.text,
+                      disabledBackgroundColor: context.colors.listTileBackground.withValues(alpha: 0.25),
+                      disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                    ),
                     // TODO: Localize
-                    child: const Text('Restore purchases'),
+                    label: const Text('Restore purchases', textAlign: TextAlign.center),
                   ),
                 ),
               ),
@@ -300,7 +356,7 @@ class PaywallSheetState extends State<PaywallSheet> {
             ///
             /// ERROR TEXT
             ///
-            if (state.feedback case final feedback?)
+            if (feedbackMessage case final feedback?)
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
                 sliver: SliverToBoxAdapter(
