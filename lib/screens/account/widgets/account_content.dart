@@ -38,15 +38,12 @@ class AccountContent extends WatchingWidget {
     final firebaseService = getIt.get<FirebaseService>();
     final accountController = getIt.get<AccountController>();
 
-    final subscriptions = watchIt<SubscriptionsService>();
+    final subscriptionStatus = watchIt<SubscriptionsService>().value.status;
 
-    final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
-
-    // TODO: Shouldn't we use some reactive value from subscriptions.value?
-    final showSubscription = subscriptions.isAvailable;
+    final isPlus = subscriptionStatus == SubscriptionStatus.subscribed;
+    final showSubscription = isPlus || subscriptionStatus == SubscriptionStatus.free;
 
     final state = watchIt<AccountController>().value;
-
     final theme = state.theme;
 
     /// Listens to any changes in `userMetrics` from [Firebase]
