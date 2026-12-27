@@ -10,9 +10,9 @@ import '../../../../constants/durations.dart';
 import '../../../../services/subscriptions_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
+import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
-import '../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'paywall_controller.dart';
 import 'widgets/paywall_list_tile.dart';
 
@@ -35,9 +35,10 @@ class PaywallSheetState extends State<PaywallSheet> {
       afterRegister: (controller) => controller.init(),
     );
 
-    restorePurchasesRecognizer.onTap = () => closeOnBillingSuccess(
+    restorePurchasesRecognizer.onTap = () => handleBillingAction(
       context,
       action: controller.restorePurchases,
+      getFeedbackMessage: () => controller.value.feedbackMessage,
     );
   }
 
@@ -49,15 +50,40 @@ class PaywallSheetState extends State<PaywallSheet> {
     super.dispose();
   }
 
-  /// Closes the current sheet after purchase or restore activates access
-  Future<void> closeOnBillingSuccess(
+  /// Closes the sheet on activation or shows billing feedback once per action
+  Future<void> handleBillingAction(
     BuildContext context, {
     required Future<bool> Function() action,
+    required PaywallFeedback? Function() getFeedbackMessage,
   }) async {
     final isActive = await action();
 
-    if (isActive && context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+    if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    if (isActive) {
       Navigator.of(context).pop(true);
+      return;
+    }
+
+    if (getFeedbackMessage() case final feedback?) {
+      showSnackbar(
+        context,
+        text: switch (feedback) {
+          // TODO: Localize
+          PaywallFeedback.purchaseInactive => "Bite+ isn't active yet. Try restoring purchases.",
+          // TODO: Localize
+          PaywallFeedback.purchaseFailed => "Couldn't complete the purchase. Try again.",
+          // TODO: Localize
+          PaywallFeedback.noPurchasesToRestore => 'No active Bite+ subscription was found.',
+          // TODO: Localize
+          PaywallFeedback.restoreFailed => "Couldn't restore purchases. Try again.",
+          // TODO: Localize
+          PaywallFeedback.purchasePending => 'Your payment is pending.',
+        },
+        icon: PhosphorIconsBold.info,
+      );
     }
   }
 
@@ -65,12 +91,10 @@ class PaywallSheetState extends State<PaywallSheet> {
   @override
   Widget build(BuildContext context) {
     final controller = getIt.get<PaywallController>();
-
     final state = watchIt<PaywallController>().value;
 
     final packageStatus = state.packageStatus;
     final isBillingInProgress = state.isBillingInProgress;
-    final feedbackMessage = state.feedbackMessage;
     final packagePriceString = state.package?.storeProduct.priceString;
 
     return ClipRRect(
@@ -283,9 +307,10 @@ class PaywallSheetState extends State<PaywallSheet> {
                     PaywallPackageStatus.loading || PaywallPackageStatus.success => ElevatedButton(
                       onPressed: isBillingInProgress || packageStatus == PaywallPackageStatus.loading
                           ? null
-                          : () => closeOnBillingSuccess(
+                          : () => handleBillingAction(
                               context,
                               action: controller.purchasePackage,
+                              getFeedbackMessage: () => controller.value.feedbackMessage,
                             ),
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
@@ -358,39 +383,6 @@ class PaywallSheetState extends State<PaywallSheet> {
                 ),
               ),
             ),
-
-            ///
-            /// ERROR TEXT
-            ///
-            if (feedbackMessage case final feedback?)
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-                sliver: SliverToBoxAdapter(
-                  child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * 8,
-                    effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        switch (feedback) {
-                          // TODO: Localize
-                          PaywallFeedback.purchaseInactive => "Bite+ isn't active yet. Try restoring purchases.",
-                          // TODO: Localize
-                          PaywallFeedback.purchaseFailed => "Couldn't complete the purchase. Try again.",
-                          // TODO: Localize
-                          PaywallFeedback.noPurchasesToRestore => 'No active Bite+ subscription was found.',
-                          // TODO: Localize
-                          PaywallFeedback.restoreFailed => "Couldn't restore purchases. Try again.",
-                          // TODO: Localize
-                          PaywallFeedback.purchasePending => 'Your payment is pending.',
-                        },
-                        style: context.textStyles.sheetSubtitle,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
 
             ///
             /// BOTTOM SPACING
