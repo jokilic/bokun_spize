@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../../services/subscriptions_service.dart';
@@ -20,7 +21,7 @@ enum PaywallFeedback {
   purchasePending,
 }
 
-class PaywallController extends ValueNotifier<PaywallState> {
+class PaywallController extends ValueNotifier<PaywallState> implements Disposable {
   ///
   /// CONSTRUCTOR
   ///
@@ -51,7 +52,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
   /// Ignores pending billing updates after the sheet closes
   @override
-  void dispose() {
+  void onDispose() {
     isDisposed = true;
     super.dispose();
   }

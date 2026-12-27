@@ -8,6 +8,7 @@ DateTime calendarDate(DateTime date) => DateTime.utc(
 );
 
 /// Compares the first value in newest-first history with equally weighted daily means
+/// Falls back to the last reading on an earlier day when the range has no data
 /// A null range includes all earlier dates
 DailyComparison? getDailyComparison({
   required Iterable<({DateTime date, num value})> history,
@@ -26,7 +27,16 @@ DailyComparison? getDailyComparison({
     final entry = entries.current;
     final date = calendarDate(entry.date);
     final daysAgo = targetDate.difference(date).inDays;
+
     if (calendarDays != null && daysAgo > calendarDays) {
+      if (totals.isEmpty) {
+        return (
+          change: (latest.value - entry.value).toDouble(),
+          recordedDays: 1,
+          calendarDays: daysAgo,
+          oldestDate: date,
+        );
+      }
       break;
     }
     if (daysAgo <= 0) {
