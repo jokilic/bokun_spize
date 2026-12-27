@@ -62,7 +62,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// INIT
   ///
 
-  /// Starts observing allowance changes before configuring `RevenueCat`
+  /// Start observing allowance changes before configuring `RevenueCat`
   Future<void> init() async {
     WidgetsBinding.instance.addObserver(this);
 
@@ -70,6 +70,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       user: auth.currentUser,
     );
 
+    /// Start listening to user changes
     authSubscription = auth.authStateChanges().listen(
       (user) {
         if (user?.uid != activeUid) {
@@ -80,9 +81,11 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       },
     );
 
+    /// Initialize `RevenueCat`
     await configureBilling();
     isBillingInitializing = false;
 
+    /// Subscriptions is active, refresh new user
     if (!isDisposed) {
       syncBillingAccount();
     }

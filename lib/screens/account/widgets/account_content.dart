@@ -42,6 +42,7 @@ class AccountContent extends WatchingWidget {
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
 
+    // TODO: Shouldn't we use some reactive value from subscriptions.value?
     final showSubscription = subscriptions.isAvailable;
 
     final state = watchIt<AccountController>().value;

@@ -245,7 +245,7 @@ class PaywallSheetState extends State<PaywallSheet> {
               sliver: SliverToBoxAdapter(
                 child: Animate(
                   delay: BokunSpizeDurations.stateTransitionStagger * 6,
-                  effects: [
+                  effects: const [
                     FadeEffect(
                       duration: BokunSpizeDurations.animation,
                       curve: Curves.easeOut,
@@ -309,7 +309,7 @@ class PaywallSheetState extends State<PaywallSheet> {
               sliver: SliverToBoxAdapter(
                 child: Animate(
                   delay: BokunSpizeDurations.stateTransitionStagger * 7,
-                  effects: [
+                  effects: const [
                     FadeEffect(
                       duration: BokunSpizeDurations.animation,
                       curve: Curves.easeOut,
@@ -347,7 +347,10 @@ class PaywallSheetState extends State<PaywallSheet> {
                       disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
                     ),
                     // TODO: Localize
-                    label: const Text('Restore purchases', textAlign: TextAlign.center),
+                    label: const Text(
+                      'Restore purchases',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),

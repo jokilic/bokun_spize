@@ -40,7 +40,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
   /// INIT
   ///
 
-  /// Loads Bite+ when the sheet opens
+  /// Load `RevenueCat` when the sheet opens
   void init() {
     loadPackage();
   }
@@ -66,7 +66,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
   /// METHODS
   ///
 
-  /// Loads the `Bite+` package and updates `state`
+  /// Load `RevenueCat` package and update `state`
   Future<void> loadPackage() async {
     /// Already loading or working, return
     if (isDisposed || value.isBillingInProgress || value.packageStatus == PaywallPackageStatus.loading) {
