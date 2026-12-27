@@ -350,14 +350,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     return entitlement != null && (kDebugMode || !entitlement.isSandbox);
   }
 
-  /// Prevents billing calls when RevenueCat has not been initialized
-  // TODO: Why do we have this if we can use `isDisposed` & `isAvailable`?
-  void ensureAvailable() {
-    if (!isAvailable) {
-      throw StateError('Subscriptions are unavailable');
-    }
-  }
-
   /// Return the `Bite+` package when the current offering is available
   Future<Package?> getAvailablePackage() async {
     /// Fetch data from `RevenueCat`
@@ -426,6 +418,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   }) async {
     final uid = auth.currentUser?.uid;
 
+    /// Not initialized, trigger it now
     if (!isAvailable) {
       await initialization;
     }
@@ -434,12 +427,17 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
     return enqueue(
       () async {
-        ensureAvailable();
+        /// Not available, throw error
+        if (isDisposed || !isAvailable) {
+          throw StateError('Subscriptions are unavailable');
+        }
 
+        /// Account changed, throw error
         if (uid == null || uid != auth.currentUser?.uid || revision != accountRevision) {
           throw StateError('The signed-in account changed');
         }
 
+        /// Wrong `uid`, trigger `RevenueCat` login
         if (await Purchases.appUserID != uid) {
           await Purchases.logIn(uid);
         }
@@ -449,12 +447,15 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
           throw StateError('The signed-in account changed');
         }
 
+        /// Trigger passed `operation`
         final result = await operation();
 
+        /// Account changed, throw error
         if (uid != auth.currentUser?.uid || revision != accountRevision) {
           throw StateError('The signed-in account changed');
         }
 
+        /// Trigger passed `onResult`
         onResult?.call(result);
 
         return result;
