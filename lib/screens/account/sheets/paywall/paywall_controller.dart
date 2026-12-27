@@ -66,74 +66,89 @@ class PaywallController extends ValueNotifier<PaywallState> {
   /// METHODS
   ///
 
-  /// Loads the Bite+ package and publishes the resulting view state
+  /// Loads the `Bite+` package and updates `state`
   Future<void> loadPackage() async {
+    /// Already loading or working, return
     if (isDisposed || value.isBillingInProgress || value.packageStatus == PaywallPackageStatus.loading) {
       return;
     }
 
+    /// Update `state` to loading
     updateState(
       packageStatus: PaywallPackageStatus.loading,
       package: null,
     );
 
     try {
+      /// Get package from `SubscriptionsService`
       final package = await subscriptions.getAvailablePackage();
 
+      /// Update `state`
       updateState(
         packageStatus: package == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
         package: package,
       );
     } catch (_) {
+      /// Error happened, update `state`
       updateState(
         packageStatus: PaywallPackageStatus.error,
       );
     }
   }
 
-  /// Purchases Bite+ and reports whether access is active
+  /// Purchases `Bite+` and reports whether access is active
   Future<bool> purchasePackage() async {
     final package = value.package;
 
+    /// No package, return
     if (package == null) {
       return false;
     }
 
+    /// Trigger package purchase with `feedback` updates
     return runBillingAction(
-      () => subscriptions.purchasePackage(package),
+      () async => await subscriptions.purchasePackage(package),
       inactiveFeedback: PaywallFeedback.purchaseInactive,
       failureFeedback: PaywallFeedback.purchaseFailed,
     );
   }
 
-  /// Restores store purchases and reports whether access is active
+  /// Trigger restore purchase with `feedback` updates
   Future<bool> restorePurchases() => runBillingAction(
-    () async => await subscriptions.restorePurchases() ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive,
+    () async {
+      final success = await subscriptions.restorePurchases();
+
+      return success ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive;
+    },
     inactiveFeedback: PaywallFeedback.noPurchasesToRestore,
     failureFeedback: PaywallFeedback.restoreFailed,
   );
 
-  /// Serializes paywall billing actions and publishes feedback for the result
+  /// Run paywall billing action and update `feedback`
   Future<bool> runBillingAction(
     Future<SubscriptionPurchaseResult> Function() action, {
     required PaywallFeedback inactiveFeedback,
     required PaywallFeedback failureFeedback,
   }) async {
+    /// Already working or disposed, return
     if (isDisposed || value.isBillingInProgress) {
       return false;
     }
 
+    /// Update loading `state`
     updateState(
       isBillingInProgress: true,
       feedbackMessage: null,
     );
 
-    PaywallFeedback? feedback;
+    PaywallFeedback? feedbackMessage;
 
     try {
+      /// Trigger passed `action`
       final result = await action();
 
-      feedback = switch (result) {
+      /// Generate proper `feedbackMessage` depending on the `result`
+      feedbackMessage = switch (result) {
         SubscriptionPurchaseResult.subscriptionActive || SubscriptionPurchaseResult.cancelled => null,
         SubscriptionPurchaseResult.subscriptionInactive => inactiveFeedback,
         SubscriptionPurchaseResult.pending => PaywallFeedback.purchasePending,
@@ -141,12 +156,14 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
       return !isDisposed && result == SubscriptionPurchaseResult.subscriptionActive;
     } catch (_) {
-      feedback = failureFeedback;
+      /// Error happened, update `feedbackMessage`
+      feedbackMessage = failureFeedback;
       return false;
     } finally {
+      /// Update loading `state` & `feedbackMessage`
       updateState(
         isBillingInProgress: false,
-        feedbackMessage: feedback,
+        feedbackMessage: feedbackMessage,
       );
     }
   }

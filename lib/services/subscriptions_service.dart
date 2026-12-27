@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../util/crashlytics.dart';
+import '../util/null_state.dart';
 import '../util/typedefs.dart';
 import 'firebase_service.dart';
 
@@ -61,16 +62,20 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// INIT
   ///
 
-  /// Starts observing allowance changes before configuring RevenueCat
+  /// Starts observing allowance changes before configuring `RevenueCat`
   Future<void> init() async {
     WidgetsBinding.instance.addObserver(this);
 
-    handleAccountChanged(auth.currentUser);
+    handleAccountChanged(
+      user: auth.currentUser,
+    );
 
     authSubscription = auth.authStateChanges().listen(
       (user) {
         if (user?.uid != activeUid) {
-          handleAccountChanged(user);
+          handleAccountChanged(
+            user: user,
+          );
         }
       },
     );
@@ -83,15 +88,17 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Configures RevenueCat on supported platforms with a usable SDK key
+  /// Configures `RevenueCat` on supported platforms with a usable SDK key
   Future<void> configureBilling() async {
     /// Platform is not `iOS` or `Android`, don't do anything
     if (kIsWeb || (defaultTargetPlatform != TargetPlatform.iOS && defaultTargetPlatform != TargetPlatform.android)) {
       return;
     }
 
-    // Use the Test Store as a debug fallback and require a platform key in profile and release builds
+    /// Get API key, depending on the platform
     final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
+
+    /// Use Test API key on `debug` & proper platform key in `profile` and `release` builds
     final apiKey = kDebugMode && platformApiKey.isEmpty ? testStoreApiKey : platformApiKey;
 
     /// Error with `apiKey`, don't do anything
@@ -100,6 +107,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
 
     try {
+      /// Configure `RevenueCat` with proper `appUserID`
       await Purchases.configure(
         PurchasesConfiguration(apiKey)..appUserID = auth.currentUser?.uid,
       );
@@ -114,7 +122,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Rechecks subscription access when the app returns to the foreground, including after a trip to the store
+  /// Recheck subscription access when the app returns to the foreground, including after going to the store
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && activeUid != null) {
@@ -135,7 +143,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     isAvailable = false;
     accountRevision++;
 
-    value = (
+    updateState(
       status: SubscriptionStatus.unavailable,
       aiMealAllowance: null,
     );
@@ -153,16 +161,15 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Allows startup to continue while billing calls share the same SDK setup
   late final Future<void> initialization = init();
 
-  /// Public RevenueCat SDK keys for App Store and Google Play builds
+  /// `RevenueCat` SDK keys for `Android` and `iOS` builds
+  // TODO: Use envied to obfuscate
   static const iosApiKey = '';
   static const androidApiKey = '';
 
+  // TODO: Use envied to obfuscate
   final testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
 
-  /// RevenueCat lookup key shared with the backend
-  final subscriptionEntitlementId = 'plus';
-
-  /// Indicates whether the [RevenueCat] SDK was configured successfully
+  /// Indicates whether the `RevenueCat` SDK was configured successfully
   var isAvailable = false;
   var isBillingInitializing = true;
   var isDisposed = false;
@@ -170,7 +177,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Invalidates work across sign-out and sign-in, including a return to the same UID
   var accountRevision = 0;
 
+  /// Stored active user UID
   String? activeUid;
+
+  /// Listeners for auth & AI allowance
   StreamSubscription<User?>? authSubscription;
   StreamSubscription<AIMealAllowance?>? allowanceSubscription;
 
@@ -181,7 +191,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// GETTERS
   ///
 
-  /// Resolves access as soon as the shared state can prove eligibility or exhaustion
+  /// Return `bool` depending on user having AI meal access
   bool? get aiMealAccess {
     if (isDisposed || activeUid == null || activeUid != auth.currentUser?.uid) {
       return null;
@@ -194,30 +204,40 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       return true;
     }
 
-    return value.status == SubscriptionStatus.free && remaining == 0 ? false : null;
+    return value.status == SubscriptionStatus.free && (remaining ?? 0) <= 0 ? false : null;
   }
 
   ///
   /// METHODS
   ///
 
-  /// Clears the previous account's state and starts a fresh allowance subscription
-  void handleAccountChanged(User? user) {
+  /// Clears the previous account's `state` and starts a fresh allowance subscription
+  void handleAccountChanged({
+    required User? user,
+  }) {
+    /// Get new user UID
     final uid = user?.uid;
     activeUid = uid;
+
+    /// Increment account revision
     final revision = ++accountRevision;
+
+    /// Dispose subscriptions
     allowanceSubscription?.cancel();
     allowanceSubscription = null;
-    value = (
+
+    /// Update `state` to initial
+    updateState(
       status: uid != null && (isAvailable || isBillingInitializing) ? SubscriptionStatus.unknown : SubscriptionStatus.unavailable,
       aiMealAllowance: null,
     );
 
+    /// User exists, trigger new listener
     if (uid != null) {
       allowanceSubscription = firebase.listenToAIMealAllowance().listen(
         (allowance) {
           if (revision == accountRevision && uid == auth.currentUser?.uid) {
-            value = (
+            updateState(
               status: value.status,
               aiMealAllowance: allowance,
             );
@@ -226,28 +246,34 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       );
     }
 
+    /// Billing is active, refresh new user
     if (!isBillingInitializing) {
       syncBillingAccount();
     }
   }
 
-  /// Refreshes the current entitlement or signs out the previous RevenueCat customer
+  /// Refresh the current entitlement or signs out the previous `RevenueCat` customer
   void syncBillingAccount() {
+    /// Subscriptions not available, update `status`
     if (!isAvailable) {
-      setSubscriptionStatus(
-        SubscriptionStatus.unavailable,
+      updateState(
+        status: SubscriptionStatus.unavailable,
       );
+
       return;
     }
 
     final revision = accountRevision;
+
+    /// User exists, refresh `status`
     if (activeUid != null) {
       refreshStatus();
-    } else {
+    }
+    /// User doesn't exist, log out from `RevenueCat`
+    else {
       enqueue(
         () async {
           try {
-            // Log out an identified SDK customer only while this sign-out is still current
             if (revision == accountRevision && auth.currentUser == null && !(await Purchases.isAnonymous)) {
               await Purchases.logOut();
             }
@@ -263,18 +289,24 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Refreshes shared access and returns unavailable if the current account's check fails
+  /// Refresh shared access and return unavailable if the current account's check fails
   Future<SubscriptionStatus> refreshStatus() async {
+    /// Subscriptions not available or no user, update `status`
     if (!isAvailable || auth.currentUser == null) {
       return SubscriptionStatus.unavailable;
     }
 
     final revision = accountRevision;
+
+    /// Update user subscription access
     try {
       await hasSubscriptionAccess();
     } catch (error, stackTrace) {
       if (revision == accountRevision) {
-        setSubscriptionStatus(SubscriptionStatus.unavailable);
+        updateState(
+          status: SubscriptionStatus.unavailable,
+        );
+
         reportHandledError(
           error: error,
           stackTrace: stackTrace,
@@ -282,28 +314,28 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
         );
       }
     }
+
     return value.status;
   }
 
-  /// Publishes an entitlement result while retaining the current allowance
-  void setSubscriptionStatus(SubscriptionStatus status) => value = (
-    status: status,
-    aiMealAllowance: value.aiMealAllowance,
-  );
-
   /// Reads the latest customer info available to the SDK and publishes subscription access
   Future<bool> hasSubscriptionAccess() async {
-    final customerInfo = await forCurrentAccount(Purchases.getCustomerInfo, onResult: updateStatus);
+    final customerInfo = await forCurrentAccount(
+      Purchases.getCustomerInfo,
+      onResult: updateStatus,
+    );
+
     return hasSubscriptionEntitlement(customerInfo);
   }
 
-  /// Restores purchases from the current store account and publishes the resulting subscription status
+  /// Restore purchases from the current store account and publishes the resulting subscription status
   Future<bool> restorePurchases() async {
     try {
       final customerInfo = await forCurrentAccount(
         Purchases.restorePurchases,
         onResult: updateStatus,
       );
+
       final hasAccess = hasSubscriptionEntitlement(customerInfo);
 
       return hasAccess;
@@ -312,36 +344,35 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Updates listeners with the entitlement returned by a successful check, purchase, or restore
-  void updateStatus(CustomerInfo customerInfo) => setSubscriptionStatus(
-    hasSubscriptionEntitlement(customerInfo) ? SubscriptionStatus.subscribed : SubscriptionStatus.free,
-  );
-
-  /// Checks the active subscription entitlement and accepts sandbox access only in debug builds
+  /// Check the active subscription entitlement and accept sandbox access only in debug builds
   bool hasSubscriptionEntitlement(CustomerInfo customerInfo) {
-    final entitlement = customerInfo.entitlements.active[subscriptionEntitlementId];
+    final entitlement = customerInfo.entitlements.active['plus'];
     return entitlement != null && (kDebugMode || !entitlement.isSandbox);
   }
 
   /// Prevents billing calls when RevenueCat has not been initialized
+  // TODO: Why do we have this if we can use `isDisposed` & `isAvailable`?
   void ensureAvailable() {
     if (!isAvailable) {
       throw StateError('Subscriptions are unavailable');
     }
   }
 
-  /// Returns the Bite+ package when the current offering is available
+  /// Return the `Bite+` package when the current offering is available
   Future<Package?> getAvailablePackage() async {
+    /// Fetch data from `RevenueCat`
     final offerings = await forCurrentAccount(
       Purchases.getOfferings,
     );
 
+    /// Return first one
     return offerings.current?.availablePackages.firstOrNull;
   }
 
-  /// Opens checkout, updates access from the result, and forwards unexpected SDK errors to the caller
+  /// Open checkout, update access from the result, and forward unexpected SDK errors to the caller
   Future<SubscriptionPurchaseResult> purchasePackage(Package package) async {
     try {
+      /// Trigger purchase
       final result = await forCurrentAccount(
         () => Purchases.purchase(
           PurchaseParams.package(package),
@@ -351,11 +382,15 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
         ),
       );
 
+      /// Generate purchase `outcome`
       final outcome = hasSubscriptionEntitlement(result.customerInfo) ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive;
 
       return outcome;
-    } on PlatformException catch (error) {
+    }
+    /// Purchase error happened, return proper `enum`
+    on PlatformException catch (error) {
       final errorCode = PurchasesErrorHelper.getErrorCode(error);
+
       switch (errorCode) {
         case PurchasesErrorCode.purchaseCancelledError:
           return SubscriptionPurchaseResult.cancelled;
@@ -369,13 +404,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Runs SDK calls one at a time so the customer stays fixed during checkout or restore
+  /// Run SDK calls one at a time so the customer stays fixed during checkout or restore
   Future<T> enqueue<T>(Future<T> Function() operation) {
     final result = accountQueue.then(
       (_) => operation(),
     );
 
-    // Keep the queue moving after a failure while returning the original error to its caller
+    /// Keep the queue moving after a failure while returning the original error to its caller
     accountQueue = result.then<void>(
       (_) {},
       onError: (Object _, StackTrace _) {},
@@ -384,20 +419,23 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     return result;
   }
 
-  /// Pins an SDK operation to the Firebase UID and publishes its result only for the same session
+  /// Pin SDK operation to Firebase UID and publish its result only for the same session
   Future<T> forCurrentAccount<T>(
     Future<T> Function() operation, {
     void Function(T)? onResult,
   }) async {
     final uid = auth.currentUser?.uid;
+
     if (!isAvailable) {
       await initialization;
     }
+
     final revision = accountRevision;
 
     return enqueue(
       () async {
         ensureAvailable();
+
         if (uid == null || uid != auth.currentUser?.uid || revision != accountRevision) {
           throw StateError('The signed-in account changed');
         }
@@ -406,7 +444,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
           await Purchases.logIn(uid);
         }
 
-        // Firebase can change while the RevenueCat login or store operation is in flight
+        /// Firebase can change while `RevenueCat` login or store operation is in flight
         if (uid != auth.currentUser?.uid || revision != accountRevision) {
           throw StateError('The signed-in account changed');
         }
@@ -421,6 +459,26 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
         return result;
       },
+    );
+  }
+
+  /// Update listeners with the entitlement returned by a successful check, purchase, or restore
+  void updateStatus(CustomerInfo customerInfo) => updateState(
+    status: hasSubscriptionEntitlement(customerInfo) ? SubscriptionStatus.subscribed : SubscriptionStatus.free,
+  );
+
+  /// Updates `state`
+  void updateState({
+    SubscriptionStatus? status,
+    Object? aiMealAllowance = nullStateNoChange,
+  }) {
+    if (isDisposed) {
+      return;
+    }
+
+    value = (
+      status: status ?? value.status,
+      aiMealAllowance: identical(aiMealAllowance, nullStateNoChange) ? value.aiMealAllowance : aiMealAllowance as AIMealAllowance?,
     );
   }
 }
