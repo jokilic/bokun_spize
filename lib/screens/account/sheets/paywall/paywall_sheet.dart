@@ -92,7 +92,10 @@ class PaywallSheetState extends State<PaywallSheet> {
 
     final packageStatus = state.packageStatus;
     final isBillingInProgress = state.isBillingInProgress;
-    final packagePriceString = state.package?.storeProduct.priceString;
+    final product = state.package?.storeProduct;
+
+    final packagePricePerMonth = product?.pricePerMonth;
+    final packagePriceCurrency = product?.currencyCode;
 
     return ScaffoldMessenger(
       child: Builder(
@@ -223,7 +226,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                             ],
                             child: Text(
                               // TODO: Localize
-                              'Unlock more features',
+                              'Unlock the full experience',
                               style: context.textStyles.sheetSubtitle,
                               textAlign: TextAlign.center,
                             ),
@@ -332,7 +335,9 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 ),
                                 child: Text(
                                   // TODO: Localize
-                                  packageStatus == PaywallPackageStatus.loading || packagePriceString == null ? 'Loading' : 'Subscribe for $packagePriceString / month',
+                                  packageStatus != PaywallPackageStatus.loading && packagePricePerMonth != null && packagePriceCurrency != null
+                                      ? 'Unlock for $packagePricePerMonth $packagePriceCurrency / month'
+                                      : 'Loadinggg',
                                   textAlign: TextAlign.center,
                                 ),
                               ),
