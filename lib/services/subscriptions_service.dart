@@ -330,15 +330,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Loads the current offering's packages and localized prices, with an empty list when no offering is available
-  Future<List<Package>> getAvailablePackages() async {
-    try {
-      final offerings = await forCurrentAccount(Purchases.getOfferings);
-      final packages = offerings.current?.availablePackages ?? const <Package>[];
-      return packages;
-    } catch (error) {
-      rethrow;
-    }
+  /// Returns the Bite+ package when the current offering is available
+  Future<Package?> getAvailablePackage() async {
+    final offerings = await forCurrentAccount(
+      Purchases.getOfferings,
+    );
+
+    return offerings.current?.availablePackages.firstOrNull;
   }
 
   /// Opens checkout, updates access from the result, and forwards unexpected SDK errors to the caller

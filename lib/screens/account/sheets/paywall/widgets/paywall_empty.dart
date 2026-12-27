@@ -46,7 +46,7 @@ class PaywallEmpty extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               // TODO: Localize
-              'No subscription plans are available.',
+              'Bite+ is currently unavailable.',
               style: context.textStyles.emptyStateTitle,
               textAlign: TextAlign.center,
             ),

@@ -46,7 +46,7 @@ class PaywallError extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               // TODO: Localize
-              "Couldn't load subscription plans.",
+              "Couldn't load Bite+.",
               style: context.textStyles.emptyStateTitle,
               textAlign: TextAlign.center,
             ),

@@ -5,7 +5,7 @@ import '../../../../services/subscriptions_service.dart';
 import '../../../../util/null_state.dart';
 import '../../../../util/typedefs.dart';
 
-enum PaywallPlansStatus {
+enum PaywallPackageStatus {
   loading,
   empty,
   error,
@@ -30,9 +30,8 @@ class PaywallController extends ValueNotifier<PaywallState> {
   PaywallController({
     required this.subscriptions,
   }) : super((
-         plansStatus: PaywallPlansStatus.empty,
-         packages: const [],
-         selectedPackageId: null,
+         packageStatus: PaywallPackageStatus.empty,
+         package: null,
          isBilling: false,
          feedback: null,
        ));
@@ -41,14 +40,16 @@ class PaywallController extends ValueNotifier<PaywallState> {
   /// INIT
   ///
 
+  /// Loads Bite+ when the sheet opens
   void init() {
-    loadPlans();
+    loadPackage();
   }
 
   ///
   /// DISPOSE
   ///
 
+  /// Ignores pending billing updates after the sheet closes
   @override
   void dispose() {
     isDisposed = true;
@@ -62,59 +63,37 @@ class PaywallController extends ValueNotifier<PaywallState> {
   var isDisposed = false;
 
   ///
-  /// GETTERS
-  ///
-
-  /// Uses the first package when no available plan has been selected
-  Package? get selectedPackage =>
-      value.packages
-          .where(
-            (package) => package.identifier == value.selectedPackageId,
-          )
-          .firstOrNull ??
-      value.packages.firstOrNull;
-
-  ///
   /// METHODS
   ///
 
-  /// Loads available plans and publishes the resulting view state
-  Future<void> loadPlans() async {
-    if (isDisposed || value.isBilling || value.plansStatus == PaywallPlansStatus.loading) {
+  /// Loads the Bite+ package and publishes the resulting view state
+  Future<void> loadPackage() async {
+    if (isDisposed || value.isBilling || value.packageStatus == PaywallPackageStatus.loading) {
       return;
     }
 
     updateState(
-      plansStatus: PaywallPlansStatus.loading,
+      packageStatus: PaywallPackageStatus.loading,
+      package: null,
     );
 
     try {
-      final packages = await subscriptions.getAvailablePackages();
+      final package = await subscriptions.getAvailablePackage();
 
       updateState(
-        plansStatus: packages.isEmpty ? PaywallPlansStatus.empty : PaywallPlansStatus.success,
-        packages: packages,
+        packageStatus: package == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
+        package: package,
       );
     } catch (_) {
       updateState(
-        plansStatus: PaywallPlansStatus.error,
-        packages: const [],
+        packageStatus: PaywallPackageStatus.error,
       );
     }
   }
 
-  /// Updates the plan selection while checkout is idle
-  void selectPackage(String? identifier) {
-    if (!value.isBilling && identifier != null) {
-      updateState(
-        selectedPackageId: identifier,
-      );
-    }
-  }
-
-  /// Purchases the selected plan and reports whether access is active
-  Future<bool> purchaseSelectedPackage() async {
-    final package = selectedPackage;
+  /// Purchases Bite+ and reports whether access is active
+  Future<bool> purchasePackage() async {
+    final package = value.package;
 
     if (package == null) {
       return false;
@@ -174,9 +153,8 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
   /// Updates `state`
   void updateState({
-    PaywallPlansStatus? plansStatus,
-    List<Package>? packages,
-    String? selectedPackageId,
+    PaywallPackageStatus? packageStatus,
+    Object? package = nullStateNoChange,
     bool? isBilling,
     Object? feedback = nullStateNoChange,
   }) {
@@ -185,9 +163,8 @@ class PaywallController extends ValueNotifier<PaywallState> {
     }
 
     value = (
-      plansStatus: plansStatus ?? value.plansStatus,
-      packages: packages ?? value.packages,
-      selectedPackageId: selectedPackageId ?? value.selectedPackageId,
+      packageStatus: packageStatus ?? value.packageStatus,
+      package: identical(package, nullStateNoChange) ? value.package : package as Package?,
       isBilling: isBilling ?? value.isBilling,
       feedback: identical(feedback, nullStateNoChange) ? value.feedback : feedback as PaywallFeedback?,
     );

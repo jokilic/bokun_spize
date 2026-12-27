@@ -6,7 +6,7 @@ import 'paywall_list_tile_loading.dart';
 class PaywallLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BokunSpizeAnimatedSliverList(
-    itemCount: 2,
+    itemCount: 1,
     staggerOffset: 6,
     effects: BokunSpizeAnimatedSliverList.loadingEffects,
     itemBuilder: (context, index) => PaywallListTileLoading(),

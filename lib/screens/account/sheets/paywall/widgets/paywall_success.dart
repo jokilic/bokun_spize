@@ -1,16 +1,16 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../../../constants/constants.dart';
+import '../../../../../constants/durations.dart';
 import '../../../../../widgets/bokun_spize_animated_sliver_list.dart';
 
 class PaywallSuccess extends StatelessWidget {
-  final List<Package> packages;
-  final bool isBilling;
+  final Package package;
 
   const PaywallSuccess({
-    required this.packages,
-    required this.isBilling,
+    required this.package,
   });
 
   /// Shows the localized store price with the billing interval when available
@@ -26,25 +26,20 @@ class PaywallSuccess extends StatelessWidget {
     _ => product.priceString,
   };
 
-  /// Shows selectable plans and their localized prices
+  /// Displays the Bite+ store title and recurring price
   @override
   Widget build(BuildContext context) => SliverPadding(
     padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-    sliver: BokunSpizeAnimatedSliverList(
-      itemCount: packages.length,
-      staggerOffset: 6,
-      itemKey: (index) => ValueKey(packages[index].identifier),
-      itemBuilder: (context, index) {
-        final package = packages[index];
-
-        return RadioListTile<String>(
-          value: package.identifier,
-          enabled: !isBilling,
+    sliver: SliverToBoxAdapter(
+      child: Animate(
+        delay: BokunSpizeDurations.stateTransitionStagger * 6,
+        effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
+        child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: Text(package.storeProduct.title),
           subtitle: Text(formatPrice(package.storeProduct)),
-        );
-      },
+        ),
+      ),
     ),
   );
 }

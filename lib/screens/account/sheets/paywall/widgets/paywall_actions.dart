@@ -30,34 +30,33 @@ class PaywallActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = controller.value;
-    final hasPlans = state.plansStatus == PaywallPlansStatus.success;
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
       sliver: SliverToBoxAdapter(
         child: Animate(
-          delay: BokunSpizeDurations.stateTransitionStagger * (hasPlans ? 6 + state.packages.length : 7),
+          delay: BokunSpizeDurations.stateTransitionStagger * 7,
           effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (hasPlans) ...[
+              if (state.package != null) ...[
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: state.isBilling
                       ? null
                       : () => closeOnBillingSuccess(
                           context,
-                          action: controller.purchaseSelectedPackage,
+                          action: controller.purchasePackage,
                         ),
                   // TODO: Localize
                   child: const Text('Subscribe'),
                 ),
               ],
-              if (state.plansStatus == PaywallPlansStatus.empty || state.plansStatus == PaywallPlansStatus.error)
+              if (state.packageStatus == PaywallPackageStatus.empty || state.packageStatus == PaywallPackageStatus.error)
                 Center(
                   child: TextButton(
-                    onPressed: state.isBilling ? null : controller.loadPlans,
+                    onPressed: state.isBilling ? null : controller.loadPackage,
                     child: const Text(
                       // TODO: Localize
                       'Try again',

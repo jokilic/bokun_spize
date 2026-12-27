@@ -159,11 +159,10 @@ typedef SubscriptionsState = ({
   AIMealAllowance? aiMealAllowance,
 });
 
-/// Tracks plan loading, available packages, the current selection, billing activity and feedback
+/// Tracks the Bite+ package, loading status, billing activity and feedback
 typedef PaywallState = ({
-  PaywallPlansStatus plansStatus,
-  List<Package> packages,
-  String? selectedPackageId,
+  PaywallPackageStatus packageStatus,
+  Package? package,
   bool isBilling,
   PaywallFeedback? feedback,
 });
