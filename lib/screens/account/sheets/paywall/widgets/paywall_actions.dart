@@ -26,7 +26,7 @@ class PaywallActions extends StatelessWidget {
     }
   }
 
-  /// Shows billing feedback and the actions available in the current plan state
+  /// Shows billing feedback and the actions available in each package state
   @override
   Widget build(BuildContext context) {
     final state = controller.value;
@@ -35,14 +35,30 @@ class PaywallActions extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
       sliver: SliverToBoxAdapter(
         child: Animate(
-          delay: BokunSpizeDurations.stateTransitionStagger * 7,
+          delay: BokunSpizeDurations.stateTransitionStagger * 6,
           effects: BokunSpizeAnimatedSliverList.shortSlideEffects,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (state.package != null) ...[
-                const SizedBox(height: 12),
-                FilledButton(
+              switch (state.packageStatus) {
+                // TODO: Localize
+                PaywallPackageStatus.empty => Text(
+                  'Bite+ is currently unavailable.',
+                  style: context.textStyles.sheetSubtitle,
+                  textAlign: TextAlign.center,
+                ),
+                // TODO: Localize
+                PaywallPackageStatus.error => Text(
+                  "Couldn't load Bite+. Please try again.",
+                  style: context.textStyles.sheetSubtitle,
+                  textAlign: TextAlign.center,
+                ),
+                PaywallPackageStatus.loading => const FilledButton(
+                  onPressed: null,
+                  // TODO: Localize
+                  child: Text('Loading'),
+                ),
+                PaywallPackageStatus.success => FilledButton(
                   onPressed: state.isBilling
                       ? null
                       : () => closeOnBillingSuccess(
@@ -50,9 +66,9 @@ class PaywallActions extends StatelessWidget {
                           action: controller.purchasePackage,
                         ),
                   // TODO: Localize
-                  child: const Text('Subscribe'),
+                  child: Text('Subscribe for ${state.package!.storeProduct.priceString}'),
                 ),
-              ],
+              },
               if (state.packageStatus == PaywallPackageStatus.empty || state.packageStatus == PaywallPackageStatus.error)
                 Center(
                   child: TextButton(

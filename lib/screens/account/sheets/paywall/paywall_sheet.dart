@@ -13,11 +13,7 @@ import '../../../../util/spacing.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
 import 'paywall_controller.dart';
 import 'widgets/paywall_actions.dart';
-import 'widgets/paywall_empty.dart';
-import 'widgets/paywall_error.dart';
 import 'widgets/paywall_list_tile.dart';
-import 'widgets/paywall_loading.dart';
-import 'widgets/paywall_success.dart';
 
 class PaywallSheet extends WatchingStatefulWidget {
   @override
@@ -46,7 +42,6 @@ class PaywallSheetState extends State<PaywallSheet> {
   @override
   Widget build(BuildContext context) {
     final controller = watchIt<PaywallController>();
-    final state = controller.value;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),
@@ -221,18 +216,6 @@ class PaywallSheetState extends State<PaywallSheet> {
             const SliverToBoxAdapter(
               child: SizedBox(height: 16),
             ),
-
-            ///
-            /// BITE+ SUBSCRIPTION
-            ///
-            switch (state.packageStatus) {
-              PaywallPackageStatus.success => PaywallSuccess(
-                package: state.package!,
-              ),
-              PaywallPackageStatus.loading => PaywallLoading(),
-              PaywallPackageStatus.error => PaywallError(),
-              PaywallPackageStatus.empty => PaywallEmpty(),
-            },
 
             ///
             /// ACTIONS
