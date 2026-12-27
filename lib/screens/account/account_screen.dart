@@ -240,7 +240,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           borderRadius: BorderRadius.circular(100),
                           child: Container(
                             padding: const EdgeInsets.all(listTileIconRadius / 3),
-                            color: context.colors.carbs,
+                            color: context.colors.fat,
                             child: Animate(
                               onPlay: (controller) => controller.repeat(),
                               effects: const [

@@ -27,12 +27,16 @@ class EntranceScreen extends WatchingStatefulWidget {
 }
 
 class _EntranceScreenState extends State<EntranceScreen> {
+  final loginRegisterRecognizer = TapGestureRecognizer();
+
   var showLogin = true;
   var firstFormStep = 4;
 
   @override
   void initState() {
     super.initState();
+
+    loginRegisterRecognizer.onTap = toggleLoginRegister;
 
     registerIfNotInitialized<EntranceController>(
       () => EntranceController(
@@ -44,7 +48,9 @@ class _EntranceScreenState extends State<EntranceScreen> {
 
   @override
   void dispose() {
+    loginRegisterRecognizer.dispose();
     unRegisterIfNotDisposed<EntranceController>();
+
     super.dispose();
   }
 
@@ -575,7 +581,7 @@ class _EntranceScreenState extends State<EntranceScreen> {
                                   child: SizedBox(width: 4),
                                 ),
                                 TextSpan(
-                                  recognizer: TapGestureRecognizer()..onTap = toggleLoginRegister,
+                                  recognizer: loginRegisterRecognizer,
                                   text: showLogin ? 'entranceCreateAnAccount'.tr() : 'signIn'.tr(),
                                   style: context.textStyles.inlineAction.copyWith(
                                     color: context.colors.protein,

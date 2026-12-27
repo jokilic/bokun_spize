@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -21,21 +22,30 @@ class PaywallSheet extends WatchingStatefulWidget {
 }
 
 class PaywallSheetState extends State<PaywallSheet> {
+  final restorePurchasesRecognizer = TapGestureRecognizer();
+
   @override
   void initState() {
     super.initState();
 
-    registerIfNotInitialized<PaywallController>(
+    final controller = registerIfNotInitialized<PaywallController>(
       () => PaywallController(
         subscriptions: getIt.get<SubscriptionsService>(),
       ),
       afterRegister: (controller) => controller.init(),
     );
+
+    restorePurchasesRecognizer.onTap = () => closeOnBillingSuccess(
+      context,
+      action: controller.restorePurchases,
+    );
   }
 
   @override
   void dispose() {
+    restorePurchasesRecognizer.dispose();
     unRegisterIfNotDisposed<PaywallController>();
+
     super.dispose();
   }
 
@@ -297,9 +307,12 @@ class PaywallSheetState extends State<PaywallSheet> {
                 ),
               ),
             ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 24),
+            ),
 
             ///
-            /// RESTORE PURCHASES BUTTON
+            /// RESTORE PURCHASES
             ///
             SliverPadding(
               padding: const EdgeInsets.symmetric(
@@ -321,36 +334,26 @@ class PaywallSheetState extends State<PaywallSheet> {
                       curve: Curves.easeOutCubic,
                     ),
                   ],
-                  child: ElevatedButton.icon(
-                    onPressed: isBillingInProgress
-                        ? null
-                        : () => closeOnBillingSuccess(
-                            context,
-                            action: controller.restorePurchases,
+                  child: Text.rich(
+                    TextSpan(
+                      // TODO: Localize
+                      text: 'Already subscribed?',
+                      children: [
+                        const WidgetSpan(
+                          child: SizedBox(width: 4),
+                        ),
+                        TextSpan(
+                          recognizer: isBillingInProgress ? null : restorePurchasesRecognizer,
+                          // TODO: Localize
+                          text: 'Restore purchases',
+                          style: context.textStyles.inlineAction.copyWith(
+                            color: isBillingInProgress ? context.colors.protein.withValues(alpha: 0.5) : context.colors.protein,
                           ),
-                    icon: PhosphorIcon(
-                      PhosphorIconsBold.arrowCounterClockwise,
-                      color: context.colors.text,
-                      size: 20,
+                        ),
+                      ],
                     ),
-                    style: ElevatedButton.styleFrom(
-                      elevation: 0,
-                      shape: const StadiumBorder(),
-                      textStyle: context.textStyles.secondaryButton,
-                      padding: const EdgeInsets.all(16),
-                      shadowColor: Colors.transparent,
-                      overlayColor: Colors.transparent,
-                      surfaceTintColor: context.colors.text.withValues(alpha: 0.5),
-                      backgroundColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                      foregroundColor: context.colors.text,
-                      disabledBackgroundColor: context.colors.listTileBackground.withValues(alpha: 0.25),
-                      disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
-                    ),
-                    // TODO: Localize
-                    label: const Text(
-                      'Restore purchases',
-                      textAlign: TextAlign.center,
-                    ),
+                    style: context.textStyles.sheetSubtitle,
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ),
