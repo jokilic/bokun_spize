@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
@@ -12,6 +13,7 @@ import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
+import '../../../../util/typedefs.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
 import 'paywall_controller.dart';
 import 'widgets/paywall_list_tile.dart';
@@ -106,6 +108,57 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
+  /// Disable the main button while busy or return the retry or purchase action
+  Function()? onPressed(
+    BuildContext context, {
+    // TODO: Pass controller methods instead of full controller
+    required PaywallController controller,
+    required bool billingActionsDisabled,
+    required bool showRetry,
+  }) {
+    if (billingActionsDisabled) {
+      return null;
+    }
+
+    if (showRetry) {
+      return controller.loadPackage;
+    }
+
+    return () => handleBillingAction(
+      context,
+      action: controller.purchasePackage,
+      getFeedbackMessage: () => controller.value.feedbackMessage,
+    );
+  }
+
+  /// Show the retry label, loading label or monthly price
+  String getButtonText({
+    required StoreProduct? storeProduct,
+    required PaywallPackageStatus packageStatus,
+    required bool showRetry,
+  }) {
+    /// Return retry text
+    if (showRetry) {
+      return 'paywallRetryButton'.tr();
+    }
+
+    final packagePricePerMonth = storeProduct?.pricePerMonth;
+    final packagePriceCurrency = storeProduct?.currencyCode;
+
+    /// Return loading text
+    if (packageStatus == PaywallPackageStatus.loading || packagePricePerMonth == null || packagePriceCurrency == null) {
+      return 'paywallUnlockButtonLoading'.tr();
+    }
+
+    /// Return monthly price
+    return 'paywallUnlockButton'.tr(
+      args: [
+        '$packagePricePerMonth',
+        packagePriceCurrency,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = getIt.get<PaywallController>();
@@ -119,10 +172,6 @@ class PaywallSheetState extends State<PaywallSheet> {
     final buttonColor = showRetry ? context.colors.delete : context.colors.protein;
 
     final billingActionsDisabled = isPackageLoading || state.isBillingInProgress;
-
-    final product = state.package?.storeProduct;
-    final packagePricePerMonth = product?.pricePerMonth;
-    final packagePriceCurrency = product?.currencyCode;
 
     return ScaffoldMessenger(
       child: Builder(
@@ -325,15 +374,12 @@ class PaywallSheetState extends State<PaywallSheet> {
                             child: animatePackageLoading(
                               isLoading: isPackageLoading,
                               child: ElevatedButton(
-                                onPressed: billingActionsDisabled
-                                    ? null
-                                    : showRetry
-                                    ? controller.loadPackage
-                                    : () => handleBillingAction(
-                                        context,
-                                        action: controller.purchasePackage,
-                                        getFeedbackMessage: () => controller.value.feedbackMessage,
-                                      ),
+                                onPressed: onPressed(
+                                  context,
+                                  controller: controller,
+                                  billingActionsDisabled: billingActionsDisabled,
+                                  showRetry: showRetry,
+                                ),
                                 style: ElevatedButton.styleFrom(
                                   elevation: 0,
                                   shape: const StadiumBorder(),
@@ -345,16 +391,11 @@ class PaywallSheetState extends State<PaywallSheet> {
                                   disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                                 ),
                                 child: Text(
-                                  showRetry
-                                      ? 'paywallRetryButton'.tr()
-                                      : !isPackageLoading && packagePricePerMonth != null && packagePriceCurrency != null
-                                      ? 'paywallUnlockButton'.tr(
-                                          args: [
-                                            '$packagePricePerMonth',
-                                            packagePriceCurrency,
-                                          ],
-                                        )
-                                      : 'paywallUnlockButtonLoading'.tr(),
+                                  getButtonText(
+                                    storeProduct: state.package?.storeProduct,
+                                    packageStatus: state.packageStatus,
+                                    showRetry: showRetry,
+                                  ),
                                   textAlign: TextAlign.center,
                                 ),
                               ),
