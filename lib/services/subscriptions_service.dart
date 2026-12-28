@@ -99,20 +99,17 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
 
     /// Get API key, depending on the platform
-    final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
-
-    /// Use Test API key on `debug` & proper platform key in `profile` and `release` builds
-    final apiKey = kDebugMode && platformApiKey.isEmpty ? testStoreApiKey : platformApiKey;
+    // final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
 
     /// Error with `apiKey`, don't do anything
-    if (apiKey.isEmpty || (!kDebugMode && apiKey.startsWith('test_'))) {
+    if (testStoreApiKey.isEmpty || (!kDebugMode && testStoreApiKey.startsWith('test_'))) {
       return;
     }
 
     try {
       /// Configure `RevenueCat` with proper `appUserID`
       await Purchases.configure(
-        PurchasesConfiguration(apiKey)..appUserID = auth.currentUser?.uid,
+        PurchasesConfiguration(testStoreApiKey)..appUserID = auth.currentUser?.uid,
       );
 
       isAvailable = !isDisposed;
@@ -165,11 +162,11 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   late final Future<void> initialization = init();
 
   /// `RevenueCat` SDK keys for `Android` and `iOS` builds
-  // TODO: Use envied to obfuscate
+  // TODO: Proper value here
   static const iosApiKey = '';
   static const androidApiKey = '';
 
-  // TODO: Use envied to obfuscate
+  // TODO: Proper value here
   final testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
 
   /// Indicates whether the `RevenueCat` SDK was configured successfully
