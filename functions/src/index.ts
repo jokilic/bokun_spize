@@ -218,21 +218,6 @@ export const getAIMealFreeWeeklyLimit = onCall(
   },
 );
 
-/** Preserve the response expected by older app versions that require both fields */
-export const getAIMealFreeWeeklyConfig = onCall(
-  {region: "europe-west8", enforceAppCheck: true},
-  (request) => {
-    if (request.auth === undefined) {
-      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
-    }
-
-    return {
-      weeklyLimitEnabled: true,
-      weeklyLimit: getAIMealWeeklyLimit(),
-    };
-  },
-);
-
 /** Checks whether the signed-in user can open the AI meal form */
 export const checkAIMealAccess = onCall(
   {region: "europe-west8", enforceAppCheck: true, secrets: [revenueCatApiKey]},
