@@ -9,6 +9,7 @@
 - [ ] Terms & Conditions and Privacy Policy in `AccountScreen` & `PaywallSheet`
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
+- [ ] When moving app to `main`, update Terms & conditions and Privacy policy in Google Play console
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database
@@ -19,15 +20,16 @@
     - [ ] Minimum acceptable device integrity -> Don't explicitly check
     - [ ] The legacy sideloaded APK will then stop working
 
-# Bokun spize 🥗
+# Bite 🥗
 
 **Keep your meals in check, tracking each in less than 10 seconds**
 
 **Bite** is a fitness app that brings tracking your meals, weight trends & daily steps together.
 
-I know tracking meals is a tedious procedure, everyone is thinking about taking the first bite instead of writing about portion sizes and calories written on food labels.
+Tracking meals can be tedious. You are thinking about taking the first bite instead of writing about portion sizes and calories written on food labels.
 
-Knowing more about your nutrition is an eye-opening experience, making you understand the behaviour of your body, keeping your weight in check and simply learning more about the food we consume on a regular basis.
+Knowing more about your nutrition will help you better understand the behaviour of your body, keeping your weight in check and simply learning more about the food we consume on a regular basis.
+
 
 That's why I created Bite, offering a quick & simple way to log your meals + some more facts relevant to you.
 
@@ -40,10 +42,12 @@ Eating consistent? You can always copy a previously logged meal, adjusting any d
 
 ## What you can track
 
-- **🥙 Meals** — See the nutrition breakdown for each food, the total for each meal, and what you’ve eaten throughout the day.
-- **📈 Weight** — Log your weigh-ins and see how your weight changes over time.
-- **🐾 Walking** — See today’s step count and compare it with past days using data from your phone.
-- **🎯 Calorie goals** — Set a daily calorie goal & estimate your daily calorie needs based on your profile.
+🥙 Meals - See the nutrition breakdown for each food, the total for each meal, and what you’ve eaten throughout the day
+📈 Weight - Log your weigh-ins and see how your weight changes over time
+🐾 Walking - See today’s step count and compare it with past days using data from your phone
+🎯 Calorie goals - Set a daily calorie goal & estimate your daily calorie needs based on your measurements
+
+I hope Bite helps you become a healthier person, learning more about yourself in the process.
 
 **[View Bokun / Bite on Google Play](https://play.google.com/store/apps/details?id=com.josipkilic.bokun_spize)**
 
