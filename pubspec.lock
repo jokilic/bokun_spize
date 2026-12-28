@@ -773,10 +773,10 @@ packages:
     dependency: transitive
     description:
       name: hive_ce
-      sha256: d453c86c2b4712a486a1b7550d1adfd1f3886f37aa26e14066753bda79ad3aef
+      sha256: "2fbaf2aa90db1e02e1a4e302682586afe6b4125a8f0c6cbe12a318d686210ff2"
       url: "https://pub.dev"
     source: hosted
-    version: "2.26.7"
+    version: "2.28.0"
   hooks:
     dependency: transitive
     description:
@@ -909,10 +909,10 @@ packages:
     dependency: transitive
     description:
       name: isolate_channel
-      sha256: b4789e9dc22ac2bced23d03329ea990a4a3856479e8be6c550d9b6be36ee0870
+      sha256: cf46d0932f1f6a3a04f25f7e740441f4200996a40137d939c8fc6051a49558fe
       url: "https://pub.dev"
     source: hosted
-    version: "0.6.4"
+    version: "0.6.5"
   jni:
     dependency: transitive
     description:
@@ -1229,10 +1229,10 @@ packages:
     dependency: "direct main"
     description:
       name: purchases_flutter
-      sha256: "3e85e82e8d054a2f5fe48cb05d16f3bbdce865e0e888d2a80622645d4e38a48f"
+      sha256: "62019f9d777428fa38206f237bb5cb06e39199d30541a2a950a3b9e85fe06245"
       url: "https://pub.dev"
     source: hosted
-    version: "12.6.1"
+    version: "12.6.2"
   record_use:
     dependency: transitive
     description:
