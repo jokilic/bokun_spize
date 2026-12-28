@@ -2,11 +2,11 @@
 
 [Hrvatski](#uvjeti-korištenja)
 
-**Draft for review · Effective date [date]**
+**Effective date — January 11, 2027**
 
 ## Who provides the app
 
-Josip Kilić, Siget 18B, Zagreb, Croatia, provides Bokun spize. The app appears as Bokun in Croatian and Bite in English. Bokun+ and Bite+ refer to the same optional subscription.
+Josip Kilić, Siget 18B, 10020 Zagreb, Croatia, provides Bokun spize. The app appears as Bokun in Croatian and Bite in English. Bokun+ and Bite+ refer to the same optional subscription.
 
 - Email and written complaints — [neksuses@gmail.com](mailto:neksuses@gmail.com)
 - Telephone — +385917354018
@@ -64,15 +64,14 @@ Send written complaints by email or post using the contact details above. We wil
 
 # Uvjeti korištenja
 
-**Nacrt za pregled · Datum stupanja na snagu [datum]**
+**Datum stupanja na snagu — 11. siječnja 2027.**
 
 ## Pružatelj usluge
 
-Aplikaciju Bokun spize pruža [puni naziv trgovca], [puna poslovna adresa, Hrvatska]. Aplikacija se na hrvatskom zove Bokun, a na engleskom Bite. Bokun+ i Bite+ nazivi su za istu neobveznu pretplatu.
+Aplikaciju Bokun spize pruža Josip Kilić, Siget 18B, 10020 Zagreb, Hrvatska. Aplikacija se na hrvatskom zove Bokun, a na engleskom Bite. Bokun+ i Bite+ nazivi su za istu neobveznu pretplatu.
 
 - E-pošta i pisani prigovori — [neksuses@gmail.com](mailto:neksuses@gmail.com)
-- Telefon — [poslovni broj telefona]
-- Podaci o registraciji i PDV-u — [unijeti ako je primjenjivo]
+- Telefon — +385917354018
 
 Ovi uvjeti uređuju korištenje aplikacije. Podaci o prodavatelju prikazuju se pri kupnji ili na računu. Na kupnju se primjenjuju i uvjeti trgovine putem koje ste kupili pretplatu.
 
