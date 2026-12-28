@@ -101,8 +101,8 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     /// Get API key, depending on the platform
     // final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
 
-    /// Keep Test Store initialization and sandbox access in sync
-    if (testStoreApiKey.isEmpty || (testStoreApiKey.startsWith('test_') && !allowSandboxAccess)) {
+    /// Error with `apiKey`, don't do anything
+    if (testStoreApiKey.isEmpty || (!kDebugMode && testStoreApiKey.startsWith('test_'))) {
       return;
     }
 
@@ -172,9 +172,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Indicates whether the `RevenueCat` SDK was configured successfully
   var isAvailable = false;
   var isBillingInitializing = true;
-
-  /// TODO: Disable release testing before store distribution
-  static const enableReleaseTestStore = true;
   var isDisposed = false;
 
   /// Invalidates work across sign-out and sign-in, including a return to the same UID
@@ -193,9 +190,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   ///
   /// GETTERS
   ///
-
-  /// Allow sandbox purchases in release only while testing with the Test Store key
-  bool get allowSandboxAccess => kDebugMode || (kReleaseMode && enableReleaseTestStore && testStoreApiKey.startsWith('test_'));
 
   /// Return `bool` depending on user having AI meal access
   bool? get aiMealAccess {
@@ -350,10 +344,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Check the active subscription entitlement against the current sandbox settings
+  /// Check the active subscription entitlement and accept sandbox access only in debug builds
   bool hasSubscriptionEntitlement(CustomerInfo customerInfo) {
     final entitlement = customerInfo.entitlements.active['plus'];
-    return entitlement != null && (allowSandboxAccess || !entitlement.isSandbox);
+    return entitlement != null && (kDebugMode || !entitlement.isSandbox);
   }
 
   /// Return the `Bite+` package when the current offering is available
