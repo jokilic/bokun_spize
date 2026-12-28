@@ -239,6 +239,7 @@
     "paywallFullHistorySubtitle": "See weight & step records beyond the past week",
     "paywallUnlockButton": "Unlock for {} {} / month",
     "paywallUnlockButtonLoading": "Loading",
+    "paywallRetryButton": "Try again",
     "paywallRestorePurchasesText": "Already subscribed?",
     "paywallRestorePurchasesButton": "Restore purchases",
     "paywallFeedbackPurchaseInactive": "{}+ isn't unlocked yet",

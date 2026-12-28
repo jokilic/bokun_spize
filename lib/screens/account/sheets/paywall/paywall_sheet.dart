@@ -112,10 +112,15 @@ class PaywallSheetState extends State<PaywallSheet> {
     final state = watchIt<PaywallController>().value;
 
     final packageStatus = state.packageStatus;
-    final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
-    final billingActionsDisabled = isPackageLoading || state.isBillingInProgress;
-    final product = state.package?.storeProduct;
 
+    final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
+    final showRetry = packageStatus == PaywallPackageStatus.empty || packageStatus == PaywallPackageStatus.error;
+
+    final buttonColor = showRetry ? context.colors.delete : context.colors.protein;
+
+    final billingActionsDisabled = isPackageLoading || state.isBillingInProgress;
+
+    final product = state.package?.storeProduct;
     final packagePricePerMonth = product?.pricePerMonth;
     final packagePriceCurrency = product?.currencyCode;
 
@@ -317,53 +322,43 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 curve: Curves.easeOutCubic,
                               ),
                             ],
-                            child: switch (packageStatus) {
-                              // TODO: Localize
-                              PaywallPackageStatus.empty => Text(
-                                'Bite+ is currently unavailable.',
-                                style: context.textStyles.sheetSubtitle,
-                                textAlign: TextAlign.center,
-                              ),
-                              // TODO: Localize
-                              PaywallPackageStatus.error => Text(
-                                "Couldn't load Bite+. Please try again.",
-                                style: context.textStyles.sheetSubtitle,
-                                textAlign: TextAlign.center,
-                              ),
-                              PaywallPackageStatus.loading || PaywallPackageStatus.success => animatePackageLoading(
-                                isLoading: isPackageLoading,
-                                child: ElevatedButton(
-                                  onPressed: billingActionsDisabled
-                                      ? null
-                                      : () => handleBillingAction(
-                                          context,
-                                          action: controller.purchasePackage,
-                                          getFeedbackMessage: () => controller.value.feedbackMessage,
-                                        ),
-                                  style: ElevatedButton.styleFrom(
-                                    elevation: 0,
-                                    shape: const StadiumBorder(),
-                                    textStyle: context.textStyles.mainButton,
-                                    padding: const EdgeInsets.all(20),
-                                    backgroundColor: context.colors.protein,
-                                    foregroundColor: context.colors.buttonText,
-                                    disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
-                                    disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
-                                  ),
-                                  child: Text(
-                                    !isPackageLoading && packagePricePerMonth != null && packagePriceCurrency != null
-                                        ? 'paywallUnlockButton'.tr(
-                                            args: [
-                                              '$packagePricePerMonth',
-                                              packagePriceCurrency,
-                                            ],
-                                          )
-                                        : 'paywallUnlockButtonLoading'.tr(),
-                                    textAlign: TextAlign.center,
-                                  ),
+                            child: animatePackageLoading(
+                              isLoading: isPackageLoading,
+                              child: ElevatedButton(
+                                onPressed: billingActionsDisabled
+                                    ? null
+                                    : showRetry
+                                    ? controller.loadPackage
+                                    : () => handleBillingAction(
+                                        context,
+                                        action: controller.purchasePackage,
+                                        getFeedbackMessage: () => controller.value.feedbackMessage,
+                                      ),
+                                style: ElevatedButton.styleFrom(
+                                  elevation: 0,
+                                  shape: const StadiumBorder(),
+                                  textStyle: context.textStyles.mainButton,
+                                  padding: const EdgeInsets.all(20),
+                                  backgroundColor: buttonColor,
+                                  foregroundColor: context.colors.buttonText,
+                                  disabledBackgroundColor: buttonColor.withValues(alpha: 0.25),
+                                  disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
+                                ),
+                                child: Text(
+                                  showRetry
+                                      ? 'paywallRetryButton'.tr()
+                                      : !isPackageLoading && packagePricePerMonth != null && packagePriceCurrency != null
+                                      ? 'paywallUnlockButton'.tr(
+                                          args: [
+                                            '$packagePricePerMonth',
+                                            packagePriceCurrency,
+                                          ],
+                                        )
+                                      : 'paywallUnlockButtonLoading'.tr(),
+                                  textAlign: TextAlign.center,
                                 ),
                               ),
-                            },
+                            ),
                           ),
                         ),
                       ),
