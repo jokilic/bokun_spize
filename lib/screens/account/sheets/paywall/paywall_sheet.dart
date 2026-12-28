@@ -107,46 +107,31 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
-  /// Disable the main button while busy or return the retry or purchase action
-  Function()? onPressed(
-    BuildContext context, {
-    required Future<void> Function() loadPackage,
-    required Future<bool> Function() purchasePackage,
-    required PaywallFeedback? Function() getFeedbackMessage,
-    required bool billingActionsDisabled,
-    required bool showRetry,
-  }) {
-    if (billingActionsDisabled) {
-      return null;
-    }
-
-    if (showRetry) {
-      return loadPackage;
-    }
-
-    return () => handleBillingAction(
-      context,
-      action: purchasePackage,
-      getFeedbackMessage: getFeedbackMessage,
-    );
-  }
-
-  /// Show the retry label, loading label or monthly price
+  /// Show the package status or monthly price
   String getButtonText({
     required StoreProduct? storeProduct,
     required PaywallPackageStatus packageStatus,
-    required bool showRetry,
   }) {
-    /// Return retry text
-    if (showRetry) {
-      return 'paywallRetryButton'.tr();
+    switch (packageStatus) {
+      case PaywallPackageStatus.error:
+        return 'paywallUnlockButtonError'.tr(
+          args: ['appName'.tr()],
+        );
+      case PaywallPackageStatus.empty:
+        return 'paywallUnlockButtonEmpty'.tr(
+          args: ['appName'.tr()],
+        );
+      case PaywallPackageStatus.loading:
+        return 'paywallUnlockButtonLoading'.tr();
+      case PaywallPackageStatus.success:
+        break;
     }
 
     final packagePricePerMonth = storeProduct?.pricePerMonth;
     final packagePriceCurrency = storeProduct?.currencyCode;
 
     /// Return loading text
-    if (packageStatus == PaywallPackageStatus.loading || packagePricePerMonth == null || packagePriceCurrency == null) {
+    if (packagePricePerMonth == null || packagePriceCurrency == null) {
       return 'paywallUnlockButtonLoading'.tr();
     }
 
@@ -159,7 +144,7 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
-  /// Use red for retry and error states and the primary color otherwise
+  /// Use red for unavailable actions and the primary color otherwise
   Color getButtonColor(
     BuildContext context, {
     required bool useRed,
@@ -173,14 +158,10 @@ class PaywallSheetState extends State<PaywallSheet> {
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
-    final isPackageError = packageStatus == PaywallPackageStatus.error;
-    final showRetry = packageStatus == PaywallPackageStatus.empty || isPackageError;
+    final isPackageUnavailable = packageStatus == PaywallPackageStatus.empty || packageStatus == PaywallPackageStatus.error;
 
-    final buttonColor = getButtonColor(context, useRed: showRetry);
-    final restoreColor = getButtonColor(context, useRed: isPackageError);
-
-    final billingActionsDisabled = isPackageLoading || state.isBillingInProgress;
-    final restoreDisabled = billingActionsDisabled || isPackageError;
+    final buttonColor = getButtonColor(context, useRed: isPackageUnavailable);
+    final billingActionsDisabled = packageStatus != PaywallPackageStatus.success || state.isBillingInProgress;
 
     return ScaffoldMessenger(
       child: Builder(
@@ -383,14 +364,13 @@ class PaywallSheetState extends State<PaywallSheet> {
                             child: animatePackageLoading(
                               isLoading: isPackageLoading,
                               child: ElevatedButton(
-                                onPressed: onPressed(
-                                  context,
-                                  loadPackage: controller.loadPackage,
-                                  purchasePackage: controller.purchasePackage,
-                                  getFeedbackMessage: () => controller.value.feedbackMessage,
-                                  billingActionsDisabled: billingActionsDisabled,
-                                  showRetry: showRetry,
-                                ),
+                                onPressed: billingActionsDisabled
+                                    ? null
+                                    : () => handleBillingAction(
+                                        context,
+                                        action: controller.purchasePackage,
+                                        getFeedbackMessage: () => controller.value.feedbackMessage,
+                                      ),
                                 style: ElevatedButton.styleFrom(
                                   elevation: 0,
                                   shape: const StadiumBorder(),
@@ -404,8 +384,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 child: Text(
                                   getButtonText(
                                     storeProduct: state.package?.storeProduct,
-                                    packageStatus: state.packageStatus,
-                                    showRetry: showRetry,
+                                    packageStatus: packageStatus,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
@@ -451,10 +430,10 @@ class PaywallSheetState extends State<PaywallSheet> {
                                       child: SizedBox(width: 4),
                                     ),
                                     TextSpan(
-                                      recognizer: restoreDisabled ? null : restorePurchasesRecognizer,
+                                      recognizer: billingActionsDisabled ? null : restorePurchasesRecognizer,
                                       text: 'paywallRestorePurchasesButton'.tr(),
                                       style: context.textStyles.inlineAction.copyWith(
-                                        color: billingActionsDisabled ? restoreColor.withValues(alpha: 0.5) : restoreColor,
+                                        color: buttonColor,
                                       ),
                                     ),
                                   ],
