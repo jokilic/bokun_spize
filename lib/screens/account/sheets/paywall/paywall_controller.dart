@@ -85,15 +85,16 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
       final package = await subscriptions.getAvailablePackage();
 
       // TODO
-      await Future.delayed(const Duration(seconds: 9));
+      await Future.delayed(const Duration(seconds: 3));
 
       /// Update `state`
       updateState(
         packageStatus: package == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
         package: package,
       );
-    } catch (_) {
-      /// Error happened, update `state`
+    }
+    /// Error happened, update `state`
+    catch (_) {
       updateState(
         packageStatus: PaywallPackageStatus.error,
       );

@@ -68,21 +68,42 @@ class PaywallSheetState extends State<PaywallSheet> {
     if (getFeedbackMessage() case final feedback?) {
       showSnackbar(
         context,
-        text: switch (feedback) {
-          // TODO: Localize
-          PaywallFeedback.purchaseInactive => "Bite+ isn't active yet. Try restoring purchases.",
-          // TODO: Localize
-          PaywallFeedback.purchaseFailed => "Couldn't complete the purchase. Try again.",
-          // TODO: Localize
-          PaywallFeedback.noPurchasesToRestore => 'No active Bite+ subscription was found.',
-          // TODO: Localize
-          PaywallFeedback.restoreFailed => "Couldn't restore purchases. Try again.",
-          // TODO: Localize
-          PaywallFeedback.purchasePending => 'Your payment is pending.',
-        },
         icon: PhosphorIconsBold.info,
+        text: switch (feedback) {
+          PaywallFeedback.purchaseInactive => 'paywallFeedbackPurchaseInactive'.tr(
+            args: ['appName'.tr()],
+          ),
+          PaywallFeedback.purchaseFailed => 'paywallFeedbackPurchaseFailed'.tr(),
+          PaywallFeedback.noPurchasesToRestore => 'paywallFeedbackNoPurchasesToRestore'.tr(),
+          PaywallFeedback.restoreFailed => 'paywallFeedbackRestoreFailed'.tr(),
+          PaywallFeedback.purchasePending => 'paywallFeedbackPurchasePending'.tr(),
+        },
       );
     }
+  }
+
+  /// Pulses paywall actions while the package loads
+  Widget animatePackageLoading({
+    required bool isLoading,
+    required Widget child,
+  }) {
+    if (!isLoading) {
+      return child;
+    }
+
+    return Animate(
+      onPlay: (controller) => controller.loop(
+        reverse: true,
+        min: 0.6,
+      ),
+      effects: const [
+        FadeEffect(
+          duration: BokunSpizeDurations.shimmer,
+          curve: Curves.easeIn,
+        ),
+      ],
+      child: child,
+    );
   }
 
   @override
@@ -91,7 +112,8 @@ class PaywallSheetState extends State<PaywallSheet> {
     final state = watchIt<PaywallController>().value;
 
     final packageStatus = state.packageStatus;
-    final isBillingInProgress = state.isBillingInProgress;
+    final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
+    final billingActionsDisabled = isPackageLoading || state.isBillingInProgress;
     final product = state.package?.storeProduct;
 
     final packagePricePerMonth = product?.pricePerMonth;
@@ -225,8 +247,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                               ),
                             ],
                             child: Text(
-                              // TODO: Localize
-                              'Unlock the full experience',
+                              'paywallSubtitle'.tr(),
                               style: context.textStyles.sheetSubtitle,
                               textAlign: TextAlign.center,
                             ),
@@ -245,10 +266,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                         onPressed: () {},
                         color: context.colors.protein,
                         icon: PhosphorIconsBold.sparkle,
-                        // TODO: Localize
-                        title: 'Unlimited AI meal logging',
-                        // TODO: Localize
-                        subtitle: 'Log meals with AI, break down ingredients & track nutrition',
+                        title: 'paywallUnlimitedAIMealLoggingTitle'.tr(),
+                        subtitle: 'paywallUnlimitedAIMealLoggingSubtitle'.tr(),
                       ),
 
                       ///
@@ -259,10 +278,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                         onPressed: () {},
                         color: context.colors.carbs,
                         icon: PhosphorIconsBold.chartLine,
-                        // TODO: Localize
-                        title: 'Yesterday’s overview',
-                        // TODO: Localize
-                        subtitle: 'Review yesterday’s meals & nutrition with a tip for today',
+                        title: 'paywallYesterdaysOverviewTitle'.tr(),
+                        subtitle: 'paywallYesterdaysOverviewSubtitle'.tr(),
                       ),
 
                       ///
@@ -273,10 +290,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                         onPressed: () {},
                         color: context.colors.fat,
                         icon: PhosphorIconsBold.clockCounterClockwise,
-                        // TODO: Localize
-                        title: 'Full weight & step history',
-                        // TODO: Localize
-                        subtitle: 'See weight & step records beyond the past week',
+                        title: 'paywallFullHistoryTitle'.tr(),
+                        subtitle: 'paywallFullHistorySubtitle'.tr(),
                       ),
                       const SliverToBoxAdapter(
                         child: SizedBox(height: 32),
@@ -315,30 +330,37 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 style: context.textStyles.sheetSubtitle,
                                 textAlign: TextAlign.center,
                               ),
-                              PaywallPackageStatus.loading || PaywallPackageStatus.success => ElevatedButton(
-                                onPressed: isBillingInProgress || packageStatus == PaywallPackageStatus.loading
-                                    ? null
-                                    : () => handleBillingAction(
-                                        context,
-                                        action: controller.purchasePackage,
-                                        getFeedbackMessage: () => controller.value.feedbackMessage,
-                                      ),
-                                style: ElevatedButton.styleFrom(
-                                  elevation: 0,
-                                  shape: const StadiumBorder(),
-                                  textStyle: context.textStyles.mainButton,
-                                  padding: const EdgeInsets.all(20),
-                                  backgroundColor: context.colors.protein,
-                                  foregroundColor: context.colors.buttonText,
-                                  disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
-                                  disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
-                                ),
-                                child: Text(
-                                  // TODO: Localize
-                                  packageStatus != PaywallPackageStatus.loading && packagePricePerMonth != null && packagePriceCurrency != null
-                                      ? 'Unlock for $packagePricePerMonth $packagePriceCurrency / month'
-                                      : 'Loadinggg',
-                                  textAlign: TextAlign.center,
+                              PaywallPackageStatus.loading || PaywallPackageStatus.success => animatePackageLoading(
+                                isLoading: isPackageLoading,
+                                child: ElevatedButton(
+                                  onPressed: billingActionsDisabled
+                                      ? null
+                                      : () => handleBillingAction(
+                                          context,
+                                          action: controller.purchasePackage,
+                                          getFeedbackMessage: () => controller.value.feedbackMessage,
+                                        ),
+                                  style: ElevatedButton.styleFrom(
+                                    elevation: 0,
+                                    shape: const StadiumBorder(),
+                                    textStyle: context.textStyles.mainButton,
+                                    padding: const EdgeInsets.all(20),
+                                    backgroundColor: context.colors.protein,
+                                    foregroundColor: context.colors.buttonText,
+                                    disabledBackgroundColor: context.colors.protein.withValues(alpha: 0.25),
+                                    disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
+                                  ),
+                                  child: Text(
+                                    !isPackageLoading && packagePricePerMonth != null && packagePriceCurrency != null
+                                        ? 'paywallUnlockButton'.tr(
+                                            args: [
+                                              '$packagePricePerMonth',
+                                              packagePriceCurrency,
+                                            ],
+                                          )
+                                        : 'paywallUnlockButtonLoading'.tr(),
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
                               ),
                             },
@@ -372,26 +394,27 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 curve: Curves.easeOutCubic,
                               ),
                             ],
-                            child: Text.rich(
-                              TextSpan(
-                                // TODO: Localize
-                                text: 'Already subscribed?',
-                                children: [
-                                  const WidgetSpan(
-                                    child: SizedBox(width: 4),
-                                  ),
-                                  TextSpan(
-                                    recognizer: isBillingInProgress ? null : restorePurchasesRecognizer,
-                                    // TODO: Localize
-                                    text: 'Restore purchases',
-                                    style: context.textStyles.inlineAction.copyWith(
-                                      color: isBillingInProgress ? context.colors.protein.withValues(alpha: 0.5) : context.colors.protein,
+                            child: animatePackageLoading(
+                              isLoading: isPackageLoading,
+                              child: Text.rich(
+                                TextSpan(
+                                  text: 'paywallRestorePurchasesText'.tr(),
+                                  children: [
+                                    const WidgetSpan(
+                                      child: SizedBox(width: 4),
                                     ),
-                                  ),
-                                ],
+                                    TextSpan(
+                                      recognizer: billingActionsDisabled ? null : restorePurchasesRecognizer,
+                                      text: 'paywallRestorePurchasesButton'.tr(),
+                                      style: context.textStyles.inlineAction.copyWith(
+                                        color: billingActionsDisabled ? context.colors.protein.withValues(alpha: 0.5) : context.colors.protein,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                style: context.textStyles.sheetSubtitle,
+                                textAlign: TextAlign.center,
                               ),
-                              style: context.textStyles.sheetSubtitle,
-                              textAlign: TextAlign.center,
                             ),
                           ),
                         ),
