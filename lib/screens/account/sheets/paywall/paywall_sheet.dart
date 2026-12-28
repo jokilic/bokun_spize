@@ -160,7 +160,10 @@ class PaywallSheetState extends State<PaywallSheet> {
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
     final isPackageUnavailable = packageStatus == PaywallPackageStatus.empty || packageStatus == PaywallPackageStatus.error;
 
-    final buttonColor = getButtonColor(context, useRed: isPackageUnavailable);
+    final buttonColor = getButtonColor(
+      context,
+      useRed: isPackageUnavailable,
+    );
     final billingActionsDisabled = packageStatus != PaywallPackageStatus.success || state.isBillingInProgress;
 
     return ScaffoldMessenger(
