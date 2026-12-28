@@ -92,6 +92,11 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
         packageStatus: package == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
         package: package,
       );
+
+      await Future.delayed(const Duration(seconds: 3));
+      updateState(
+        packageStatus: PaywallPackageStatus.error,
+      );
     }
     /// Error happened, update `state`
     catch (_) {

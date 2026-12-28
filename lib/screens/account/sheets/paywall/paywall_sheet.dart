@@ -13,7 +13,6 @@ import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
-import '../../../../util/typedefs.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
 import 'paywall_controller.dart';
 import 'widgets/paywall_list_tile.dart';
@@ -111,8 +110,9 @@ class PaywallSheetState extends State<PaywallSheet> {
   /// Disable the main button while busy or return the retry or purchase action
   Function()? onPressed(
     BuildContext context, {
-    // TODO: Pass controller methods instead of full controller
-    required PaywallController controller,
+    required Future<void> Function() loadPackage,
+    required Future<bool> Function() purchasePackage,
+    required PaywallFeedback? Function() getFeedbackMessage,
     required bool billingActionsDisabled,
     required bool showRetry,
   }) {
@@ -121,13 +121,13 @@ class PaywallSheetState extends State<PaywallSheet> {
     }
 
     if (showRetry) {
-      return controller.loadPackage;
+      return loadPackage;
     }
 
     return () => handleBillingAction(
       context,
-      action: controller.purchasePackage,
-      getFeedbackMessage: () => controller.value.feedbackMessage,
+      action: purchasePackage,
+      getFeedbackMessage: getFeedbackMessage,
     );
   }
 
@@ -301,7 +301,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                               ),
                             ],
                             child: Text(
-                              'paywallSubtitle'.tr(),
+                              'accountSubscriptionSubtitle'.tr(),
                               style: context.textStyles.sheetSubtitle,
                               textAlign: TextAlign.center,
                             ),
@@ -376,7 +376,9 @@ class PaywallSheetState extends State<PaywallSheet> {
                               child: ElevatedButton(
                                 onPressed: onPressed(
                                   context,
-                                  controller: controller,
+                                  loadPackage: controller.loadPackage,
+                                  purchasePackage: controller.purchasePackage,
+                                  getFeedbackMessage: () => controller.value.feedbackMessage,
                                   billingActionsDisabled: billingActionsDisabled,
                                   showRetry: showRetry,
                                 ),
