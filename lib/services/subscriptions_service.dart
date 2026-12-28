@@ -12,6 +12,11 @@ import '../util/null_state.dart';
 import '../util/typedefs.dart';
 import 'firebase_service.dart';
 
+/// `RevenueCat` SDK keys for `Android`, `iOS` & `test` builds
+const iosApiKey = 'appl_ZuELwNboOrsjjdpHNTBGgLATZcC';
+const androidApiKey = 'goog_uPhPsNqlipNOIIaKPMAJBHJUrST';
+const testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
+
 /// Checkout outcomes the paywall can handle directly
 enum SubscriptionPurchaseResult {
   /// The returned customer info includes an active subscription entitlement
@@ -98,18 +103,19 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       return;
     }
 
-    /// Get API key, depending on the platform
-    // final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
+    /// Use the `Test Store` in `debug` and the `native store` in `profile` & `release`
+    final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
+    final apiKey = kDebugMode ? testStoreApiKey : platformApiKey;
 
-    /// Error with `apiKey`, don't do anything
-    if (testStoreApiKey.isEmpty || (!kDebugMode && testStoreApiKey.startsWith('test_'))) {
+    /// Reject empty keys and prevent `Test Store` use outside `debug` builds
+    if (apiKey.isEmpty || (!kDebugMode && apiKey.startsWith('test_'))) {
       return;
     }
 
     try {
       /// Configure `RevenueCat` with proper `appUserID`
       await Purchases.configure(
-        PurchasesConfiguration(testStoreApiKey)..appUserID = auth.currentUser?.uid,
+        PurchasesConfiguration(apiKey)..appUserID = auth.currentUser?.uid,
       );
 
       isAvailable = !isDisposed;
@@ -160,14 +166,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
   /// Allows startup to continue while billing calls share the same SDK setup
   late final Future<void> initialization = init();
-
-  /// `RevenueCat` SDK keys for `Android` and `iOS` builds
-  // TODO: Proper value here
-  static const iosApiKey = '';
-  static const androidApiKey = 'goog_uPhPsNqlipNOIIaKPMAJBHJUrST';
-
-  // TODO: Proper value here
-  final testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
 
   /// Indicates whether the `RevenueCat` SDK was configured successfully
   var isAvailable = false;
