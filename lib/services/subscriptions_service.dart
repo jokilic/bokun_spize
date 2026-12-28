@@ -164,7 +164,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// `RevenueCat` SDK keys for `Android` and `iOS` builds
   // TODO: Proper value here
   static const iosApiKey = '';
-  static const androidApiKey = '';
+  static const androidApiKey = 'goog_uPhPsNqlipNOIIaKPMAJBHJUrST';
 
   // TODO: Proper value here
   final testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';

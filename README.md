@@ -5,11 +5,9 @@
     - [ ] Finish entitlements in RevenueCat - `plus`
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
-- [ ] Replace all `CircularProgressIndicators()`
 - [ ] Terms & Conditions and Privacy Policy in `AccountScreen` & `PaywallSheet`
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
-- [ ] When moving app to `main`, update Terms & conditions and Privacy policy in Google Play console
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database
@@ -29,7 +27,6 @@
 Tracking meals can be tedious. You are thinking about taking the first bite instead of writing about portion sizes and calories written on food labels.
 
 Knowing more about your nutrition will help you better understand the behaviour of your body, keeping your weight in check and simply learning more about the food we consume on a regular basis.
-
 
 That's why I created Bite, offering a quick & simple way to log your meals + some more facts relevant to you.
 
