@@ -102,9 +102,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     // final platformApiKey = defaultTargetPlatform == TargetPlatform.iOS ? iosApiKey : androidApiKey;
 
     /// Error with `apiKey`, don't do anything
-    if (testStoreApiKey.isEmpty || (!kDebugMode && testStoreApiKey.startsWith('test_'))) {
-      return;
-    }
+    // TODO
+    // if (testStoreApiKey.isEmpty || (!kDebugMode && testStoreApiKey.startsWith('test_'))) {
+    //   return;
+    // }
 
     try {
       /// Configure `RevenueCat` with proper `appUserID`
