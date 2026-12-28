@@ -236,7 +236,7 @@
     "paywallYesterdaysOverviewSubtitle": "Review of yesterday's meals & nutritional values with a tip for today",
     "paywallFullHistoryTitle": "Full weight & step history",
     "paywallFullHistorySubtitle": "See weight & step records beyond the past week",
-    "paywallUnlockButton": "Unlock for {} {} / month",
+    "paywallUnlockButton": "Unlock for {} / month",
     "paywallUnlockButtonLoading": "Loading",
     "paywallUnlockButtonError": "Error loading {}+",
     "paywallUnlockButtonEmpty": "No {}+ found",

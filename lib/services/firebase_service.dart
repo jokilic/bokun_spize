@@ -1662,6 +1662,20 @@ class FirebaseService {
     }
   }
 
+  /// Check the server-managed sandbox permission for the purchasing account
+  Future<bool> isSubscriptionTester(String uid) async {
+    final snapshot = await firestore
+        .collection('users')
+        .doc(uid)
+        .get(
+          const GetOptions(
+            source: Source.server,
+          ),
+        );
+
+    return snapshot.data()?['isSubscriptionTester'] == true;
+  }
+
   /// Fetches weekly settings and watches usage for the current account when needed
   Stream<AIMealAllowance?> listenToAIMealAllowance() async* {
     final uid = userUid;

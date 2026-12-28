@@ -36,11 +36,11 @@ service cloud.firestore {
       ];
 
       let isRegistrationDocument = data.keys().hasAny(['name', 'registeredAt'])
-        && data.keys().hasOnly(['name', 'registeredAt', 'isAdmin', 'subscriptionAccess'])
+        && data.keys().hasOnly(['name', 'registeredAt', 'isAdmin', 'subscriptionAccess', 'isSubscriptionTester'])
         && (!('name' in data) || (data.name is string && data.name.size() <= 200));
 
       let isMetricsDocument = data.keys().hasAll(['age', 'height', 'weight', 'gender'])
-        && data.keys().hasOnly(metricFields.concat(['name', 'registeredAt', 'isAdmin', 'subscriptionAccess']))
+        && data.keys().hasOnly(metricFields.concat(['name', 'registeredAt', 'isAdmin', 'subscriptionAccess', 'isSubscriptionTester']))
         && (!('name' in data) || (data.name is string && data.name.size() <= 200))
         && data.age is int
         && data.age > 0
@@ -60,6 +60,7 @@ service cloud.firestore {
 
       return (!('registeredAt' in data) || data.registeredAt is timestamp)
         && (!('isAdmin' in data) || data.isAdmin is bool)
+        && (!('isSubscriptionTester' in data) || data.isSubscriptionTester is bool)
         && (isRegistrationDocument || isMetricsDocument);
     }
 
@@ -352,11 +353,11 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, delete: if isOwner(userId);
       allow create: if isOwner(userId)
-        && !request.resource.data.keys().hasAny(['isAdmin', 'subscriptionAccess'])
+        && !request.resource.data.keys().hasAny(['isAdmin', 'subscriptionAccess', 'isSubscriptionTester'])
         && isValidUserDocument(request.resource.data);
       allow update: if isOwner(userId)
         && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscriptionAccess'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscriptionAccess', 'isSubscriptionTester'])
         && (isValidUserDocument(request.resource.data) || isBodyMetricsDeletion());
 
       match /meals/{mealId} {

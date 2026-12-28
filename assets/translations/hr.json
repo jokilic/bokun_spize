@@ -236,7 +236,7 @@
     "paywallYesterdaysOverviewSubtitle": "Pregled jučerašnjih obroka i nutritivnih vrijednosti uz savjet za danas",
     "paywallFullHistoryTitle": "Potpuna povijest težine i koraka",
     "paywallFullHistorySubtitle": "Pregledaj zapise o težini i koracima starije od tjedan dana",
-    "paywallUnlockButton": "Otključaj za {} {} mjesečno",
+    "paywallUnlockButton": "Otključaj za {} mjesečno",
     "paywallUnlockButtonLoading": "Učitavanje",
     "paywallUnlockButtonError": "Greška pri učitavanju {}+",
     "paywallUnlockButtonEmpty": "{}+ nije pronađen",

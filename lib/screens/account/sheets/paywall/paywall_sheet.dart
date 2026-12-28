@@ -127,19 +127,13 @@ class PaywallSheetState extends State<PaywallSheet> {
         break;
     }
 
-    final packagePricePerMonth = storeProduct?.pricePerMonth;
-    final packagePriceCurrency = storeProduct?.currencyCode;
-
-    /// Return loading text
-    if (packagePricePerMonth == null || packagePriceCurrency == null) {
+    if (storeProduct == null) {
       return 'paywallUnlockButtonLoading'.tr();
     }
 
-    /// Return monthly price
     return 'paywallUnlockButton'.tr(
       args: [
-        '$packagePricePerMonth',
-        packagePriceCurrency,
+        storeProduct.priceString,
       ],
     );
   }
@@ -164,7 +158,7 @@ class PaywallSheetState extends State<PaywallSheet> {
       context,
       useRed: isPackageUnavailable,
     );
-    final billingActionsDisabled = packageStatus != PaywallPackageStatus.success || state.isBillingInProgress;
+    final purchaseDisabled = packageStatus != PaywallPackageStatus.success || state.isBillingInProgress;
 
     return ScaffoldMessenger(
       child: Builder(
@@ -367,7 +361,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                             child: animatePackageLoading(
                               isLoading: isPackageLoading,
                               child: ElevatedButton(
-                                onPressed: billingActionsDisabled
+                                onPressed: purchaseDisabled
                                     ? null
                                     : () => handleBillingAction(
                                         context,
@@ -423,27 +417,24 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 curve: Curves.easeOutCubic,
                               ),
                             ],
-                            child: animatePackageLoading(
-                              isLoading: isPackageLoading,
-                              child: Text.rich(
-                                TextSpan(
-                                  text: 'paywallRestorePurchasesText'.tr(),
-                                  children: [
-                                    const WidgetSpan(
-                                      child: SizedBox(width: 4),
+                            child: Text.rich(
+                              TextSpan(
+                                text: 'paywallRestorePurchasesText'.tr(),
+                                children: [
+                                  const WidgetSpan(
+                                    child: SizedBox(width: 4),
+                                  ),
+                                  TextSpan(
+                                    recognizer: state.isBillingInProgress ? null : restorePurchasesRecognizer,
+                                    text: 'paywallRestorePurchasesButton'.tr(),
+                                    style: context.textStyles.inlineAction.copyWith(
+                                      color: context.colors.protein,
                                     ),
-                                    TextSpan(
-                                      recognizer: billingActionsDisabled ? null : restorePurchasesRecognizer,
-                                      text: 'paywallRestorePurchasesButton'.tr(),
-                                      style: context.textStyles.inlineAction.copyWith(
-                                        color: buttonColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                style: context.textStyles.sheetSubtitle,
-                                textAlign: TextAlign.center,
+                                  ),
+                                ],
                               ),
+                              style: context.textStyles.sheetSubtitle,
+                              textAlign: TextAlign.center,
                             ),
                           ),
                         ),

@@ -118,7 +118,14 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
         PurchasesConfiguration(apiKey)..appUserID = auth.currentUser?.uid,
       );
 
-      isAvailable = !isDisposed;
+      /// Listener which gets triggered on any user info update
+      if (!isDisposed) {
+        Purchases.addCustomerInfoUpdateListener(
+          handleCustomerInfoUpdate,
+        );
+
+        isAvailable = true;
+      }
     } catch (error, stackTrace) {
       reportHandledError(
         error: error,
@@ -144,6 +151,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   @override
   Future<void> onDispose() async {
     WidgetsBinding.instance.removeObserver(this);
+
+    if (isAvailable) {
+      Purchases.removeCustomerInfoUpdateListener(handleCustomerInfoUpdate);
+    }
 
     isDisposed = true;
     isAvailable = false;
@@ -316,37 +327,40 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     return value.status;
   }
 
-  /// Reads the latest customer info available to the SDK and publishes subscription access
-  Future<bool> hasSubscriptionAccess() async {
-    final customerInfo = await forCurrentAccount(
-      Purchases.getCustomerInfo,
-      onResult: updateStatus,
-    );
-
-    return hasSubscriptionEntitlement(customerInfo);
-  }
-
-  /// Restore purchases from the current store account and publishes the resulting subscription status
-  Future<bool> restorePurchases() async {
-    try {
-      final customerInfo = await forCurrentAccount(
-        Purchases.restorePurchases,
-        onResult: updateStatus,
-      );
-
-      final hasAccess = hasSubscriptionEntitlement(customerInfo);
-
-      return hasAccess;
-    } catch (error) {
-      rethrow;
+  /// Re-read through the account queue because callbacks can belong to a previous customer
+  void handleCustomerInfoUpdate(CustomerInfo customerInfo) {
+    if (!isDisposed && isAvailable && activeUid != null && activeUid == auth.currentUser?.uid) {
+      unawaited(refreshStatus());
     }
   }
 
-  /// Check the active subscription entitlement and accept sandbox access only in debug builds
-  bool hasSubscriptionEntitlement(CustomerInfo customerInfo) {
-    final entitlement = customerInfo.entitlements.active['plus'];
-    return entitlement != null && (kDebugMode || !entitlement.isSandbox);
-  }
+  /// Refresh access for the current Firebase account
+  Future<bool> hasSubscriptionAccess() => checkSubscription(Purchases.getCustomerInfo);
+
+  /// Restore purchases independently of the current offering
+  Future<bool> restorePurchases() => checkSubscription(Purchases.restorePurchases);
+
+  /// Publish access only after the SDK operation and tester lookup finish for the same account
+  Future<bool> checkSubscription(Future<CustomerInfo> Function() operation) => forCurrentAccount(
+    () async {
+      final uid = auth.currentUser!.uid;
+      final customerInfo = await operation();
+      final entitlement = customerInfo.entitlements.active['plus'];
+      if (entitlement == null) {
+        return false;
+      }
+
+      if (!entitlement.isSandbox) {
+        return true;
+      }
+
+      /// Match Firebase's sandbox access policy even when using the Test Store
+      return firebase.isSubscriptionTester(uid);
+    },
+    onResult: (hasAccess) => updateState(
+      status: hasAccess ? SubscriptionStatus.subscribed : SubscriptionStatus.free,
+    ),
+  );
 
   /// Return the `Bite+` package when the current offering is available
   Future<Package?> getAvailablePackage() async {
@@ -355,27 +369,24 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       Purchases.getOfferings,
     );
 
-    /// Return first one
-    return offerings.current?.availablePackages.firstOrNull;
+    /// Only sell the monthly plan advertised on this paywall
+    return offerings.current?.monthly;
   }
 
   /// Open checkout, update access from the result, and forward unexpected SDK errors to the caller
   Future<SubscriptionPurchaseResult> purchasePackage(Package package) async {
     try {
-      /// Trigger purchase
-      final result = await forCurrentAccount(
-        () => Purchases.purchase(
-          PurchaseParams.package(package),
-        ),
-        onResult: (result) => updateStatus(
-          result.customerInfo,
-        ),
+      final hasAccess = await checkSubscription(
+        () async {
+          final result = await Purchases.purchase(
+            PurchaseParams.package(package),
+          );
+
+          return result.customerInfo;
+        },
       );
 
-      /// Generate purchase `outcome`
-      final outcome = hasSubscriptionEntitlement(result.customerInfo) ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive;
-
-      return outcome;
+      return hasAccess ? SubscriptionPurchaseResult.subscriptionActive : SubscriptionPurchaseResult.subscriptionInactive;
     }
     /// Purchase error happened, return proper `enum`
     on PlatformException catch (error) {
@@ -460,11 +471,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       },
     );
   }
-
-  /// Update listeners with the entitlement returned by a successful check, purchase, or restore
-  void updateStatus(CustomerInfo customerInfo) => updateState(
-    status: hasSubscriptionEntitlement(customerInfo) ? SubscriptionStatus.subscribed : SubscriptionStatus.free,
-  );
 
   /// Updates `state`
   void updateState({

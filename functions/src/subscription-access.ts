@@ -83,6 +83,15 @@ export async function fetchRevenueCatPage<T>(
 
 /** Finds the subscription entitlement on a production subscription reporting active access */
 export async function lookupProductionSubscriptionAccess(userId: string, config: RevenueCatConfig): Promise<SubscriptionAccess> {
+  return lookupSubscriptionAccess(userId, config, "production");
+}
+
+/** Verify Plus in the requested RevenueCat environment, including paginated responses */
+export async function lookupSubscriptionAccess(
+  userId: string,
+  config: RevenueCatConfig,
+  environment: "production" | "sandbox",
+): Promise<SubscriptionAccess> {
   if (!config.apiKey || !config.projectId) {
     throw new Error("RevenueCat server configuration is missing");
   }
@@ -90,11 +99,11 @@ export async function lookupProductionSubscriptionAccess(userId: string, config:
   const checkedAt = Timestamp.now();
   const maxCacheUntil = checkedAt.toMillis() + SUBSCRIPTION_ACCESS_CACHE_MS;
   const signal = AbortSignal.timeout(5000);
-  let pagePath: string | null = `/v2/projects/${encodeURIComponent(config.projectId)}/customers/${encodeURIComponent(userId)}/subscriptions?environment=production&limit=100`;
+  let pagePath: string | null = `/v2/projects/${encodeURIComponent(config.projectId)}/customers/${encodeURIComponent(userId)}/subscriptions?environment=${environment}&limit=100`;
   while (pagePath !== null) {
     const page: RevenueCatPage<RevenueCatSubscription> | null = await fetchRevenueCatPage(pagePath, config.apiKey, signal);
     for (const subscription of page?.items ?? []) {
-      if (subscription.environment !== "production" || !subscription.gives_access) {
+      if (subscription.environment !== environment || !subscription.gives_access) {
         continue;
       }
 
@@ -144,13 +153,13 @@ export async function syncSubscriptionAccess(
   });
 }
 
-/** Reuses fresh positive access and verifies missing, expired, or inactive records with RevenueCat */
-export async function hasProductionSubscriptionAccess(firestore: Firestore, userId: string, config: RevenueCatConfig): Promise<boolean> {
+/** Check production first and never persist sandbox access in the production cache */
+export async function hasAIMealSubscriptionAccess(firestore: Firestore, userId: string, config: RevenueCatConfig): Promise<boolean> {
   const [user, deletion] = await firestore.getAll(
     firestore.collection("users").doc(userId),
     firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId),
   );
-  if (deletion?.exists) {
+  if (!user?.exists || !deletion || deletion.exists) {
     return false;
   }
   const access = user?.get("subscriptionAccess") as SubscriptionAccess | undefined;
@@ -158,5 +167,19 @@ export async function hasProductionSubscriptionAccess(firestore: Firestore, user
   if (access?.active === true && cacheUntil instanceof Timestamp && cacheUntil.toMillis() > Date.now()) {
     return true;
   }
-  return syncSubscriptionAccess(firestore, userId, config);
+  if (await syncSubscriptionAccess(firestore, userId, config)) {
+    return true;
+  }
+  if (user.get("isSubscriptionTester") !== true) {
+    return false;
+  }
+
+  const sandbox = await lookupSubscriptionAccess(userId, config, "sandbox");
+  if (!sandbox.active) {
+    return false;
+  }
+
+  // Permission or account state may have changed during the two RevenueCat requests
+  const [currentUser, currentDeletion] = await firestore.getAll(user.ref, deletion.ref);
+  return currentUser?.get("isSubscriptionTester") === true && !currentDeletion?.exists;
 }

@@ -37,7 +37,7 @@ import {
   processCallableAIMeal,
 } from "./meal-ai";
 import {
-  hasProductionSubscriptionAccess,
+  hasAIMealSubscriptionAccess,
   isRevenueCatWebhookAuthenticated,
   revenueCatWebhookUserIds,
   syncSubscriptionAccess,
@@ -194,10 +194,10 @@ export const syncRevenueCatSubscription = onRequest(
   },
 );
 
-/** Checks production subscription access after the free weekly allowance is exhausted */
+/** Checks subscription access after the free weekly allowance is exhausted */
 export async function verifyAIMealSubscriptionAccess(userId: string): Promise<"subscribed" | "free" | "unavailable"> {
   try {
-    const hasAccess = await hasProductionSubscriptionAccess(getFirestore(), userId, {
+    const hasAccess = await hasAIMealSubscriptionAccess(getFirestore(), userId, {
       apiKey: revenueCatApiKey.value(),
       projectId: revenueCatProjectId.value(),
     });
