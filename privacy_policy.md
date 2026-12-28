@@ -6,7 +6,11 @@
 
 Bokun spize is called Bite in English and Bokun in Croatian. In this policy, “Bokun” means both versions, including Bite+ and Bokun+.
 
-**Who is responsible for your data?** Josip Kilić, Siget 18B, 10020 Zagreb, Croatia, is the data controller. Contact us at [neksuses@gmail.com](mailto:neksuses@gmail.com) about your information or to exercise your rights.
+**Who is responsible for your data?** Josip Kilić, owner of JK DEV, is the data controller. Contact us at [neksuses@gmail.com](mailto:neksuses@gmail.com) about your information or to exercise your rights.
+
+- Registered business name — JK DEV, obrt za računalno programiranje, vl. Josip Kilić, Zagreb, Siget 18 B
+- Registration — Croatian Crafts Register (Obrtni registar), MBO 98501933
+- Business address — Siget 18B, 10020 Zagreb, Croatia
 
 ## What stays on your device
 
@@ -75,7 +79,11 @@ We will update the date above when this policy changes and notify you of materia
 
 Aplikacija Bokun spize na hrvatskom se zove Bokun, a na engleskom Bite. U ovim pravilima naziv „Bokun” obuhvaća obje inačice, uključujući Bokun+ i Bite+.
 
-**Tko je odgovoran za vaše podatke?** Voditelj obrade je Josip Kilić, Siget 18B, 10020 Zagreb, Hrvatska. Za pitanja o podacima ili ostvarivanje svojih prava javite nam se na [neksuses@gmail.com](mailto:neksuses@gmail.com).
+**Tko je odgovoran za vaše podatke?** Voditelj obrade je Josip Kilić, vlasnik obrta JK DEV. Za pitanja o podacima ili ostvarivanje svojih prava javite nam se na [neksuses@gmail.com](mailto:neksuses@gmail.com).
+
+- Tvrtka obrta — JK DEV, obrt za računalno programiranje, vl. Josip Kilić, Zagreb, Siget 18 B
+- Obrtni registar — matični broj obrta (MBO) 98501933
+- Sjedište — Siget 18B, 10020 Zagreb, Hrvatska
 
 ## Što ostaje na vašem uređaju
 

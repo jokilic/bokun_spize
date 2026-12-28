@@ -6,8 +6,11 @@
 
 ## Who provides the app
 
-Josip Kilić, Siget 18B, 10020 Zagreb, Croatia, provides Bokun spize. The app appears as Bokun in Croatian and Bite in English. Bokun+ and Bite+ refer to the same optional subscription.
+Josip Kilić, owner of JK DEV, provides Bokun spize. The app appears as Bokun in Croatian and Bite in English. Bokun+ and Bite+ refer to the same optional subscription.
 
+- Registered business name — JK DEV, obrt za računalno programiranje, vl. Josip Kilić, Zagreb, Siget 18B
+- Registration — Croatian Crafts Register (Obrtni registar), MBO 98501933
+- Business address — Siget 18B, 10020 Zagreb, Croatia
 - Email and written complaints — [neksuses@gmail.com](mailto:neksuses@gmail.com)
 - Telephone — +385917354018
 
@@ -68,8 +71,11 @@ Send written complaints by email or post using the contact details above. We wil
 
 ## Pružatelj usluge
 
-Aplikaciju Bokun spize pruža Josip Kilić, Siget 18B, 10020 Zagreb, Hrvatska. Aplikacija se na hrvatskom zove Bokun, a na engleskom Bite. Bokun+ i Bite+ nazivi su za istu neobveznu pretplatu.
+Aplikaciju Bokun spize pruža Josip Kilić, vlasnik obrta JK DEV. Aplikacija se na hrvatskom zove Bokun, a na engleskom Bite. Bokun+ i Bite+ nazivi su za istu neobveznu pretplatu.
 
+- Tvrtka obrta — JK DEV, obrt za računalno programiranje, vl. Josip Kilić, Zagreb, Siget 18 B
+- Obrtni registar — matični broj obrta (MBO) 98501933
+- Sjedište — Siget 18B, 10020 Zagreb, Hrvatska
 - E-pošta i pisani prigovori — [neksuses@gmail.com](mailto:neksuses@gmail.com)
 - Telefon — +385917354018
 
