@@ -159,6 +159,12 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
+  /// Use red for retry and error states and the primary color otherwise
+  Color getButtonColor(
+    BuildContext context, {
+    required bool useRed,
+  }) => useRed ? context.colors.delete : context.colors.protein;
+
   @override
   Widget build(BuildContext context) {
     final controller = getIt.get<PaywallController>();
@@ -167,11 +173,14 @@ class PaywallSheetState extends State<PaywallSheet> {
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
-    final showRetry = packageStatus == PaywallPackageStatus.empty || packageStatus == PaywallPackageStatus.error;
+    final isPackageError = packageStatus == PaywallPackageStatus.error;
+    final showRetry = packageStatus == PaywallPackageStatus.empty || isPackageError;
 
-    final buttonColor = showRetry ? context.colors.delete : context.colors.protein;
+    final buttonColor = getButtonColor(context, useRed: showRetry);
+    final restoreColor = getButtonColor(context, useRed: isPackageError);
 
     final billingActionsDisabled = isPackageLoading || state.isBillingInProgress;
+    final restoreDisabled = billingActionsDisabled || isPackageError;
 
     return ScaffoldMessenger(
       child: Builder(
@@ -442,10 +451,10 @@ class PaywallSheetState extends State<PaywallSheet> {
                                       child: SizedBox(width: 4),
                                     ),
                                     TextSpan(
-                                      recognizer: billingActionsDisabled ? null : restorePurchasesRecognizer,
+                                      recognizer: restoreDisabled ? null : restorePurchasesRecognizer,
                                       text: 'paywallRestorePurchasesButton'.tr(),
                                       style: context.textStyles.inlineAction.copyWith(
-                                        color: billingActionsDisabled ? context.colors.protein.withValues(alpha: 0.5) : context.colors.protein,
+                                        color: billingActionsDisabled ? restoreColor.withValues(alpha: 0.5) : restoreColor,
                                       ),
                                     ),
                                   ],
