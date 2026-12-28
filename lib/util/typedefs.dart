@@ -58,12 +58,6 @@ typedef AIMealResult = ({
   File? imageFile,
 });
 
-/// Tracks whether a weekly limit applies and how many free AI calls remain
-typedef AIMealAllowance = ({
-  bool weeklyLimitEnabled,
-  int? remainingFreeAICalls,
-});
-
 /// Identifies the uploaded meal image and its optional BlurHash preview
 typedef MealImageUploadResult = ({
   String imageStoragePath,
@@ -156,7 +150,7 @@ typedef AIMealGenerationMetrics = ({
 /// Combines subscription status with the AI meal allowance when available
 typedef SubscriptionsState = ({
   SubscriptionStatus status,
-  AIMealAllowance? aiMealAllowance,
+  int? remainingFreeAICalls,
 });
 
 /// Tracks the Bite+ package, loading status, billing activity and feedback

@@ -1,7 +1,7 @@
 import {ApiError, type GenerateContentResponse} from "@google/genai";
 import {randomUUID} from "node:crypto";
 import {deleteApp, initializeApp} from "firebase-admin/app";
-import {type DocumentReference, type Firestore, getFirestore, Timestamp, type Transaction} from "firebase-admin/firestore";
+import {type DocumentReference, getFirestore, Timestamp, type Transaction} from "firebase-admin/firestore";
 import {afterAll, describe, expect, it, vi} from "vitest";
 
 import {AI_MODEL_NAMES} from "../src/ai-config";
@@ -152,7 +152,6 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
 
   /** Stores each outcome once and leaves failed attempts out of the weekly allowance */
   it("moves a reserved attempt to the matching outcome document", async () => {
-    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED", "true");
     vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "1");
     const user = firestore.collection("users").doc(randomUUID());
     const triggers = user.collection("weeklyAIMealTriggers");
@@ -367,45 +366,9 @@ describe("AI meal quota", () => {
     vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "4");
 
     try {
+      expect(getAIMealWeeklyLimit()).toBe(4);
       expect(getAIMealQuota(attempts.slice(0, 3), now).weeklyLimitReached).toBe(false);
       expect(getAIMealQuota(attempts, now).weeklyLimitReached).toBe(true);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  /** Exposes the configured limit to the app when enforcement is disabled */
-  it("returns the configured limit when weekly enforcement is disabled", () => {
-    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED", "false");
-    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "4");
-
-    try {
-      expect(getAIMealWeeklyLimit()).toBe(4);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  /** Bypasses the paywall check and preserves usage and the shorter rate limits */
-  it("disables only the weekly allowance", async () => {
-    const now = Date.UTC(2026, 0, 8, 12);
-    const attempts = [now - 20_000, now - 10_000, now].map((time) => Timestamp.fromMillis(time));
-    const dailyAttempts = Array.from({length: 25}, (_, index) => Timestamp.fromMillis(now - (index + 2) * 60_000));
-    const collection = vi.fn();
-    const firestore = {collection} as unknown as Firestore;
-    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED", "false");
-    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "1");
-
-    try {
-      expect(getAIMealQuota(attempts, now)).toEqual({
-        retainedAttempts: attempts,
-        retryAtMillis: now + 40_000,
-        weeklyLimitReached: false,
-      });
-      expect(getAIMealQuota(attempts, now + 60_000).weeklyLimitReached).toBe(false);
-      expect(getAIMealQuota(dailyAttempts, now).retryAtMillis).toBe(Date.UTC(2026, 0, 8, 23));
-      await expect(hasFreeAIMealAttempt(firestore, "userId")).resolves.toBe(true);
-      expect(collection).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
     }

@@ -60,7 +60,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     required this.firebase,
   }) : super((
          status: SubscriptionStatus.unavailable,
-         aiMealAllowance: null,
+         remainingFreeAICalls: null,
        ));
 
   ///
@@ -162,7 +162,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
     updateState(
       status: SubscriptionStatus.unavailable,
-      aiMealAllowance: null,
+      remainingFreeAICalls: null,
     );
 
     await authSubscription?.cancel();
@@ -191,7 +191,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
   /// Listeners for auth & AI allowance
   StreamSubscription<User?>? authSubscription;
-  StreamSubscription<AIMealAllowance?>? allowanceSubscription;
+  StreamSubscription<int?>? allowanceSubscription;
 
   /// Completes when all previously queued SDK operations have finished
   Future<void> accountQueue = Future<void>.value();
@@ -206,14 +206,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       return null;
     }
 
-    final allowance = value.aiMealAllowance;
-    final remaining = allowance?.remainingFreeAICalls;
+    final remaining = value.remainingFreeAICalls;
 
-    if (value.status == SubscriptionStatus.subscribed || allowance?.weeklyLimitEnabled == false || (remaining != null && remaining > 0)) {
+    if (value.status == SubscriptionStatus.subscribed || (remaining != null && remaining > 0)) {
       return true;
     }
 
-    return value.status == SubscriptionStatus.free && (remaining ?? 0) <= 0 ? false : null;
+    return value.status == SubscriptionStatus.free && remaining == 0 ? false : null;
   }
 
   ///
@@ -238,7 +237,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     /// Update `state` to initial
     updateState(
       status: uid != null && (isAvailable || isBillingInitializing) ? SubscriptionStatus.unknown : SubscriptionStatus.unavailable,
-      aiMealAllowance: null,
+      remainingFreeAICalls: null,
     );
 
     /// User exists, trigger new listener
@@ -248,7 +247,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
           if (revision == accountRevision && uid == auth.currentUser?.uid) {
             updateState(
               status: value.status,
-              aiMealAllowance: allowance,
+              remainingFreeAICalls: allowance,
             );
           }
         },
@@ -475,7 +474,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Updates `state`
   void updateState({
     SubscriptionStatus? status,
-    Object? aiMealAllowance = nullStateNoChange,
+    Object? remainingFreeAICalls = nullStateNoChange,
   }) {
     if (isDisposed) {
       return;
@@ -483,7 +482,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
     value = (
       status: status ?? value.status,
-      aiMealAllowance: identical(aiMealAllowance, nullStateNoChange) ? value.aiMealAllowance : aiMealAllowance as AIMealAllowance?,
+      remainingFreeAICalls: identical(remainingFreeAICalls, nullStateNoChange) ? value.remainingFreeAICalls : remainingFreeAICalls as int?,
     );
   }
 }

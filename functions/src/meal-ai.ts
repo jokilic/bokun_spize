@@ -714,16 +714,7 @@ export function isPendingAIMeal(data: DocumentData | undefined): data is Documen
   return data?.isLoading === true && data.metadata?.methodOfCreation === "ai";
 }
 
-/** Enables the weekly allowance unless explicitly disabled in the Functions environment */
-export function isAIMealFreeWeeklyLimitEnabled(): boolean {
-  const enabled = process.env.AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED ?? "true";
-  if (enabled !== "true" && enabled !== "false") {
-    throw new Error("AI_MEAL_FREE_WEEKLY_LIMIT_ENABLED must be true or false");
-  }
-  return enabled === "true";
-}
-
-/** Returns the configured weekly limit independently of enforcement */
+/** Returns the weekly allowance for free accounts */
 export function getAIMealWeeklyLimit(): number {
   return getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT);
 }
@@ -740,11 +731,8 @@ export function retainAIMealAttempts(attempts: Timestamp[], nowMillis: number): 
   return attempts.filter((attempt) => attempt.toMillis() >= weekStart || attempt.toMillis() > minuteCutoff);
 }
 
-/** Returns the remaining weekly slots for enforcement, or null when enforcement is disabled */
-export function getRemainingAIMealSlots(attempts: Timestamp[], nowMillis: number): number | null {
-  if (!isAIMealFreeWeeklyLimitEnabled()) {
-    return null;
-  }
+/** Returns the remaining weekly slots for free accounts */
+export function getRemainingAIMealSlots(attempts: Timestamp[], nowMillis: number): number {
   const weeklyLimit = getAIMealWeeklyLimit();
   const weekStart = getAIMealWeekStart(nowMillis);
   const usedSlots = attempts.filter((attempt) => attempt.toMillis() >= weekStart).length;
@@ -787,10 +775,7 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAt
 }
 
 /** Reads the user's remaining free slots from completed successes */
-export async function getRemainingFreeAIMeals(firestore: Firestore, userId: string): Promise<number | null> {
-  if (!isAIMealFreeWeeklyLimitEnabled()) {
-    return null;
-  }
+export async function getRemainingFreeAIMeals(firestore: Firestore, userId: string): Promise<number> {
 
   const successful = await firestore.collection("users").doc(userId)
     .collection(WEEKLY_AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID).get();
@@ -799,7 +784,7 @@ export async function getRemainingFreeAIMeals(firestore: Firestore, userId: stri
 
 /** Checks the free allowance without consuming an attempt */
 export async function hasFreeAIMealAttempt(firestore: Firestore, userId: string): Promise<boolean> {
-  return (await getRemainingFreeAIMeals(firestore, userId)) !== 0;
+  return (await getRemainingFreeAIMeals(firestore, userId)) > 0;
 }
 
 /** Claims one meal and reserves capacity until its outcome is known */

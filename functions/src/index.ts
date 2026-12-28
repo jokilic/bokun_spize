@@ -33,7 +33,6 @@ import {
   APP_STORAGE_BUCKET,
   getAIMealWeeklyLimit,
   hasFreeAIMealAttempt,
-  isAIMealFreeWeeklyLimitEnabled,
   processCallableAIMeal,
 } from "./meal-ai";
 import {
@@ -219,7 +218,7 @@ export const getAIMealFreeWeeklyLimit = onCall(
   },
 );
 
-/** Returns the weekly allowance settings for the signed-in app */
+/** Preserve the response expected by older app versions that require both fields */
 export const getAIMealFreeWeeklyConfig = onCall(
   {region: "europe-west8", enforceAppCheck: true},
   (request) => {
@@ -227,10 +226,9 @@ export const getAIMealFreeWeeklyConfig = onCall(
       throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
     }
 
-    const weeklyLimitEnabled = isAIMealFreeWeeklyLimitEnabled();
     return {
-      weeklyLimitEnabled,
-      weeklyLimit: weeklyLimitEnabled ? getAIMealWeeklyLimit() : null,
+      weeklyLimitEnabled: true,
+      weeklyLimit: getAIMealWeeklyLimit(),
     };
   },
 );

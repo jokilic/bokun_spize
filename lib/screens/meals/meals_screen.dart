@@ -61,16 +61,9 @@ class _MealsScreenState extends State<MealsScreen> {
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
 
-    /// Tracks whether the backend enforces the weekly limit and how many free meals remain
-    final aiMealAllowance = subscriptions.value.aiMealAllowance;
-    final remainingFreeAICalls = aiMealAllowance?.remainingFreeAICalls;
-    final weeklyLimitDisabled = aiMealAllowance?.weeklyLimitEnabled == false;
-
-    /// Show infinity when the weekly allowance does not apply to the user
-    final showUnlimitedAIMeals = isPlus || weeklyLimitDisabled;
-    final showAllowanceBadge = showUnlimitedAIMeals || remainingFreeAICalls != null;
-
-    final useYellowAllowanceBadge = weeklyLimitDisabled;
+    /// Show infinity for Plus and the remaining weekly allowance for free accounts
+    final remainingFreeAICalls = subscriptions.value.remainingFreeAICalls;
+    final showAllowanceBadge = isPlus || remainingFreeAICalls != null;
     final useRedAllowanceBadge = !isPlus && remainingFreeAICalls == 0;
 
     final requestedDate = state.requestedDate;
@@ -274,14 +267,10 @@ class _MealsScreenState extends State<MealsScreen> {
                                 child: Badge(
                                   alignment: Alignment.center,
                                   padding: const EdgeInsets.all(4),
-                                  backgroundColor: useYellowAllowanceBadge
-                                      ? context.colors.account
-                                      : useRedAllowanceBadge
-                                      ? context.colors.delete
-                                      : context.colors.protein,
+                                  backgroundColor: useRedAllowanceBadge ? context.colors.delete : context.colors.protein,
                                   textColor: context.colors.buttonText,
                                   textStyle: context.textStyles.fabText,
-                                  label: showUnlimitedAIMeals
+                                  label: isPlus
                                       ? PhosphorIcon(
                                           PhosphorIconsBold.infinity,
                                           color: context.colors.buttonText,

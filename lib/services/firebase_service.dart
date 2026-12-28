@@ -21,7 +21,6 @@ import '../models/contact_message/contact_message.dart';
 import '../models/localized_value.dart';
 import '../models/meal/ai_meal_generation.dart';
 import '../models/meal/ai_meal_quota_error.dart';
-import '../models/meal/ai_meal_weekly_config.dart';
 import '../models/meal/ai_meal_weekly_usage.dart';
 import '../models/meal/meal.dart';
 import '../models/meal/meal_image_metadata.dart';
@@ -1647,16 +1646,19 @@ class FirebaseService {
     }
   }
 
-  /// Fetches and validates the server's weekly limit settings
-  Future<AIMealWeeklyConfig?> fetchAIMealWeeklyConfig() async {
+  /// Read the number of successful AI meals allowed each week
+  Future<int?> fetchAIMealWeeklyLimit() async {
     try {
-      final response = await functions.httpsCallable('getAIMealFreeWeeklyConfig').call<Map<Object?, Object?>>();
-      return AIMealWeeklyConfig.fromMap(response.data);
+      final response = await functions.httpsCallable('getAIMealFreeWeeklyLimit').call<int>();
+      if (response.data < 0) {
+        throw const FormatException('Invalid weekly AI meal limit');
+      }
+      return response.data;
     } catch (error, stackTrace) {
       reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        reason: 'get_ai_meal_free_weekly_config',
+        reason: 'get_ai_meal_free_weekly_limit',
       );
       return null;
     }
@@ -1676,8 +1678,8 @@ class FirebaseService {
     return snapshot.data()?['isSubscriptionTester'] == true;
   }
 
-  /// Fetches weekly settings and watches usage for the current account when needed
-  Stream<AIMealAllowance?> listenToAIMealAllowance() async* {
+  /// Watch the remaining free AI meals for the current account
+  Stream<int?> listenToAIMealAllowance() async* {
     final uid = userUid;
 
     if (uid == null) {
@@ -1685,22 +1687,13 @@ class FirebaseService {
       return;
     }
 
-    final config = await fetchAIMealWeeklyConfig();
-    if (config == null || uid != userUid) {
+    final weeklyLimit = await fetchAIMealWeeklyLimit();
+    if (weeklyLimit == null || uid != userUid) {
       yield null;
       return;
     }
 
-    final weeklyLimit = config.weeklyLimit;
-    if (weeklyLimit == null) {
-      yield (
-        weeklyLimitEnabled: config.weeklyLimitEnabled,
-        remainingFreeAICalls: null,
-      );
-      return;
-    }
-
-    final updates = StreamController<AIMealAllowance>();
+    final updates = StreamController<int?>();
     AIMealWeeklyUsage? usage;
     Timer? weekReset;
 
@@ -1708,10 +1701,7 @@ class FirebaseService {
     void handleUsageError(Object error, StackTrace stackTrace) {
       weekReset?.cancel();
       usage = null;
-      updates.add((
-        weeklyLimitEnabled: true,
-        remainingFreeAICalls: null,
-      ));
+      updates.add(null);
       reportHandledError(
         error: error,
         stackTrace: stackTrace,
@@ -1726,10 +1716,7 @@ class FirebaseService {
         final attempts = usage?.completed;
 
         if (attempts == null) {
-          updates.add((
-            weeklyLimitEnabled: true,
-            remainingFreeAICalls: null,
-          ));
+          updates.add(null);
           return;
         }
 
@@ -1744,12 +1731,7 @@ class FirebaseService {
             )
             .length;
 
-        updates.add(
-          (
-            weeklyLimitEnabled: true,
-            remainingFreeAICalls: (weeklyLimit - used).clamp(0, weeklyLimit),
-          ),
-        );
+        updates.add((weeklyLimit - used).clamp(0, weeklyLimit));
 
         weekReset = Timer(
           nextWeekStart.difference(now),
