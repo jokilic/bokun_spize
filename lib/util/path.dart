@@ -72,17 +72,20 @@ Future<File?> pickMealImage({
     }
 
     stage = 'encode';
-    var preparedImage = img.bakeOrientation(decodedImage);
-    if (source == ImageSource.camera) {
-      final squareSize = min(preparedImage.width, preparedImage.height);
-      preparedImage = img.copyCrop(
-        preparedImage,
-        x: (preparedImage.width - squareSize) ~/ 2,
-        y: (preparedImage.height - squareSize) ~/ 2,
-        width: squareSize,
-        height: squareSize,
-      );
-    }
+    // Center-crop camera and gallery photos after correcting orientation
+    final orientedImage = img.bakeOrientation(decodedImage);
+    final squareSize = min(
+      orientedImage.width,
+      orientedImage.height,
+    );
+
+    final preparedImage = img.copyCrop(
+      orientedImage,
+      x: (orientedImage.width - squareSize) ~/ 2,
+      y: (orientedImage.height - squareSize) ~/ 2,
+      width: squareSize,
+      height: squareSize,
+    );
 
     final webpBytes = img.encodeWebP(
       preparedImage,
