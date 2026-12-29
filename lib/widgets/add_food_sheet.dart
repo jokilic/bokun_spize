@@ -9,6 +9,7 @@ import '../models/meal/food.dart';
 import '../models/meal/nutrition.dart';
 import '../theme/extensions.dart';
 import '../util/format.dart';
+import '../util/haptics.dart';
 import '../util/meal.dart';
 import '../util/parse.dart';
 import '../util/spacing.dart';
@@ -217,7 +218,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -584,6 +585,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                     child: ElevatedButton(
                       onPressed: validation
                           ? () {
+                              withLightImpact();
                               final original = widget.passedFood;
 
                               /// Generate instance of [Food]

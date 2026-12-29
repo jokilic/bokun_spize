@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -13,6 +10,7 @@ import '../../../../models/notification/announcement.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../util/typedefs.dart';
@@ -46,9 +44,7 @@ class AnnouncementsSheet extends WatchingWidget {
 
   /// Opens the announcement editor and returns a completed submission
   Future<void> openAnnouncementAddSheet(BuildContext context) async {
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
 
     /// Open `AnnouncementAddSheet`
     final submission = await showBlurredModalBottomSheet<AnnouncementSubmission>(
@@ -146,7 +142,7 @@ class AnnouncementsSheet extends WatchingWidget {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -207,7 +203,7 @@ class AnnouncementsSheet extends WatchingWidget {
               AnnouncementsSuccess(
                 announcements: items,
                 onAnnouncementPressed: ({required announcement, required date, required time}) {
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   showBlurredModalBottomSheet(
                     sheet: SheetName.viewAnnouncement,
                     context: context,
@@ -216,7 +212,7 @@ class AnnouncementsSheet extends WatchingWidget {
                       date: date,
                       time: time,
                       onDeletePressed: () {
-                        HapticFeedback.lightImpact();
+                        withLightImpact();
                         deleteAnnouncement(
                           context,
                           announcement: announcement,

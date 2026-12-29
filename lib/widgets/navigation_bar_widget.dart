@@ -1,6 +1,5 @@
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:watch_it/watch_it.dart';
@@ -10,6 +9,7 @@ import '../services/firebase_service.dart';
 import '../services/screen_service.dart';
 import '../theme/extensions.dart';
 import '../util/dependencies.dart';
+import '../util/haptics.dart';
 
 class NavigationBarWidget extends WatchingWidget {
   @override
@@ -33,7 +33,7 @@ class NavigationBarWidget extends WatchingWidget {
         animationDuration: BokunSpizeDurations.animation,
         selectedIndex: navigationBarItem.index,
         onDestinationSelected: (newIndex) {
-          HapticFeedback.lightImpact();
+          withLightImpact();
           screen.changeNavigationBarItem(
             MainScreenItem.values[newIndex],
           );

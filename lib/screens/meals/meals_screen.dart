@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -15,6 +12,7 @@ import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
+import '../../util/haptics.dart';
 import '../../util/spacing.dart';
 import '../../util/tracking.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
@@ -148,7 +146,7 @@ class _MealsScreenState extends State<MealsScreen> {
                     focusColor: Colors.transparent,
                     shape: const CircleBorder(),
                     onPressed: () {
-                      HapticFeedback.lightImpact();
+                      withLightImpact();
                       mealsController.retryMeals();
                     },
                     child: PhosphorIcon(
@@ -198,7 +196,7 @@ class _MealsScreenState extends State<MealsScreen> {
                         focusColor: Colors.transparent,
                         shape: const CircleBorder(),
                         onPressed: () {
-                          HapticFeedback.lightImpact();
+                          withLightImpact();
                           mealsController.onAddManualMealPressed(
                             context,
                             passedMeal: null,
@@ -237,7 +235,7 @@ class _MealsScreenState extends State<MealsScreen> {
                               focusColor: Colors.transparent,
                               shape: const CircleBorder(),
                               onPressed: () {
-                                HapticFeedback.lightImpact();
+                                withLightImpact();
                                 mealsController.onAddAIMealPressed(
                                   context,
                                   languageCode: context.locale.languageCode,
@@ -320,7 +318,7 @@ class _MealsScreenState extends State<MealsScreen> {
                 MealsAppBar(
                   isLoading: isLoading,
                   onPressedPreviousDay: () {
-                    HapticFeedback.lightImpact();
+                    withLightImpact();
                     mealsController.updateDate(
                       DateUtils.addDaysToDate(
                         requestedDate,
@@ -329,11 +327,11 @@ class _MealsScreenState extends State<MealsScreen> {
                     );
                   },
                   onPressedDay: () {
-                    HapticFeedback.lightImpact();
+                    withLightImpact();
                     mealsController.updateDateViaPicker(context);
                   },
                   onPressedNextDay: () {
-                    HapticFeedback.lightImpact();
+                    withLightImpact();
                     mealsController.updateDate(
                       DateUtils.addDaysToDate(
                         requestedDate,
@@ -346,7 +344,7 @@ class _MealsScreenState extends State<MealsScreen> {
                       AnalyticsEvent.mealSearchOpened,
                     );
 
-                    HapticFeedback.lightImpact();
+                    withLightImpact();
                     showBlurredModalBottomSheet(
                       sheet: SheetName.search,
                       context: context,
@@ -364,16 +362,14 @@ class _MealsScreenState extends State<MealsScreen> {
                             },
                           );
 
-                          HapticFeedback.lightImpact();
+                          withLightImpact();
                           showBlurredModalBottomSheet(
                             sheet: SheetName.viewMeal,
                             context: context,
                             builder: (viewMealContext) => ViewMealScreen(
                               passedMeal: meal,
                               onDeletePressed: () async {
-                                unawaited(
-                                  HapticFeedback.lightImpact(),
-                                );
+                                withLightImpact();
 
                                 final success = await mealsController.deleteMeal(
                                   meal: meal,
@@ -385,7 +381,7 @@ class _MealsScreenState extends State<MealsScreen> {
                                 }
                               },
                               onEditPressed: () {
-                                HapticFeedback.lightImpact();
+                                withLightImpact();
                                 Navigator.of(sheetContext).pop();
                                 mealsController.onAddManualMealPressed(
                                   context,
@@ -394,7 +390,7 @@ class _MealsScreenState extends State<MealsScreen> {
                                 );
                               },
                               onCopyPressed: () {
-                                HapticFeedback.lightImpact();
+                                withLightImpact();
                                 Navigator.of(sheetContext).pop();
                                 mealsController.onAddManualMealPressed(
                                   context,
@@ -406,14 +402,14 @@ class _MealsScreenState extends State<MealsScreen> {
                           );
                         },
                         onDeletePressed: (meal) {
-                          HapticFeedback.lightImpact();
+                          withLightImpact();
                           return mealsController.deleteMeal(
                             meal: meal,
                             context: context,
                           );
                         },
                         onEditPressed: (meal) {
-                          HapticFeedback.lightImpact();
+                          withLightImpact();
                           mealsController.onAddManualMealPressed(
                             context,
                             passedMeal: meal,
@@ -421,7 +417,7 @@ class _MealsScreenState extends State<MealsScreen> {
                           );
                         },
                         onCopyPressed: (meal) {
-                          HapticFeedback.lightImpact();
+                          withLightImpact();
                           mealsController.onAddManualMealPressed(
                             context,
                             passedMeal: meal,
@@ -460,21 +456,21 @@ class _MealsScreenState extends State<MealsScreen> {
                         },
                       );
 
-                      HapticFeedback.lightImpact();
+                      withLightImpact();
                       showBlurredModalBottomSheet(
                         sheet: SheetName.viewMeal,
                         context: context,
                         builder: (context) => ViewMealScreen(
                           passedMeal: meal,
                           onDeletePressed: () {
-                            HapticFeedback.lightImpact();
+                            withLightImpact();
                             mealsController.deleteMeal(
                               meal: meal,
                               context: context,
                             );
                           },
                           onEditPressed: () {
-                            HapticFeedback.lightImpact();
+                            withLightImpact();
                             mealsController.onAddManualMealPressed(
                               context,
                               passedMeal: meal,
@@ -482,7 +478,7 @@ class _MealsScreenState extends State<MealsScreen> {
                             );
                           },
                           onCopyPressed: () {
-                            HapticFeedback.lightImpact();
+                            withLightImpact();
                             mealsController.onAddManualMealPressed(
                               context,
                               passedMeal: meal,
@@ -493,14 +489,14 @@ class _MealsScreenState extends State<MealsScreen> {
                       );
                     },
                     onDeletePressed: (meal) {
-                      HapticFeedback.lightImpact();
+                      withLightImpact();
                       mealsController.deleteMeal(
                         meal: meal,
                         context: context,
                       );
                     },
                     onEditPressed: (meal) {
-                      HapticFeedback.lightImpact();
+                      withLightImpact();
                       mealsController.onAddManualMealPressed(
                         context,
                         passedMeal: meal,
@@ -508,7 +504,7 @@ class _MealsScreenState extends State<MealsScreen> {
                       );
                     },
                     onCopyPressed: (meal) {
-                      HapticFeedback.lightImpact();
+                      withLightImpact();
                       mealsController.onAddManualMealPressed(
                         context,
                         passedMeal: meal,

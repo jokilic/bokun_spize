@@ -11,6 +11,7 @@ import '../../../../models/notification/daily_summary.dart';
 import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../theme/extensions.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/notifications.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
@@ -174,7 +175,7 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,

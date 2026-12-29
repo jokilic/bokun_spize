@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -8,6 +7,7 @@ import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/date_time.dart';
+import '../../../util/haptics.dart';
 import '../../../util/spacing.dart';
 import '../../../util/weight.dart' show maximumWeight, minimumWeight, weightStep;
 import '../../../widgets/blurred_modal_bottom_sheet.dart';
@@ -221,7 +221,7 @@ class WeightsAddWeightSheetState extends State<WeightsAddWeightSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -466,7 +466,7 @@ class WeightsAddWeightSheetState extends State<WeightsAddWeightSheet> {
                       Flexible(
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            HapticFeedback.lightImpact();
+                            withLightImpact();
                             updateDateViaPicker(context);
                           },
                           icon: PhosphorIcon(
@@ -498,7 +498,7 @@ class WeightsAddWeightSheetState extends State<WeightsAddWeightSheet> {
                       Flexible(
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            HapticFeedback.lightImpact();
+                            withLightImpact();
                             updateTimeViaPicker(context);
                           },
                           icon: PhosphorIcon(

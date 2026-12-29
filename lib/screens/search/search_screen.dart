@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart' hide SearchController;
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -14,6 +11,7 @@ import '../../services/firebase_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/dependencies.dart';
+import '../../util/haptics.dart';
 import '../../util/spacing.dart';
 import '../../widgets/text_field_widget.dart';
 import 'search_controller.dart';
@@ -162,7 +160,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         /// CLOSE BUTTON
                         ///
                         IconButton(
-                          onPressed: Navigator.of(context).pop,
+                          onPressed: () => withLightImpact(Navigator.of(context).pop),
                           icon: const PhosphorIcon(
                             PhosphorIconsBold.x,
                             size: 22,
@@ -282,7 +280,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               ],
                               child: IconButton(
                                 onPressed: () {
-                                  HapticFeedback.lightImpact();
+                                  withLightImpact();
                                   searchController.onSpeechToTextPressed(
                                     languageCode: context.locale.languageCode,
                                     speechToTextAvailable: available,

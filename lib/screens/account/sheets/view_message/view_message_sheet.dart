@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -10,6 +9,7 @@ import '../../../../models/contact_message/contact_message.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
 import '../../../../util/email.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/text_field_widget.dart';
 import 'widgets/view_message_list_tile.dart';
@@ -60,6 +60,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
       return;
     }
 
+    withLightImpact();
     FocusManager.instance.primaryFocus?.unfocus();
 
     setState(
@@ -166,7 +167,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -287,7 +288,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
             ViewMessageListTile(
               animationDelay: BokunSpizeDurations.stateTransitionStagger * 4,
               onPressed: () {
-                HapticFeedback.lightImpact();
+                withLightImpact();
                 openEmail(
                   message.userEmail,
                 );
@@ -303,7 +304,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
             ///
             ViewMessageListTile(
               animationDelay: BokunSpizeDurations.stateTransitionStagger * 5,
-              onPressed: () {},
+              onPressed: withLightImpact,
               icon: PhosphorIconsBold.deviceMobileCamera,
               iconBackgroundColor: context.colors.carbs,
               title: message.platform,
@@ -315,7 +316,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
             ///
             ViewMessageListTile(
               animationDelay: BokunSpizeDurations.stateTransitionStagger * 6,
-              onPressed: () {},
+              onPressed: withLightImpact,
               icon: PhosphorIconsBold.gitBranch,
               iconBackgroundColor: context.colors.fat,
               title: 'v${message.appVersion}',

@@ -7,6 +7,7 @@ import 'package:scroll_datetime_picker/scroll_datetime_picker.dart';
 import '../constants/constants.dart';
 import '../constants/durations.dart';
 import '../theme/extensions.dart';
+import '../util/haptics.dart';
 import '../util/spacing.dart';
 
 class TimeSheet extends StatefulWidget {
@@ -107,7 +108,7 @@ class _TimeSheetState extends State<TimeSheet> {
                     /// CLOSE BUTTON
                     ///
                     IconButton(
-                      onPressed: Navigator.of(context).pop,
+                      onPressed: () => withLightImpact(Navigator.of(context).pop),
                       icon: const PhosphorIcon(
                         PhosphorIconsBold.x,
                         size: 22,
@@ -256,6 +257,7 @@ class _TimeSheetState extends State<TimeSheet> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
+                      withLightImpact();
                       widget.onTimeChanged(selectedDateTime);
                       Navigator.of(context).pop();
                     },

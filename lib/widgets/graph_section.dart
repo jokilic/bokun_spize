@@ -9,6 +9,7 @@ import '../constants/constants.dart';
 import '../constants/durations.dart';
 import '../theme/extensions.dart';
 import '../util/date_time.dart';
+import '../util/haptics.dart';
 
 class GraphSection extends WatchingWidget {
   final bool isLoading;
@@ -215,6 +216,7 @@ class GraphSection extends WatchingWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
+        onOpened: withLightImpact,
         onSelected: onSelectedDays,
         itemBuilder: (context) {
           final itemStyle = context.textStyles.graphMenuItem;

@@ -7,6 +7,7 @@ import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../models/notification/announcement.dart';
 import '../../../../theme/extensions.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/text_field_widget.dart';
 
@@ -148,7 +149,7 @@ class ViewAnnouncementSheetState extends State<ViewAnnouncementSheet> {
                     /// CLOSE BUTTON
                     ///
                     IconButton(
-                      onPressed: Navigator.of(context).pop,
+                      onPressed: () => withLightImpact(Navigator.of(context).pop),
                       icon: const PhosphorIcon(
                         PhosphorIconsBold.x,
                         size: 22,

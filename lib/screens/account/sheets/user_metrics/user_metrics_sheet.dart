@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -11,6 +10,7 @@ import '../../../../constants/durations.dart';
 import '../../../../models/user_metrics/user_metrics.dart';
 import '../../../../models/weight_track/weight_track.dart';
 import '../../../../theme/extensions.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/animated_digit_widget.dart';
 import 'widgets/user_metrics_gender_list_tile.dart';
@@ -127,7 +127,7 @@ class _UserMetricsSheetState extends State<UserMetricsSheet> {
       return;
     }
 
-    HapticFeedback.lightImpact();
+    withLightImpact();
     updateAge(newAge);
   }
 
@@ -138,9 +138,7 @@ class _UserMetricsSheetState extends State<UserMetricsSheet> {
 
   /// Saves the currently provided user metrics
   Future<void> onSavePressed() async {
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
 
     setState(() => validated = false);
 
@@ -166,7 +164,7 @@ class _UserMetricsSheetState extends State<UserMetricsSheet> {
   /// Deletes the currently saved user metrics
   void onDeletePressed() {
     if (widget.onDeletePressed != null) {
-      HapticFeedback.lightImpact();
+      withLightImpact();
       widget.onDeletePressed!();
       Navigator.of(context).pop();
     }
@@ -256,7 +254,7 @@ class _UserMetricsSheetState extends State<UserMetricsSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -350,7 +348,7 @@ class _UserMetricsSheetState extends State<UserMetricsSheet> {
                           isActive: activeGender == Gender.male,
                           primaryColor: context.colors.carbs,
                           onPressed: () {
-                            HapticFeedback.lightImpact();
+                            withLightImpact();
                             updateGender(Gender.male);
                           },
                           icon: PhosphorIconsBold.genderMale,
@@ -367,7 +365,7 @@ class _UserMetricsSheetState extends State<UserMetricsSheet> {
                           isActive: activeGender == Gender.female,
                           primaryColor: context.colors.fat,
                           onPressed: () {
-                            HapticFeedback.lightImpact();
+                            withLightImpact();
                             updateGender(Gender.female);
                           },
                           icon: PhosphorIconsBold.genderFemale,

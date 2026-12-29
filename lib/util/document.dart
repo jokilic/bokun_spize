@@ -4,6 +4,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'crashlytics.dart';
+import 'haptics.dart';
 import 'snackbars.dart';
 
 /// Open the localized section of the bilingual document over the current screen
@@ -12,6 +13,7 @@ Future<void> openDocument(
   required String file,
   required String croatianAnchor,
 }) async {
+  withLightImpact();
   final uri =
       Uri.https(
         'github.com',

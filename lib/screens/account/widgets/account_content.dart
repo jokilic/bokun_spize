@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -15,6 +14,7 @@ import '../../../util/app_version.dart';
 import '../../../util/date_time.dart';
 import '../../../util/dependencies.dart';
 import '../../../util/document.dart';
+import '../../../util/haptics.dart';
 import '../../../util/height.dart';
 import '../../../util/spacing.dart';
 import '../../../util/typedefs.dart';
@@ -101,7 +101,7 @@ class AccountContent extends WatchingWidget {
               ///
               AccountAppBar(
                 onEditPressed: () {
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   accountController.onEditNamePressed(
                     context,
                     initialName: name,
@@ -125,10 +125,12 @@ class AccountContent extends WatchingWidget {
               if (showSubscription)
                 AccountListTile(
                   animationDelay: BokunSpizeDurations.stateTransitionStagger,
-                  onPressed: () => showBlurredModalBottomSheet(
-                    sheet: SheetName.paywall,
-                    context: context,
-                    builder: (_) => const PaywallSheet(source: PaywallSource.account),
+                  onPressed: () => withLightImpact(
+                    () => showBlurredModalBottomSheet(
+                      sheet: SheetName.paywall,
+                      context: context,
+                      builder: (_) => const PaywallSheet(source: PaywallSource.account),
+                    ),
                   ),
                   icon: PhosphorIconsBold.sparkle,
                   iconBackgroundColor: context.colors.protein,
@@ -146,7 +148,7 @@ class AccountContent extends WatchingWidget {
                     return;
                   }
 
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   accountController.openUserMetricsSheet(
                     context,
                     userMetrics: userMetrics,
@@ -227,7 +229,7 @@ class AccountContent extends WatchingWidget {
                     return;
                   }
 
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
 
                   /// No user metrics, open [UserMetricsSheet]
                   if (!hasUserMetrics) {
@@ -332,7 +334,7 @@ class AccountContent extends WatchingWidget {
               AccountListTile(
                 animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 2),
                 onPressed: () {
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   accountController.openThemeSheet(
                     context,
                     initialTheme: theme,
@@ -350,7 +352,7 @@ class AccountContent extends WatchingWidget {
               AccountListTile(
                 animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 3),
                 onPressed: () {
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   accountController.openLanguageSheet(
                     context,
                     initialLanguage: context.locale,
@@ -368,7 +370,7 @@ class AccountContent extends WatchingWidget {
               AccountListTile(
                 animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 4),
                 onPressed: () {
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   accountController.openNotificationsSheet(context);
                 },
                 icon: PhosphorIconsBold.notification,
@@ -383,7 +385,7 @@ class AccountContent extends WatchingWidget {
               AccountListTile(
                 animationDelay: BokunSpizeDurations.stateTransitionStagger * (userMetricsAnimationStep + 5),
                 onPressed: () {
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   accountController.openContactSheet(context);
                 },
                 icon: PhosphorIconsBold.envelopeSimple,
@@ -399,7 +401,7 @@ class AccountContent extends WatchingWidget {
                 AccountListTile(
                   animationDelay: BokunSpizeDurations.stateTransitionStagger * messagesAnimationStep,
                   onPressed: () {
-                    HapticFeedback.lightImpact();
+                    withLightImpact();
                     accountController.openMessagesSheet(context);
                   },
                   icon: PhosphorIconsBold.chatCircleText,
@@ -415,7 +417,7 @@ class AccountContent extends WatchingWidget {
                 AccountListTile(
                   animationDelay: BokunSpizeDurations.stateTransitionStagger * (messagesAnimationStep + 1),
                   onPressed: () {
-                    HapticFeedback.lightImpact();
+                    withLightImpact();
                     accountController.openAnnouncementsSheet(context);
                   },
                   icon: PhosphorIconsBold.megaphone,
@@ -430,7 +432,7 @@ class AccountContent extends WatchingWidget {
               AccountListTile(
                 animationDelay: BokunSpizeDurations.stateTransitionStagger * logoutAnimationStep,
                 onPressed: () {
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   onLogOut();
                 },
                 icon: PhosphorIconsBold.signOut,
@@ -445,7 +447,7 @@ class AccountContent extends WatchingWidget {
               AccountListTile(
                 animationDelay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 1),
                 onPressed: () {
-                  HapticFeedback.lightImpact();
+                  withLightImpact();
                   accountController.openDeleteAccountSheet(
                     context,
                     requiresPassword: firebaseService.authProvider == AuthProvider.email,

@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:health/health.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +13,7 @@ import '../../util/calendar_range.dart';
 import '../../util/daily_comparison.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
+import '../../util/haptics.dart';
 import '../../util/spacing.dart';
 import '../../util/steps_with_date.dart';
 import '../../util/tracking.dart';
@@ -170,7 +170,7 @@ class _WalksScreenState extends State<WalksScreen> {
                     focusColor: Colors.transparent,
                     shape: const CircleBorder(),
                     onPressed: () {
-                      HapticFeedback.lightImpact();
+                      withLightImpact();
                       walksController.refreshSteps();
                     },
                     child: PhosphorIcon(
@@ -234,7 +234,7 @@ class _WalksScreenState extends State<WalksScreen> {
                   isLoading: isLoading || isHistoryLoading,
                   isPlus: isPlus,
                   onSelectedDays: (newWalksCalendarDays) {
-                    HapticFeedback.lightImpact();
+                    withLightImpact();
 
                     /// Checks if [PaywallSheet] should be shown
                     final showPaywall = !isFreeCalendarRange(newWalksCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;

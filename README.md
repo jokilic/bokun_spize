@@ -2,7 +2,6 @@
 
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
-- [ ] Go through the app and make sure every button press has a vibration (e.g. I think there are a couple missing in newly implemented Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database
 - [ ] Firebase App Check

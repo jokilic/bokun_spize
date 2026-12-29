@@ -1,10 +1,7 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -15,6 +12,7 @@ import '../../constants/durations.dart';
 import '../../services/firebase_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/dependencies.dart';
+import '../../util/haptics.dart';
 import '../../util/snackbars.dart';
 import '../../util/spacing.dart';
 import '../../util/tracking.dart';
@@ -63,7 +61,7 @@ class _EntranceScreenState extends State<EntranceScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     FocusManager.instance.primaryFocus?.unfocus();
 
-    HapticFeedback.lightImpact();
+    withLightImpact();
 
     /// Only the initial login form waits for the illustration, title and subtitle
     setState(() {
@@ -80,9 +78,7 @@ class _EntranceScreenState extends State<EntranceScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     FocusManager.instance.primaryFocus?.unfocus();
 
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
 
     final result = await onPressed();
 
@@ -111,9 +107,7 @@ class _EntranceScreenState extends State<EntranceScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     FocusManager.instance.primaryFocus?.unfocus();
 
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
 
     final result = await onPressed();
 

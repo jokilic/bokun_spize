@@ -13,6 +13,7 @@ import '../../theme/extensions.dart';
 import '../../util/color.dart';
 import '../../util/date_time.dart';
 import '../../util/format.dart';
+import '../../util/haptics.dart';
 import '../../util/meal_type.dart';
 import '../../util/spacing.dart';
 import '../../widgets/animated_digit_widget.dart';
@@ -221,6 +222,7 @@ class ViewMealScreen extends WatchingWidget {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
+                                  onOpened: withLightImpact,
                                   onSelected: (action) => action(),
                                   itemBuilder: (context) => [
                                     ///
@@ -335,7 +337,7 @@ class ViewMealScreen extends WatchingWidget {
                               child: ColoredBox(
                                 color: context.colors.listTileBackground.withValues(alpha: 0.5),
                                 child: IconButton(
-                                  onPressed: Navigator.of(context).pop,
+                                  onPressed: () => withLightImpact(Navigator.of(context).pop),
                                   icon: const PhosphorIcon(
                                     PhosphorIconsBold.x,
                                     size: 22,

@@ -6,6 +6,7 @@ import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../models/steps_with_date/steps_with_date.dart';
 import '../../../theme/extensions.dart';
+import '../../../util/haptics.dart';
 import '../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'walks_list_tile.dart';
 
@@ -77,7 +78,7 @@ class WalksSuccess extends StatelessWidget {
           );
 
           return WalksListTile(
-            onPressed: () {},
+            onPressed: withLightImpact,
             stepWithDate: stepWithDate,
             previousStepsWithDate: previousStepsWithDate,
             isToday: isToday,

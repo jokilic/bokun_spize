@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -210,7 +209,6 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
       primaryColor: context.colors.protein,
       dateValue: value.mealDate,
       onDateChanged: (newDate) {
-        HapticFeedback.lightImpact();
         updateState(
           mealDate: newDate,
         );
@@ -227,7 +225,6 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
       primaryColor: context.colors.protein,
       dateValue: value.mealTime,
       onTimeChanged: (newTime) {
-        HapticFeedback.lightImpact();
         updateState(
           mealTime: newTime,
         );

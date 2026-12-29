@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -7,6 +6,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../theme/extensions.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/spacing.dart';
 import '../../widgets/account_sheet_list_tile.dart';
 
@@ -30,7 +30,7 @@ class _LanguageSheetState extends State<LanguageSheet> {
 
   /// Updates the selected language
   void updateLanguage(Locale newLanguage) {
-    HapticFeedback.lightImpact();
+    withLightImpact();
 
     setState(
       () => selectedLanguage = newLanguage,
@@ -115,7 +115,7 @@ class _LanguageSheetState extends State<LanguageSheet> {
                     /// CLOSE BUTTON
                     ///
                     IconButton(
-                      onPressed: Navigator.of(context).pop,
+                      onPressed: () => withLightImpact(Navigator.of(context).pop),
                       icon: const PhosphorIcon(
                         PhosphorIconsBold.x,
                         size: 22,
@@ -299,6 +299,7 @@ class _LanguageSheetState extends State<LanguageSheet> {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
+                        withLightImpact();
                         widget.onLanguageChanged(selectedLanguage);
                         Navigator.of(context).pop();
                       },

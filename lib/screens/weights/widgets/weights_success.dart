@@ -6,6 +6,7 @@ import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../models/weight_track/weight_track.dart';
 import '../../../theme/extensions.dart';
+import '../../../util/haptics.dart';
 import '../../../util/weight_track.dart';
 import '../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'weights_list_tile.dart';
@@ -83,7 +84,7 @@ class WeightsSuccess extends StatelessWidget {
           );
 
           return WeightsListTile(
-            onPressed: () {},
+            onPressed: withLightImpact,
             onDeletePressed: () => onDeletePressed(weightTrack),
             weightTrack: weightTrack,
             weightChange: previousWeightChange,

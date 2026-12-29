@@ -1,9 +1,7 @@
-import 'dart:async';
 import 'dart:developer';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_messaging/firebase_messaging.dart' hide NotificationSettings;
-import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -13,6 +11,7 @@ import '../../../../services/firebase_service.dart';
 import '../../../../services/notification_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/date_time.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/null_state.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/timezone.dart';
@@ -225,9 +224,7 @@ class NotificationsController
       return;
     }
 
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
 
     updateState(
       isUpdatingPermission: true,
@@ -264,18 +261,14 @@ class NotificationsController
 
   /// Opens application settings and refreshes permission afterward
   Future<void> openSettings() async {
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
     await notification.openSystemSettings();
     await refreshPermission();
   }
 
   /// Opens notification history from the current sheet
   Future<void> openHistory() async {
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
     await onHistoryPressed();
   }
 
@@ -300,7 +293,9 @@ class NotificationsController
     BuildContext context, {
     required NotificationSettings newSettings,
   }) async {
-    if (!permissionGranted) {
+    if (permissionGranted) {
+      withLightImpact();
+    } else {
       await handlePermissionStatusPressed();
 
       if (!permissionGranted) {
@@ -322,9 +317,7 @@ class NotificationsController
       return;
     }
 
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
 
     await showBlurredModalBottomSheet(
       sheet: SheetName.time,
@@ -374,9 +367,7 @@ class NotificationsController
       return;
     }
 
-    unawaited(
-      HapticFeedback.lightImpact(),
-    );
+    withLightImpact();
 
     await showBlurredModalBottomSheet(
       sheet: SheetName.time,

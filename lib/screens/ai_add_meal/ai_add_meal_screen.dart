@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -12,6 +11,7 @@ import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
+import '../../util/haptics.dart';
 import '../../util/meal.dart';
 import '../../util/spacing.dart';
 import '../../util/tracking.dart';
@@ -83,7 +83,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     FocusManager.instance.primaryFocus?.unfocus();
 
-    HapticFeedback.lightImpact();
+    withLightImpact();
 
     onPressed();
   }
@@ -204,7 +204,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -422,7 +422,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                             ],
                             child: IconButton(
                               onPressed: () {
-                                HapticFeedback.lightImpact();
+                                withLightImpact();
                                 mealController.onSpeechToTextPressed(
                                   locale: context.locale.languageCode,
                                   speechToTextAvailable: available,

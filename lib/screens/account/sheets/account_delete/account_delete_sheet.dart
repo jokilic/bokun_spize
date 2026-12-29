@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -9,6 +6,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../theme/extensions.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/spacing.dart';
 import '../../../../util/typedefs.dart';
 import '../../../../widgets/text_field_widget.dart';
@@ -60,7 +58,7 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
     }
 
     FocusManager.instance.primaryFocus?.unfocus();
-    unawaited(HapticFeedback.lightImpact());
+    withLightImpact();
 
     final password = widget.requiresPassword ? passwordController.text.trim() : null;
     setState(() {
@@ -184,7 +182,7 @@ class _AccountDeleteSheetState extends State<AccountDeleteSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,

@@ -3,7 +3,6 @@ import 'dart:developer';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -17,6 +16,7 @@ import '../../services/storage_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/crashlytics.dart';
 import '../../util/date_time.dart';
+import '../../util/haptics.dart';
 import '../../util/null_state.dart';
 import '../../util/parse.dart';
 import '../../util/snackbars.dart';
@@ -184,7 +184,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         primaryColor: context.colors.protein,
         dateValue: value.requestedDate,
         onDateChanged: (newDate) {
-          HapticFeedback.lightImpact();
+          withLightImpact();
           updateDate(newDate);
         },
       ),

@@ -8,6 +8,7 @@ import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/text_field_widget.dart';
 import 'announcement_add_controller.dart';
@@ -117,7 +118,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -414,7 +415,7 @@ class AnnouncementAddSheetState extends State<AnnouncementAddSheet> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: validated ? () => announcementAddController.onSubmit(context) : null,
+                      onPressed: validated ? () => withLightImpact(() => announcementAddController.onSubmit(context)) : null,
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
                         shape: const StadiumBorder(),

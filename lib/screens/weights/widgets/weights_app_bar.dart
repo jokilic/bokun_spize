@@ -6,6 +6,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../../constants/constants.dart';
 import '../../../constants/durations.dart';
 import '../../../theme/extensions.dart';
+import '../../../util/haptics.dart';
 import '../../../widgets/animated_digit_widget.dart';
 
 class WeightsAppBar extends StatelessWidget {
@@ -41,7 +42,7 @@ class WeightsAppBar extends StatelessWidget {
           /// ICON
           ///
           IconButton(
-            onPressed: () {},
+            onPressed: withLightImpact,
             icon: const PhosphorIcon(
               PhosphorIconsBold.personSimple,
               size: 24,
@@ -71,7 +72,7 @@ class WeightsAppBar extends StatelessWidget {
                 color: context.colors.carbs.withValues(alpha: 0.05),
               ),
               child: IconButton(
-                onPressed: () {},
+                onPressed: withLightImpact,
                 icon: Text(
                   'weights'.tr(),
                   style: context.textStyles.appBarTitle.copyWith(

@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:uuid/uuid.dart';
@@ -15,6 +12,7 @@ import '../../services/theme_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/app_version.dart';
 import '../../util/device_info.dart';
+import '../../util/haptics.dart';
 import '../../util/snackbars.dart';
 import '../../util/theme.dart';
 import '../../util/tracking.dart';
@@ -71,13 +69,12 @@ class AccountController extends ValueNotifier<SettingsValues> {
     builder: (sheetContext) => AccountNameSheet(
       initialName: initialName,
       onSavePressed: (newName) async {
+        withLightImpact();
+
         if (newName.isEmpty || newName == initialName) {
           return;
         }
 
-        unawaited(
-          HapticFeedback.lightImpact(),
-        );
         await firebase.updateUserName(
           newName: newName,
         );
@@ -329,9 +326,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
       context: context,
       builder: (sheetContext) => ContactSheet(
         onSendPressed: (message) async {
-          unawaited(
-            HapticFeedback.lightImpact(),
-          );
+          withLightImpact();
 
           final userUid = firebase.userUid ?? '--';
           final userEmail = firebase.userEmail ?? '--';

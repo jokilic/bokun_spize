@@ -1,7 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../models/contact_message/contact_message.dart';
+import '../../../../../util/haptics.dart';
 import '../../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'message_list_tile.dart';
 
@@ -36,7 +36,7 @@ class MessagesSuccess extends StatelessWidget {
 
       return MessageListTile(
         onPressed: () {
-          HapticFeedback.lightImpact();
+          withLightImpact();
           onMessagePressed(
             context,
             message: message,

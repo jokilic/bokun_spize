@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -13,6 +12,7 @@ import '../../services/speech_to_text_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
+import '../../util/haptics.dart';
 import '../../util/meal.dart';
 import '../../util/parse.dart';
 import '../../util/spacing.dart';
@@ -75,7 +75,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     FocusManager.instance.primaryFocus?.unfocus();
 
-    HapticFeedback.lightImpact();
+    withLightImpact();
 
     onPressed();
   }
@@ -217,7 +217,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: Navigator.of(context).pop,
+                        onPressed: () => withLightImpact(Navigator.of(context).pop),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -435,7 +435,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                                 ],
                                 child: IconButton(
                                   onPressed: () {
-                                    HapticFeedback.lightImpact();
+                                    withLightImpact();
                                     mealController.onSpeechToTextPressed(
                                       languageCode: context.locale.languageCode,
                                       speechToTextAvailable: available,
@@ -701,7 +701,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  onPressed: () {},
+                                  onPressed: withLightImpact,
                                   icon: const PhosphorIcon(
                                     PhosphorIconsBold.cameraSlash,
                                     size: 32,
@@ -1028,7 +1028,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                           ),
                         ),
                   onDeletePressed: () {
-                    HapticFeedback.lightImpact();
+                    withLightImpact();
                     mealController.deleteFood(
                       index: index,
                     );

@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../util/date_time.dart';
+import '../../../../../util/haptics.dart';
 import '../../../../../util/typedefs.dart';
 import '../../../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'notification_history_list_tile.dart';
@@ -45,7 +45,7 @@ class NotificationHistorySuccess extends StatelessWidget {
 
       return NotificationHistoryListTile(
         onPressed: () {
-          HapticFeedback.lightImpact();
+          withLightImpact();
           entry.onPressed();
         },
         color: entry.color,

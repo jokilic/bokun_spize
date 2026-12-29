@@ -13,6 +13,7 @@ import '../../../../services/subscriptions_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/document.dart';
+import '../../../../util/haptics.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../util/typedefs.dart';
@@ -44,7 +45,9 @@ class PaywallSheetState extends State<PaywallSheet> {
       subscriptions: getIt.get<SubscriptionsService>(),
     )..init();
 
-    subscriptionSettingsRecognizer.onTap = () => controller.launchManagement({controller.platformSubscriptionsUrl});
+    subscriptionSettingsRecognizer.onTap = () => withLightImpact(
+      () => controller.launchManagement({controller.platformSubscriptionsUrl}),
+    );
   }
 
   @override
@@ -61,6 +64,8 @@ class PaywallSheetState extends State<PaywallSheet> {
     BuildContext context, {
     required Future<PaywallBillingResult> Function() action,
   }) async {
+    withLightImpact();
+
     /// Trigger passed `action`
     final result = await action();
 
@@ -382,7 +387,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 /// CLOSE BUTTON
                                 ///
                                 IconButton(
-                                  onPressed: Navigator.of(context).pop,
+                                  onPressed: () => withLightImpact(Navigator.of(context).pop),
                                   icon: const PhosphorIcon(
                                     PhosphorIconsBold.x,
                                     size: 22,
@@ -441,7 +446,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       PaywallListTile(
                         staggerOffset: 3,
-                        onPressed: () {},
+                        onPressed: withLightImpact,
                         color: context.colors.protein,
                         icon: PhosphorIconsBold.sparkle,
                         title: 'paywallUnlimitedAIMealLoggingTitle'.tr(),
@@ -453,7 +458,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       PaywallListTile(
                         staggerOffset: 4,
-                        onPressed: () {},
+                        onPressed: withLightImpact,
                         color: context.colors.carbs,
                         icon: PhosphorIconsBold.chartLine,
                         title: 'paywallYesterdaysOverviewTitle'.tr(),
@@ -465,7 +470,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       PaywallListTile(
                         staggerOffset: 5,
-                        onPressed: () {},
+                        onPressed: withLightImpact,
                         color: context.colors.fat,
                         icon: PhosphorIconsBold.clockCounterClockwise,
                         title: 'paywallFullHistoryTitle'.tr(),
@@ -531,7 +536,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                   onPressed: actionDisabled
                                       ? null
                                       : canRetry
-                                      ? () => controller.loadPackage(retry: true)
+                                      ? () => withLightImpact(() => controller.loadPackage(retry: true))
                                       : () => handleBillingAction(
                                           context,
                                           action: isSubscribed
