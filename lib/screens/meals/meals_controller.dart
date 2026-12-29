@@ -16,7 +16,6 @@ import '../../services/storage_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/crashlytics.dart';
 import '../../util/date_time.dart';
-import '../../util/haptics.dart';
 import '../../util/null_state.dart';
 import '../../util/parse.dart';
 import '../../util/snackbars.dart';
@@ -183,10 +182,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         subtitle: 'mealsCalendarSubtitle'.tr(),
         primaryColor: context.colors.protein,
         dateValue: value.requestedDate,
-        onDateChanged: (newDate) {
-          withLightImpact();
-          updateDate(newDate);
-        },
+        onDateChanged: updateDate,
       ),
     );
   }

@@ -203,10 +203,15 @@ class _CalendarSheetState extends State<CalendarSheet> {
                         type: MaterialType.transparency,
                         child: CalendarDatePicker2(
                           value: [widget.dateValue],
+                          onDisplayedMonthChanged: (_) => withLightImpact(),
                           onValueChanged: (newValue) {
                             final chosenDate = newValue.firstOrNull;
+                            if (chosenDate == null) {
+                              return;
+                            }
 
-                            if (chosenDate != null && !DateUtils.isSameDay(widget.dateValue, chosenDate)) {
+                            withLightImpact();
+                            if (!DateUtils.isSameDay(widget.dateValue, chosenDate)) {
                               selectedDateTime = chosenDate;
 
                               if (!widget.showConfirmButton) {
@@ -216,6 +221,9 @@ class _CalendarSheetState extends State<CalendarSheet> {
                             }
                           },
                           config: CalendarDatePicker2Config(
+                            /// Let the sheet handle feedback once per selection on every platform
+                            disableVibration: true,
+                            allowSameValueSelection: true,
                             calendarViewScrollPhysics: const BouncingScrollPhysics(),
                             calendarType: CalendarDatePicker2Type.single,
                             dynamicCalendarRows: true,
