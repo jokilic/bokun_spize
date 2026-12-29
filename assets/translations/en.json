@@ -16,6 +16,8 @@
         "caffeinatedDrink": "Caffeinated drink",
         "unknown": "Meal summary"
     },
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
     "theme": "Theme",
     "language": "Language",
     "message": "Message",
@@ -247,6 +249,9 @@
     "paywallFeedbackNoPurchasesToRestore": "No active subscription was found",
     "paywallFeedbackRestoreFailed": "Couldn't restore purchases",
     "paywallFeedbackPurchasePending": "Your payment is pending",
+    "paywallSubscriptionText1": "The store charges you at purchase. Your subscription renews every month until you cancel.",
+    "paywallSubscriptionText2": "To avoid the next charge, cancel before renewal in {store} subscription settings.",
+    "paywallSubscriptionText3": "You can keep using free features without subscribing.",
     "aiAddMealSubtitle": "New meal in journal",
     "aiAddMealTextFieldTitle": "Describe your meal",
     "aiAddMealExplanationTitle": "How to log meal?",

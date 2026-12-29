@@ -182,8 +182,9 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
     final purchaseDisabled = packageStatus != PaywallPackageStatus.success || state.isBillingInProgress;
 
-    // TODO: Localize
-    final store = defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play';
+    // Let each translation position the tappable store name and its surrounding spaces
+    final store = defaultTargetPlatform == TargetPlatform.iOS ? 'appStore'.tr() : 'googlePlay'.tr();
+    final cancellationParts = 'paywallSubscriptionText2'.tr().split('{store}');
 
     return ScaffoldMessenger(
       child: Builder(
@@ -449,42 +450,33 @@ class PaywallSheetState extends State<PaywallSheet> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      // TODO: Localize
-                                      'The store charges you at purchase. Your subscription renews automatically every month until you cancel.',
+                                      'paywallSubscriptionText1'.tr(),
                                       style: context.textStyles.infoCardDescription,
                                     ),
                                     const SizedBox(height: 8),
                                     Text.rich(
                                       TextSpan(
-                                        // TODO: Localize
-                                        text: 'To avoid the next charge, cancel before renewal in your',
+                                        text: cancellationParts.first,
                                         children: [
-                                          const WidgetSpan(
-                                            child: SizedBox(width: 4),
-                                          ),
-                                          TextSpan(
-                                            recognizer: subscriptionSettingsRecognizer,
-                                            text: store,
-                                            style: context.textStyles.inlineAction.copyWith(
-                                              color: context.colors.protein,
+                                          for (final suffix in cancellationParts.skip(1)) ...[
+                                            TextSpan(
+                                              recognizer: subscriptionSettingsRecognizer,
+                                              text: store,
+                                              style: context.textStyles.inlineAction.copyWith(
+                                                color: context.colors.protein,
+                                              ),
                                             ),
-                                          ),
-                                          const WidgetSpan(
-                                            child: SizedBox(width: 4),
-                                          ),
-                                          const TextSpan(
-                                            // TODO: Localize
-                                            text: 'subscription settings.',
-                                          ),
+                                            TextSpan(
+                                              text: suffix,
+                                            ),
+                                          ],
                                         ],
                                       ),
                                       style: context.textStyles.infoCardDescription,
                                     ),
-
                                     const SizedBox(height: 8),
                                     Text(
-                                      // TODO: Localize
-                                      'You can keep using free features without subscribing.',
+                                      'paywallSubscriptionText3'.tr(),
                                       style: context.textStyles.infoCardDescription,
                                     ),
                                   ],
