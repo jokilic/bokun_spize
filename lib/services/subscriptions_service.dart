@@ -395,6 +395,26 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
         return null;
       }
 
+      // Temporary Christmas paywall preview, remove this block after checking the UI
+      if (kDebugMode) {
+        return PlusOffer(
+          package: package,
+          discount: const MonthlyDiscount(
+            regularPrice: '€3.99',
+            discountedPrice: '€1.99',
+            months: 3,
+            percent: 50,
+            metadata: {
+              'promotionEmoji': '🎄',
+              'promotionTitle': {
+                'en': 'Christmas special',
+                'hr': 'Božićna ponuda',
+              },
+            },
+          ),
+        );
+      }
+
       final product = package.storeProduct;
       var eligible = false;
 

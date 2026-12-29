@@ -160,6 +160,7 @@ class PaywallSheetState extends State<PaywallSheet> {
     BuildContext context, {
     required MonthlyDiscount discount,
   }) {
+    final emoji = discount.campaignEmoji;
     final label = discount.campaignLabel(
       context.locale.languageCode,
     );
@@ -167,43 +168,78 @@ class PaywallSheetState extends State<PaywallSheet> {
     final duration = discount.months == 1
         ? 'paywallFirstMonth'.tr()
         : 'paywallFirstMonths'.tr(
-            args: [discount.months.toString()],
+            args: ['${discount.months}'],
           );
 
     return Column(
       children: [
+        ///
+        /// EMOJI
+        ///
+        if (emoji.isNotEmpty) ...[
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              emoji,
+              style: const TextStyle(
+                inherit: false,
+                fontSize: 40,
+              ),
+              maxLines: 1,
+              softWrap: false,
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
+
+        ///
+        /// DISCOUNT LABEL
+        ///
         if (label.isNotEmpty)
           Text(
             label,
-            style: context.textStyles.inlineAction.copyWith(
+            style: context.textStyles.metricEditorUnit.copyWith(
               color: context.colors.protein,
             ),
             textAlign: TextAlign.center,
           ),
-        const SizedBox(height: 8),
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: discount.regularPrice,
-                style: context.textStyles.sheetSubtitle.copyWith(
-                  decoration: TextDecoration.lineThrough,
-                ),
-              ),
-              TextSpan(
-                text: '  ${discount.discountedPrice}',
-                style: context.textStyles.sheetTitle,
-              ),
-            ],
+        const SizedBox(height: 12),
+
+        ///
+        /// REGULAR PRICE
+        ///
+        Text(
+          discount.regularPrice,
+          style: context.textStyles.metricEditorUnit.copyWith(
+            decoration: TextDecoration.lineThrough,
           ),
           textAlign: TextAlign.center,
         ),
+        const SizedBox(height: 4),
+
+        ///
+        /// DISCOUNTED PRICE
+        ///
         Text(
-          duration,
-          style: context.textStyles.sheetSubtitle,
+          discount.discountedPrice,
+          style: context.textStyles.sheetTitle,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
+
+        ///
+        /// DURATION
+        ///
+        Text(
+          duration,
+          style: context.textStyles.infoCardDescription,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 2),
+
+        ///
+        /// DISCOUNT RENEWAL
+        ///
         Text(
           'paywallDiscountRenewal'.tr(
             args: [discount.regularPrice],
@@ -211,16 +247,9 @@ class PaywallSheetState extends State<PaywallSheet> {
           style: context.textStyles.infoCardDescription,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 16),
       ],
     );
   }
-
-  /// Use red for unavailable actions and the primary color otherwise
-  Color getButtonColor(
-    BuildContext context, {
-    required bool useRed,
-  }) => useRed ? context.colors.delete : context.colors.protein;
 
   @override
   Widget build(BuildContext context) {
@@ -264,10 +293,7 @@ class PaywallSheetState extends State<PaywallSheet> {
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
     final canRetry = isFree && (packageStatus == PaywallPackageStatus.error || packageStatus == PaywallPackageStatus.empty);
 
-    final buttonColor = getButtonColor(
-      context,
-      useRed: canRetry,
-    );
+    final buttonColor = canRetry ? context.colors.delete : context.colors.protein;
 
     final actionDisabled = state.isBillingInProgress || (isFree && isPackageLoading);
 
@@ -450,14 +476,16 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ),
 
                       ///
-                      /// BUTTON & TEXT
+                      /// DISCOUNT, MAIN BUTTON & TEXT
                       ///
                       if (isFree || isSubscribed) ...[
-                        const SliverToBoxAdapter(
-                          child: SizedBox(height: 32),
-                        ),
-
-                        if (discount != null)
+                        ///
+                        /// DISCOUNT
+                        ///
+                        if (discount != null) ...[
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: 4),
+                          ),
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
@@ -467,10 +495,14 @@ class PaywallSheetState extends State<PaywallSheet> {
                               ),
                             ),
                           ),
+                        ],
 
                         ///
-                        /// RETRY, SUBSCRIBE OR MANAGE BUTTON
+                        /// MAIN BUTTON
                         ///
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: 32),
+                        ),
                         SliverPadding(
                           padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
                           sliver: SliverToBoxAdapter(

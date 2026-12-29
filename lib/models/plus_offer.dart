@@ -109,15 +109,19 @@ class MonthlyDiscount {
     );
   }
 
+  /// Read the optional campaign emoji from the offering metadata
+  String get campaignEmoji {
+    final emoji = metadata['promotionEmoji'];
+    return emoji is String ? emoji.trim() : '';
+  }
+
   /// Accept a shared campaign title or translations in the offering metadata
   String campaignLabel(String languageCode) {
     final title = metadata['promotionTitle'];
-    final emoji = metadata['promotionEmoji'];
 
     final text = title is String ? title : parseLocalizedText(title)?.forLanguage(languageCode);
 
     return [
-      if (emoji is String && emoji.trim().isNotEmpty) emoji.trim(),
       if (text != null && text.trim().isNotEmpty) text.trim(),
       if (percent > 0) '−$percent%',
     ].join(' ');
