@@ -134,13 +134,8 @@ class PaywallSheetState extends State<PaywallSheet> {
   }) {
     switch (packageStatus) {
       case PaywallPackageStatus.error:
-        return 'paywallUnlockButtonError'.tr(
-          args: ['appName'.tr()],
-        );
       case PaywallPackageStatus.empty:
-        return 'paywallUnlockButtonEmpty'.tr(
-          args: ['appName'.tr()],
-        );
+        return 'tryAgain'.tr();
       case PaywallPackageStatus.loading:
         return 'paywallUnlockButtonLoading'.tr();
       case PaywallPackageStatus.success:
@@ -176,6 +171,7 @@ class PaywallSheetState extends State<PaywallSheet> {
     final isFree = subscriptionStatus == SubscriptionStatus.free;
 
     final plus = subscriptions.value.plus;
+
     final billingDate = plus?.formattedBillingDate(
       locale: context.locale.languageCode,
     );
@@ -190,6 +186,7 @@ class PaywallSheetState extends State<PaywallSheet> {
 
     final showDisclosure = isFree && state.package != null;
     final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);
+
     final restoreAnimationStep = showSubscriptionText ? 8 : 7;
     final termsAnimationStep = isFree
         ? restoreAnimationStep + 2
@@ -199,13 +196,25 @@ class PaywallSheetState extends State<PaywallSheet> {
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
-    final isPackageUnavailable = packageStatus == PaywallPackageStatus.empty || packageStatus == PaywallPackageStatus.error;
+
+    final packageMessage = switch (packageStatus) {
+      PaywallPackageStatus.error => 'paywallUnlockButtonError'.tr(
+        args: ['appName'.tr()],
+      ),
+      PaywallPackageStatus.empty => 'paywallUnlockButtonEmpty'.tr(
+        args: ['appName'.tr()],
+      ),
+      PaywallPackageStatus.loading || PaywallPackageStatus.success => null,
+    };
+
+    final canRetry = isFree && packageMessage != null;
 
     final buttonColor = getButtonColor(
       context,
-      useRed: isFree && isPackageUnavailable,
+      useRed: canRetry,
     );
-    final actionDisabled = state.isBillingInProgress || (isFree && packageStatus != PaywallPackageStatus.success);
+
+    final actionDisabled = state.isBillingInProgress || (isFree && isPackageLoading);
 
     // Let each translation position the tappable store name and its surrounding spaces
     final store = defaultTargetPlatform == TargetPlatform.iOS ? 'appStore'.tr() : 'googlePlay'.tr();
@@ -394,7 +403,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                         ),
 
                         ///
-                        /// SUBSCRIBE OR MANAGE BUTTON
+                        /// RETRY, SUBSCRIBE OR MANAGE BUTTON
                         ///
                         SliverPadding(
                           padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
@@ -418,6 +427,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 child: ElevatedButton(
                                   onPressed: actionDisabled
                                       ? null
+                                      : canRetry
+                                      ? controller.loadPackage
                                       : () => handleBillingAction(
                                           context,
                                           action: isSubscribed
@@ -452,6 +463,18 @@ class PaywallSheetState extends State<PaywallSheet> {
                             ),
                           ),
                         ),
+
+                        if (canRetry)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                              child: Text(
+                                packageMessage,
+                                style: context.textStyles.infoCardDescription,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
 
                         ///
                         /// SUBSCRIPTION TEXT
