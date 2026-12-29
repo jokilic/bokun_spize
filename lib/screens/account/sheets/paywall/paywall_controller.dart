@@ -136,7 +136,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   }
 
   /// Return the billing store only when the current subscriber needs manual instructions
-  Future<Store?> openManagement(int revision) async {
+  Future<Store?> openManagement({required int revision}) async {
     final plus = subscriptions.value.plus;
 
     if (value.isBillingInProgress || plus == null || !isCurrentSubscriber(revision)) {

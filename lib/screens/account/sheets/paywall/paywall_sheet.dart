@@ -66,10 +66,9 @@ class PaywallSheetState extends State<PaywallSheet> {
   /// Keep manual steps visible even when the purchase was made on another platform
   Future<void> manageSubscription(
     BuildContext context, {
-    required PaywallController controller,
-    required int accountRevision,
+    required Future<Store?> Function() openManagement,
   }) async {
-    final store = await controller.openManagement(accountRevision);
+    final store = await openManagement();
     if (!context.mounted || store == null) {
       return;
     }
@@ -452,8 +451,9 @@ class PaywallSheetState extends State<PaywallSheet> {
                                       : isSubscribed
                                       ? () => manageSubscription(
                                           context,
-                                          controller: controller,
-                                          accountRevision: accountRevision,
+                                          openManagement: () => controller.openManagement(
+                                            revision: accountRevision,
+                                          ),
                                         )
                                       : () => handleBillingAction(
                                           context,
