@@ -4,6 +4,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'crashlytics.dart';
+
 const defaultTimezone = 'Europe/Zagreb';
 
 final defaultLocation = loadDefaultLocation();
@@ -34,7 +36,13 @@ Future<String> getLocalTimezoneIdentifier({String fallback = defaultTimezone}) a
   try {
     final timezone = await FlutterTimezone.getLocalTimezone();
     return tz.getLocation(timezone.identifier).name;
-  } catch (error) {
+  } catch (error, stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'timezone',
+    );
+
     log('Reading local timezone failed', error: error);
   }
   return fallbackLocation.name;

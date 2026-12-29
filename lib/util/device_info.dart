@@ -1,6 +1,8 @@
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import 'crashlytics.dart';
+
 /// Return info about device running the app
 Future<String?> getDeviceInfo() async {
   try {
@@ -22,7 +24,13 @@ Future<String?> getDeviceInfo() async {
     }
 
     return null;
-  } catch (e) {
+  } catch (error, stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'device_info',
+    );
+
     return null;
   }
 }

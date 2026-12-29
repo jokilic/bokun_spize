@@ -16,8 +16,10 @@ import '../../util/daily_comparison.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
+import '../../util/tracking.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
+import '../account/sheets/paywall/paywall_controller.dart';
 import '../account/sheets/paywall/paywall_sheet.dart';
 import 'weights_controller.dart';
 import 'widgets/weights_app_bar.dart';
@@ -272,10 +274,20 @@ class _WeightsScreenState extends State<WeightsScreen> {
                     /// Open the paywall for a locked range
                     if (showPaywall) {
                       showBlurredModalBottomSheet<bool>(
+                        sheet: SheetName.paywall,
                         context: context,
-                        builder: (_) => PaywallSheet(),
+                        builder: (_) => const PaywallSheet(source: PaywallSource.weights),
                       );
                       return;
+                    }
+
+                    if (calendarDays != newWeightsCalendarDays) {
+                      track(
+                        AnalyticsEvent.weightsRangeChanged,
+                        parameters: {
+                          'range': newWeightsCalendarDays.toString(),
+                        },
+                      );
                     }
 
                     /// Save the available range

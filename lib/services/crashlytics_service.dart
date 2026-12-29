@@ -35,7 +35,9 @@ class CrashlyticsService {
   /// Reports framework errors and uncaught errors on the main isolate
   void registerErrorHandlers() {
     FlutterError.onError = (details) => sendReport(
-      () => crashlytics.recordFlutterFatalError(details),
+      () => crashlytics.recordFlutterFatalError(
+        details,
+      ),
     );
 
     PlatformDispatcher.instance.onError = (error, stackTrace) {

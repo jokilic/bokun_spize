@@ -4,6 +4,8 @@ import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import '../util/crashlytics.dart';
+
 class CacheService extends ValueNotifier<({Map<String, String> mealImageDownloadUrls, Map<String, Future<String>> mealImageDownloadUrlRequests})> {
   ///
   /// CONSTRUCTOR
@@ -54,7 +56,13 @@ class CacheService extends ValueNotifier<({Map<String, String> mealImageDownload
 
         return cachedImage.originalUrl;
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'read_image_cache',
+      );
+
       log(
         'Getting meal image from the disk cache failed',
         error: error,
@@ -62,12 +70,14 @@ class CacheService extends ValueNotifier<({Map<String, String> mealImageDownload
     }
 
     Future<String>? request;
+    var ownsRequest = false;
 
     /// Cached URL or file don't exist, trigger a request from [Firebase Storage]
     try {
       request = value.mealImageDownloadUrlRequests[imageStoragePath];
 
       if (request == null) {
+        ownsRequest = true;
         request = storage.ref(imageStoragePath).getDownloadURL();
 
         updateState(
@@ -88,7 +98,15 @@ class CacheService extends ValueNotifier<({Map<String, String> mealImageDownload
       );
 
       return imageUrl;
-    } catch (error) {
+    } catch (error, stackTrace) {
+      if (ownsRequest) {
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'image_download_url',
+        );
+      }
+
       log(
         'Getting meal image download URL failed',
         error: error,
@@ -96,12 +114,10 @@ class CacheService extends ValueNotifier<({Map<String, String> mealImageDownload
       return null;
     } finally {
       /// This avoids accidentally deleting a newer request that might have started for the same path
-      if (identical(value.mealImageDownloadUrlRequests[imageStoragePath], request)) {
-        await value.mealImageDownloadUrlRequests.remove(imageStoragePath);
-
+      if (ownsRequest && identical(value.mealImageDownloadUrlRequests[imageStoragePath], request)) {
         final mealImageDownloadUrlRequests = Map<String, Future<String>>.from(
           value.mealImageDownloadUrlRequests,
-        );
+        )..removeWhere((path, _) => path == imageStoragePath);
 
         updateState(
           mealImageDownloadUrlRequests: mealImageDownloadUrlRequests,
@@ -122,7 +138,9 @@ class CacheService extends ValueNotifier<({Map<String, String> mealImageDownload
     if (request != null) {
       try {
         await request;
-      } catch (_) {}
+      } catch (_) {
+        /// The request owner already reports download failures
+      }
     }
 
     final imageUrl = value.mealImageDownloadUrls[imageStoragePath];
@@ -130,7 +148,13 @@ class CacheService extends ValueNotifier<({Map<String, String> mealImageDownload
     /// Remove the image bytes cached on disk
     try {
       await imageCacheManager.removeFile(imageStoragePath);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'clear_disk_image',
+      );
+
       if (kDebugMode) {
         log(
           'Removing meal image from the disk cache failed',
@@ -147,7 +171,13 @@ class CacheService extends ValueNotifier<({Map<String, String> mealImageDownload
         cacheKey: imageStoragePath,
         cacheManager: imageCacheManager,
       ).evict();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'clear_memory_image',
+      );
+
       if (kDebugMode) {
         log(
           'Removing meal image from the memory cache failed',

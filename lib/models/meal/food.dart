@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../util/color.dart';
+import '../../util/crashlytics.dart';
 import '../localized_value.dart';
 import 'nutrition.dart';
 
@@ -79,8 +80,20 @@ class Food {
   /// Skips malformed foods without discarding the entire meal
   static Food? tryFromMap(Object? value, {String languageCode = 'en'}) {
     try {
-      return value is Map ? Food.fromMap(Map<String, dynamic>.from(value), languageCode: languageCode) : null;
-    } catch (_) {
+      if (value is! Map) {
+        throw const FormatException('Invalid food document');
+      }
+      return Food.fromMap(
+        Map<String, dynamic>.from(value),
+        languageCode: languageCode,
+      );
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'parse_food',
+      );
+
       return null;
     }
   }

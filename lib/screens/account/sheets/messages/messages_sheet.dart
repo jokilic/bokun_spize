@@ -52,6 +52,7 @@ class _MessagesSheetState extends State<MessagesSheet> {
     required ContactMessage message,
   }) async {
     final text = await showBlurredModalBottomSheet<String>(
+      sheet: SheetName.viewMessage,
       context: messageContext,
       builder: (sheetContext) => ViewMessageSheet(
         message: message,

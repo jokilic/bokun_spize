@@ -8,6 +8,9 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'crashlytics.dart';
+import 'tracking.dart';
+
 /// Returns the app storage directory for supported platforms
 Future<Directory?> getProperDirectory() async {
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
@@ -49,6 +52,18 @@ Future<File?> pickMealImage({
     stage = 'decode';
     final decodedImage = img.decodeImage(imageBytes);
     if (decodedImage == null) {
+      track(
+        AnalyticsEvent.mealPhotoFailed,
+        parameters: {
+          'source': source.name,
+          'stage': stage,
+        },
+      );
+      reportHandledError(
+        error: const FormatException(),
+        stackTrace: StackTrace.current,
+        reason: 'decode_meal_image',
+      );
       log(
         'Decoding meal image failed',
         error: 'source=${source.name}, bytes=$byteCount, reason=unsupported_image',
@@ -77,7 +92,21 @@ Future<File?> pickMealImage({
 
     stage = 'save';
     return await persistImage(webpBytes: webpBytes);
-  } catch (error) {
+  } catch (error, stackTrace) {
+    track(
+      AnalyticsEvent.mealPhotoFailed,
+      parameters: {
+        'source': source.name,
+        'stage': stage,
+      },
+    );
+    if (error is! PlatformException || !error.code.contains('access_denied') && !error.code.contains('access_restricted')) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'meal_image_$stage',
+      );
+    }
     final reason = error is PlatformException ? error.code : error.runtimeType;
     final bytes = byteCount == null ? '' : ', bytes=$byteCount';
     log(

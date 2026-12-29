@@ -17,6 +17,7 @@ import '../../theme/extensions.dart';
 import '../../util/dependencies.dart';
 import '../../util/snackbars.dart';
 import '../../util/spacing.dart';
+import '../../util/tracking.dart';
 import 'entrance_controller.dart';
 import 'widgets/entrance_login.dart';
 import 'widgets/entrance_register.dart';
@@ -35,6 +36,9 @@ class _EntranceScreenState extends State<EntranceScreen> {
   @override
   void initState() {
     super.initState();
+    track(
+      AnalyticsEvent.entranceViewed,
+    );
 
     loginRegisterRecognizer.onTap = toggleLoginRegister;
 

@@ -89,6 +89,7 @@ class WeightsAddWeightSheetState extends State<WeightsAddWeightSheet> {
 
   /// Opens [CalendarSheet] and updates the selected `date`
   Future<void> updateDateViaPicker(BuildContext context) async => showBlurredModalBottomSheet(
+    sheet: SheetName.calendar,
     context: context,
     builder: (context) => CalendarSheet(
       showConfirmButton: true,
@@ -109,6 +110,7 @@ class WeightsAddWeightSheetState extends State<WeightsAddWeightSheet> {
 
   /// Opens [TimeSheet] and updates the selected `date`
   Future<void> updateTimeViaPicker(BuildContext context) async => showBlurredModalBottomSheet(
+    sheet: SheetName.time,
     context: context,
     builder: (context) => TimeSheet(
       subtitle: 'weightsAddWeightTimeSubtitle'.tr(),

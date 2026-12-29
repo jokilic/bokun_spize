@@ -13,6 +13,7 @@ import '../../services/notification_service.dart';
 import '../../services/screen_service.dart';
 import '../../services/theme_service.dart';
 import '../../theme/extensions.dart';
+import '../../util/crashlytics.dart';
 import '../../util/dependencies.dart';
 import '../../util/snackbars.dart';
 import '../meals/meals_controller.dart';
@@ -63,6 +64,7 @@ class _AccountScreenState extends State<AccountScreen> {
     try {
       await getIt.get<FirebaseService>().logOut();
     } catch (error) {
+      /// FirebaseService reports the original sign-out exception
       log(
         'Signing out failed',
         error: error,
@@ -113,7 +115,13 @@ class _AccountScreenState extends State<AccountScreen> {
         email: firebase.userEmail,
         password: password,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'delete_account',
+      );
+
       log(
         'Deleting account failed',
         error: error,
@@ -153,7 +161,13 @@ class _AccountScreenState extends State<AccountScreen> {
         unRegisterIfNotDisposed<WalksController>(),
         unRegisterIfNotDisposed<AccountController>(),
       ]);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'sign_out_cleanup',
+      );
+
       log(
         'Cleaning up after sign-out failed',
         error: error,

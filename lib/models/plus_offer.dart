@@ -13,6 +13,23 @@ class PlusOffer {
     required this.discount,
   });
 
+  /// Return the displayed first payment in currency units, including a monthly discount
+  double get checkoutPrice {
+    final product = package.storeProduct;
+
+    if (discount == null) {
+      return product.price;
+    }
+
+    final option = product.defaultOption;
+    if (option == null) {
+      return product.introductoryPrice?.price ?? product.price;
+    }
+
+    final micros = option.pricingPhases.firstOrNull?.price.amountMicros;
+    return micros == null ? product.price : micros / 1000000;
+  }
+
   /// Apple applies eligible introductory pricing during package checkout
   PurchaseParams get purchaseParams {
     final option = package.storeProduct.defaultOption;

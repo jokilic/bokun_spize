@@ -13,11 +13,11 @@ import '../../services/firebase_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/theme_service.dart';
 import '../../theme/extensions.dart';
-import '../../util/analytics.dart';
 import '../../util/app_version.dart';
 import '../../util/device_info.dart';
 import '../../util/snackbars.dart';
 import '../../util/theme.dart';
+import '../../util/tracking.dart';
 import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import 'sheets/account_delete/account_delete_sheet.dart';
@@ -66,6 +66,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
     BuildContext context, {
     required String? initialName,
   }) async => await showBlurredModalBottomSheet(
+    sheet: SheetName.accountName,
     context: context,
     builder: (sheetContext) => AccountNameSheet(
       initialName: initialName,
@@ -97,13 +98,28 @@ class AccountController extends ValueNotifier<SettingsValues> {
 
     final userMetricsExist = userMetrics.age != null && userMetrics.height != null && userMetrics.weight != null && userMetrics.gender != null;
 
+    track(
+      AnalyticsEvent.userMetricsOpened,
+      parameters: {
+        'mode': userMetricsExist ? 'edit' : 'setup',
+      },
+    );
+
+    var saving = false;
+    var completed = false;
     final updatedUserMetrics = await showBlurredModalBottomSheet<UserMetrics>(
+      sheet: SheetName.userMetrics,
       context: context,
       builder: (context) => UserMetricsSheet(
         passedUserMetrics: userMetrics,
         lastWeightTrack: lastWeightTrack,
         userMetricsExist: userMetricsExist,
         onSavePressed: ({required newAge, required newGender, required newHeight, required newWeight}) async {
+          if (saving || completed) {
+            return null;
+          }
+          saving = true;
+
           /// Calculate `UserMetrics` with new values
           final newUserMetrics = userMetrics.copyWith(
             age: newAge,
@@ -117,6 +133,20 @@ class AccountController extends ValueNotifier<SettingsValues> {
             newUserMetrics: newUserMetrics,
           );
 
+          saving = false;
+          completed = success;
+          if (success) {
+            track(
+              userMetricsExist ? AnalyticsEvent.userMetricsUpdated : AnalyticsEvent.userMetricsCompleted,
+            );
+            track(
+              AnalyticsEvent.profileUpdated,
+            );
+          } else {
+            track(
+              AnalyticsEvent.userMetricsSaveFailed,
+            );
+          }
           return success ? newUserMetrics : null;
         },
         onDeletePressed: () => firebase.deleteUserMetrics(
@@ -126,6 +156,11 @@ class AccountController extends ValueNotifier<SettingsValues> {
       ),
     );
 
+    if (!userMetricsExist && !saving && !completed) {
+      track(
+        AnalyticsEvent.userMetricsAbandoned,
+      );
+    }
     if (updatedUserMetrics == null || !context.mounted) {
       return;
     }
@@ -152,10 +187,18 @@ class AccountController extends ValueNotifier<SettingsValues> {
       return;
     }
 
+    track(
+      AnalyticsEvent.macroGoalsOpened,
+    );
+    track(
+      AnalyticsEvent.macroGoalsCalculated,
+    );
+
     final macroGoalsExist =
         useExistingMacroGoals && userMetrics.dailyCalories != null && userMetrics.dailyProtein != null && userMetrics.dailyCarbs != null && userMetrics.dailyFat != null;
 
     showBlurredModalBottomSheet(
+      sheet: SheetName.macroGoals,
       context: context,
       builder: (context) => MacroGoalsSheet(
         activeColor: userMetrics.gender == Gender.female ? context.colors.fat : context.colors.carbs,
@@ -163,14 +206,22 @@ class AccountController extends ValueNotifier<SettingsValues> {
         initialDailyMacroValues: dailyMacroValues,
         calculateDailyMacroValues: userMetrics.calculateDailyMacroValues,
         macroGoalsExist: macroGoalsExist,
-        onSavePressed: (dailyMacroValues) => firebase.updateUserMetrics(
-          newUserMetrics: userMetrics.copyWith(
-            dailyCalories: dailyMacroValues.calories,
-            dailyProtein: dailyMacroValues.protein,
-            dailyCarbs: dailyMacroValues.carbs,
-            dailyFat: dailyMacroValues.fat,
-          ),
-        ),
+        onSavePressed: (dailyMacroValues) async {
+          final saved = await firebase.updateUserMetrics(
+            newUserMetrics: userMetrics.copyWith(
+              dailyCalories: dailyMacroValues.calories,
+              dailyProtein: dailyMacroValues.protein,
+              dailyCarbs: dailyMacroValues.carbs,
+              dailyFat: dailyMacroValues.fat,
+            ),
+          );
+
+          track(
+            saved ? AnalyticsEvent.macroGoalsSaved : AnalyticsEvent.macroGoalsSaveFailed,
+          );
+
+          return saved;
+        },
         onDeletePressed: () => firebase.deleteUserMetrics(
           onlyMetricsAndMacros: false,
           onlyMacros: true,
@@ -184,6 +235,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
     BuildContext context, {
     required ThemeEnum initialTheme,
   }) async => await showBlurredModalBottomSheet(
+    sheet: SheetName.theme,
     context: context,
     builder: (context) => ThemeSheet(
       showConfirmButton: false,
@@ -200,13 +252,11 @@ class AccountController extends ValueNotifier<SettingsValues> {
         );
 
         if (changed) {
-          unawaited(
-            firebase.analytics.record(
-              AnalyticsEvent.themeChanged,
-              parameters: {
-                'mode': newTheme.name,
-              },
-            ),
+          track(
+            AnalyticsEvent.themeChanged,
+            parameters: {
+              'mode': newTheme.name,
+            },
           );
         }
       },
@@ -218,6 +268,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
     BuildContext context, {
     required Locale initialLanguage,
   }) async => await showBlurredModalBottomSheet(
+    sheet: SheetName.language,
     context: context,
     builder: (sheetContext) => LanguageSheet(
       showConfirmButton: false,
@@ -227,18 +278,23 @@ class AccountController extends ValueNotifier<SettingsValues> {
         await context.setLocale(newLocale);
 
         if (changed) {
-          unawaited(
-            firebase.analytics.record(
-              AnalyticsEvent.languageChanged,
-              parameters: {
-                'language': newLocale.languageCode,
-              },
-            ),
+          track(
+            AnalyticsEvent.languageChanged,
+            parameters: {
+              'language': newLocale.languageCode,
+            },
           );
         }
-        await firebase.getAndRefreshNotificationSettings(
-          locale: newLocale,
-        );
+        try {
+          await firebase.getAndRefreshNotificationSettings(
+            locale: newLocale,
+          );
+        }
+        /// `FirebaseService` already reported the refresh failure
+        catch (_) {
+          return;
+        }
+
         await notification.synchronizeRegistration(
           locale: newLocale.languageCode,
         );
@@ -247,23 +303,29 @@ class AccountController extends ValueNotifier<SettingsValues> {
   );
 
   /// Opens [NotificationsSheet]
-  Future<void> openNotificationsSheet(BuildContext context) async => await showBlurredModalBottomSheet(
-    context: context,
-    builder: (sheetContext) => NotificationsSheet(
-      locale: sheetContext.locale,
-      onHistoryPressed: () => openNotificationHistorySheet(sheetContext),
-    ),
-  );
-
-  /// Opens [ContactSheet]
-  Future<void> openContactSheet(BuildContext context) async {
-    unawaited(
-      firebase.analytics.record(
-        AnalyticsEvent.contactFormOpened,
-      ),
+  Future<void> openNotificationsSheet(BuildContext context) async {
+    track(
+      AnalyticsEvent.notificationSettingsOpened,
     );
 
     await showBlurredModalBottomSheet(
+      sheet: SheetName.notifications,
+      context: context,
+      builder: (sheetContext) => NotificationsSheet(
+        locale: sheetContext.locale,
+        onHistoryPressed: () => openNotificationHistorySheet(sheetContext),
+      ),
+    );
+  }
+
+  /// Opens [ContactSheet]
+  Future<void> openContactSheet(BuildContext context) async {
+    track(
+      AnalyticsEvent.contactFormOpened,
+    );
+
+    await showBlurredModalBottomSheet(
+      sheet: SheetName.contact,
       context: context,
       builder: (sheetContext) => ContactSheet(
         onSendPressed: (message) async {
@@ -294,10 +356,8 @@ class AccountController extends ValueNotifier<SettingsValues> {
             contactMessage: contactMessage,
           );
 
-          unawaited(
-            firebase.analytics.record(
-              success ? AnalyticsEvent.contactMessageSent : AnalyticsEvent.contactMessageFailed,
-            ),
+          track(
+            success ? AnalyticsEvent.contactMessageSent : AnalyticsEvent.contactMessageFailed,
           );
 
           if (!context.mounted) {
@@ -318,6 +378,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
   Future<void> openAnnouncementsSheet(BuildContext context) async {
     /// Open `AnnouncementsSheet`
     final submission = await showBlurredModalBottomSheet<AnnouncementSubmission>(
+      sheet: SheetName.announcements,
       context: context,
       sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
       builder: (sheetContext) => AnnouncementsSheet(),
@@ -334,6 +395,14 @@ class AccountController extends ValueNotifier<SettingsValues> {
       announcement: submission.announcement,
     );
 
+    if (result != AnnouncementPublishResult.publicationUnconfirmed) {
+      track(
+        AnalyticsEvent.announcementPublished,
+        parameters: {
+          'result': result.name,
+        },
+      );
+    }
     if (!context.mounted) {
       return;
     }
@@ -356,6 +425,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
   /// Opens [MessagesSheet] and sends any reply submitted from it
   Future<void> openMessagesSheet(BuildContext context) async {
     final draft = await showBlurredModalBottomSheet<SupportReplyDraft>(
+      sheet: SheetName.messages,
       context: context,
       sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
       builder: (sheetContext) => MessagesSheet(),
@@ -366,6 +436,11 @@ class AccountController extends ValueNotifier<SettingsValues> {
     }
 
     final reply = await firebase.replyToContactMessage(draft);
+    if (reply != null) {
+      track(
+        AnalyticsEvent.messageReplied,
+      );
+    }
 
     if (!context.mounted) {
       return;
@@ -381,13 +456,12 @@ class AccountController extends ValueNotifier<SettingsValues> {
 
   /// Opens [NotificationHistorySheet]
   Future<void> openNotificationHistorySheet(BuildContext context) async {
-    unawaited(
-      firebase.analytics.record(
-        AnalyticsEvent.notificationHistoryOpened,
-      ),
+    track(
+      AnalyticsEvent.notificationHistoryOpened,
     );
 
     await showBlurredModalBottomSheet(
+      sheet: SheetName.notificationHistory,
       context: context,
       sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
       builder: (sheetContext) => NotificationHistorySheet(),
@@ -400,6 +474,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
     required bool requiresPassword,
     required ConfirmAccountDeletion onDeleteConfirmed,
   }) async => await showBlurredModalBottomSheet(
+    sheet: SheetName.accountDelete,
     context: context,
     builder: (sheetContext) => AccountDeleteSheet(
       deleteWord: 'accountDeleteSheetWord'.tr(),

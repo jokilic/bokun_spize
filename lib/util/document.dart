@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'crashlytics.dart';
 import 'snackbars.dart';
 
 /// Open the localized section of the bilingual document over the current screen
@@ -26,7 +27,18 @@ Future<void> openDocument(
     )) {
       return;
     }
-  } catch (error) {
+    reportHandledError(
+      error: StateError('Document unavailable'),
+      stackTrace: StackTrace.current,
+      reason: 'open_document',
+    );
+  } catch (error, stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'document',
+    );
+
     debugPrint('Could not open $uri: $error');
   }
 

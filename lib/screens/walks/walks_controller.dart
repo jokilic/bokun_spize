@@ -16,6 +16,7 @@ import '../../util/crashlytics.dart';
 import '../../util/null_state.dart';
 import '../../util/steps_history.dart';
 import '../../util/steps_with_date.dart';
+import '../../util/tracking.dart';
 
 class WalksController
     extends
@@ -153,11 +154,12 @@ class WalksController
       error: error,
     );
 
-    if (error is Error) {
+    if (error is Error || error is PlatformException) {
       reportHandledError(
         error: error,
         stackTrace: stackTrace,
         reason: 'walking_detection_failed',
+        filter: stepErrorFilter,
       );
     }
   }
@@ -244,8 +246,8 @@ class WalksController
       updateState(
         stepsWithDate: stepsWithDate,
       );
-    } on HealthException catch (error) {
-      logStepRefreshFailure(error.errorCode);
+    } on HealthException catch (error, stackTrace) {
+      logStepRefreshFailure(error.errorCode, error, stackTrace);
 
       /// A denied read cannot recover through the periodic refresh
       if (error.errorCode == HealthErrorCode.permissionDenied) {
@@ -254,15 +256,15 @@ class WalksController
           error: getHealthErrorMessage(error),
         );
       }
-    } catch (error) {
-      logStepRefreshFailure(error.runtimeType);
+    } catch (error, stackTrace) {
+      logStepRefreshFailure(error.runtimeType, error, stackTrace);
     } finally {
       isRefreshingCurrentDaySteps = false;
     }
   }
 
   /// Logs new refresh failures immediately and repeated failures at most once per minute
-  void logStepRefreshFailure(Object code) {
+  void logStepRefreshFailure(Object code, Object error, StackTrace stackTrace) {
     if (!isStepsRefreshActive) {
       return;
     }
@@ -273,12 +275,70 @@ class WalksController
       return;
     }
 
+    if (code != lastStepRefreshErrorCode) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'step_refresh',
+        filter: stepErrorFilter,
+      );
+    }
     lastStepRefreshErrorCode = code;
     lastStepRefreshErrorLoggedAt = now;
     log(
       'Refreshing today steps failed',
       error: code,
     );
+  }
+
+  /// Exclude normal permission and device lock states from health diagnostics
+  Iterable<String>? stepErrorFilter(Object error) {
+    if (error is HealthException) {
+      if (error.errorCode == HealthErrorCode.permissionDenied) {
+        /// Read failures are not additional authorization prompt results
+        if (value.permissionAuthorized == true) {
+          track(
+            AnalyticsEvent.stepAccessDenied,
+          );
+        }
+        return null;
+      }
+      if (error.errorCode == HealthErrorCode.deviceLocked) {
+        return null;
+      }
+    }
+    return [
+      if (error is HealthException) error.errorCode.name,
+    ];
+  }
+
+  /// HealthKit can confirm prompt completion without revealing read access
+  void recordStepPermission(String type, String outcome) => track(
+    AnalyticsEvent.stepPermissionResult,
+    parameters: {
+      'type': type,
+      'outcome': outcome,
+    },
+  );
+
+  /// Pair each authorization call with one result even if the SDK throws
+  Future<bool> requestTrackedPermission(String type, Future<bool> Function() request) async {
+    track(
+      AnalyticsEvent.stepPermissionRequested,
+      parameters: {
+        'type': type,
+      },
+    );
+    try {
+      final granted = await request();
+      final healthKit = type == 'steps' && defaultTargetPlatform == TargetPlatform.iOS;
+      recordStepPermission(type, healthKit ? (granted ? 'completed' : 'incomplete') : (granted ? 'granted' : 'denied'));
+      return granted;
+    } catch (error) {
+      final denied = error is HealthException && error.errorCode == HealthErrorCode.permissionDenied;
+      recordStepPermission(type, denied ? 'denied' : 'error');
+      rethrow;
+    }
   }
 
   /// Requests read access to step data from `Apple Health` or `Health Connect`
@@ -289,9 +349,11 @@ class WalksController
 
     /// Handle `Android` permissions
     if (defaultTargetPlatform == TargetPlatform.android) {
-      final activityRecognitionPermission = await Permission.activityRecognition.request();
-
-      if (!activityRecognitionPermission.isGranted) {
+      final activityGranted = await requestTrackedPermission(
+        'activity',
+        () async => (await Permission.activityRecognition.request()).isGranted,
+      );
+      if (!activityGranted) {
         updateState(
           isWalking: false,
         );
@@ -309,6 +371,9 @@ class WalksController
       final healthConnectAvailable = await health.isHealthConnectAvailable();
 
       if (!healthConnectAvailable) {
+        track(
+          AnalyticsEvent.healthConnectUnavailable,
+        );
         return (
           granted: false,
           error: 'walksErrorHealthConnectNotAvailable'.tr(),
@@ -337,7 +402,14 @@ class WalksController
         if (authorizationStatus == HealthAuthorizationRequestStatus.unnecessary) {
           return (granted: true, error: null);
         }
-      } on PlatformException catch (error) {
+      } on PlatformException catch (error, stackTrace) {
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'step_authorization_status',
+          filter: stepErrorFilter,
+        );
+
         /// Fall back to the normal authorization request when HealthKit cannot determine the status
         log(
           'Step authorization status is unavailable',
@@ -347,11 +419,10 @@ class WalksController
     }
 
     /// Request authorization when access is missing or HealthKit can show its sheet
-    final granted = await health.requestAuthorization(
-      types,
-      permissions: permissions,
+    final granted = await requestTrackedPermission(
+      'steps',
+      () => health.requestAuthorization(types, permissions: permissions),
     );
-
     return (
       granted: granted,
       error: granted ? null : 'walksErrorStepAccessNotGranted'.tr(),
@@ -368,9 +439,16 @@ class WalksController
 
     try {
       if (await health.isHealthDataHistoryAvailable() && !await health.isHealthDataHistoryAuthorized()) {
-        await health.requestHealthDataHistoryAuthorization();
+        await requestTrackedPermission('history', health.requestHealthDataHistoryAuthorization);
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'step_history_permission',
+        filter: stepErrorFilter,
+      );
+
       log(
         'Step history permission is unavailable',
         error: error,
@@ -482,7 +560,14 @@ class WalksController
           historyEnd: recentHistoryStart,
         ),
       );
-    } on HealthException catch (error) {
+    } on HealthException catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'fetch_steps',
+        filter: stepErrorFilter,
+      );
+
       log(
         'Fetching steps failed',
         error: error,
@@ -493,7 +578,14 @@ class WalksController
         error: getHealthErrorMessage(error),
         isHistoryLoading: false,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'fetch_steps',
+        filter: stepErrorFilter,
+      );
+
       log(
         'Fetching steps failed',
         error: error,
@@ -603,7 +695,14 @@ class WalksController
           historyEnd: historyStart.isBefore(historyEnd) ? historyStart : historyEnd,
         ),
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'graph_step_history',
+        filter: stepErrorFilter,
+      );
+
       log(
         'Fetching graph step history failed',
         error: error,
@@ -694,7 +793,14 @@ class WalksController
 
         batchEnd = batchStart;
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'remaining_step_history',
+        filter: stepErrorFilter,
+      );
+
       log(
         'Fetching remaining step history failed',
         error: error,

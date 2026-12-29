@@ -9,15 +9,14 @@ import 'package:watch_it/watch_it.dart';
 
 import '../../constants/durations.dart';
 import '../../models/user_metrics/user_metrics.dart';
-import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
-import '../../util/analytics.dart';
 import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
+import '../../util/tracking.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
 import '../search/search_screen.dart';
@@ -44,7 +43,6 @@ class _MealsScreenState extends State<MealsScreen> {
     registerIfNotInitialized<MealsController>(
       () => MealsController(
         firebase: getIt.get<FirebaseService>(),
-        analytics: getIt.get<AnalyticsService>(),
         storage: getIt.get<StorageService>(),
         languageCode: languageCode,
       ),
@@ -344,35 +342,31 @@ class _MealsScreenState extends State<MealsScreen> {
                     );
                   },
                   onSearchPressed: () {
-                    unawaited(
-                      mealsController.analytics.record(
-                        AnalyticsEvent.mealSearchOpened,
-                      ),
+                    track(
+                      AnalyticsEvent.mealSearchOpened,
                     );
 
                     HapticFeedback.lightImpact();
                     showBlurredModalBottomSheet(
+                      sheet: SheetName.search,
                       context: context,
                       builder: (sheetContext) => SearchScreen(
                         languageCode: context.locale.languageCode,
                         onMealPressed: ({required meal, required onDeleted}) {
-                          unawaited(
-                            mealsController.analytics.record(
-                              AnalyticsEvent.mealSearchResultOpened,
-                            ),
+                          track(
+                            AnalyticsEvent.mealSearchResultOpened,
                           );
 
-                          unawaited(
-                            mealsController.analytics.record(
-                              AnalyticsEvent.mealDetailsOpened,
-                              parameters: {
-                                'source': 'search',
-                              },
-                            ),
+                          track(
+                            AnalyticsEvent.mealDetailsOpened,
+                            parameters: {
+                              'source': 'search',
+                            },
                           );
 
                           HapticFeedback.lightImpact();
                           showBlurredModalBottomSheet(
+                            sheet: SheetName.viewMeal,
                             context: context,
                             builder: (viewMealContext) => ViewMealScreen(
                               passedMeal: meal,
@@ -459,17 +453,16 @@ class _MealsScreenState extends State<MealsScreen> {
                   MealsSuccess(
                     meals: meals,
                     onPressed: (meal) {
-                      unawaited(
-                        mealsController.analytics.record(
-                          AnalyticsEvent.mealDetailsOpened,
-                          parameters: {
-                            'source': 'history',
-                          },
-                        ),
+                      track(
+                        AnalyticsEvent.mealDetailsOpened,
+                        parameters: {
+                          'source': 'history',
+                        },
                       );
 
                       HapticFeedback.lightImpact();
                       showBlurredModalBottomSheet(
+                        sheet: SheetName.viewMeal,
                         context: context,
                         builder: (context) => ViewMealScreen(
                           passedMeal: meal,

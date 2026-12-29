@@ -7,7 +7,6 @@ import 'package:watch_it/watch_it.dart';
 
 import '../../constants/constants.dart';
 import '../../constants/durations.dart';
-import '../../services/analytics_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
@@ -15,8 +14,10 @@ import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/meal.dart';
 import '../../util/spacing.dart';
+import '../../util/tracking.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/text_field_widget.dart';
+import '../account/sheets/paywall/paywall_controller.dart';
 import '../account/sheets/paywall/paywall_sheet.dart';
 import 'ai_add_meal_controller.dart';
 
@@ -34,16 +35,31 @@ class AIAddMealScreen extends WatchingStatefulWidget {
 }
 
 class _AIAddMealScreenState extends State<AIAddMealScreen> {
+  final billing = getIt.get<SubscriptionsService>();
+  var limitVisible = false;
+
+  /// Record the weekly limit once when the locked action becomes visible
+  void trackAccess() {
+    final locked = billing.aiMealAccess == false;
+    if (locked && !limitVisible) {
+      track(
+        AnalyticsEvent.aiWeeklyLimitReached,
+      );
+    }
+    limitVisible = locked;
+  }
+
   final randomMeal = getRandomAIMealExample();
 
   @override
   void initState() {
     super.initState();
+    billing.addListener(trackAccess);
+    trackAccess();
 
     registerIfNotInitialized<AIAddMealController>(
       () => AIAddMealController(
         speechToText: getIt.get<SpeechToTextService>(),
-        analytics: getIt.get<AnalyticsService>(),
       ),
       instanceName: widget.mealId,
       afterRegister: (controller) => controller.init(),
@@ -52,6 +68,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
 
   @override
   void dispose() {
+    billing.removeListener(trackAccess);
     unRegisterIfNotDisposed<AIAddMealController>(
       instanceName: widget.mealId,
     );
@@ -506,11 +523,17 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                           top: 8,
                           child: IconButton(
                             onPressed: () => handleOnPressed(
-                              onPressed: () => mealController
-                                ..updateState(
-                                  imageFile: null,
-                                )
-                                ..triggerValidation(),
+                              onPressed: () {
+                                track(
+                                  AnalyticsEvent.mealPhotoRemoved,
+                                  parameters: {
+                                    'method': 'ai',
+                                  },
+                                );
+                                mealController
+                                  ..updateState(imageFile: null)
+                                  ..triggerValidation();
+                              },
                             ),
                             icon: const PhosphorIcon(
                               PhosphorIconsBold.trash,
@@ -908,9 +931,16 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                               return;
                             }
 
+                            track(
+                              AnalyticsEvent.aiAccessDenied,
+                              parameters: {
+                                'source': 'aiMeal',
+                              },
+                            );
                             showBlurredModalBottomSheet<bool>(
+                              sheet: SheetName.paywall,
                               context: context,
-                              builder: (_) => PaywallSheet(),
+                              builder: (_) => const PaywallSheet(source: PaywallSource.aiMeal),
                             );
                           },
                         ),

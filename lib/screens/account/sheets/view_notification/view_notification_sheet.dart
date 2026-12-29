@@ -17,6 +17,7 @@ import '../../../../util/date_time.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
+import '../../../../util/tracking.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../../widgets/text_field_widget.dart';
 
@@ -26,54 +27,79 @@ Future<void> openDailySummarySheet(
   required DailySummary dailySummary,
   required ValueChanged<String>? onDeleted,
   required String body,
-}) async => await showBlurredModalBottomSheet(
-  context: context,
-  builder: (sheetContext) => ViewNotificationSheet(
-    title: 'notificationDailySummaryTitle'.tr(),
-    bodyTitle: 'message'.tr(),
-    body: body,
-    date: dailySummary.dayBeingSummarized,
-    sentAt: dailySummary.summaryAt,
-    onDeletePressed: () => deleteDailySummary(
-      context,
-      dailySummary: dailySummary,
-      onDeleted: onDeleted,
+}) async {
+  track(
+    AnalyticsEvent.notificationViewed,
+    parameters: {
+      'type': 'daily_summary',
+    },
+  );
+  await showBlurredModalBottomSheet(
+    sheet: SheetName.viewNotification,
+    context: context,
+    builder: (sheetContext) => ViewNotificationSheet(
+      title: 'notificationDailySummaryTitle'.tr(),
+      bodyTitle: 'message'.tr(),
+      body: body,
+      date: dailySummary.dayBeingSummarized,
+      sentAt: dailySummary.summaryAt,
+      onDeletePressed: () => deleteDailySummary(
+        context,
+        dailySummary: dailySummary,
+        onDeleted: onDeleted,
+      ),
     ),
-  ),
-);
+  );
+}
 
 /// Opens a saved support reply from notification history
 Future<void> openSupportReplySheet(
   BuildContext context, {
   required SupportReply supportReply,
   required ValueChanged<String>? onDeleted,
-}) async => await showBlurredModalBottomSheet(
-  context: context,
-  builder: (_) => ViewNotificationSheet(
-    title: 'notificationSupportReplyTitle'.tr(),
-    bodyTitle: 'supportReplyText'.tr(),
-    body: supportReply.text,
-    originalMessage: supportReply.originalMessage,
-    date: supportReply.sentAt,
-    sentAt: supportReply.sentAt,
-    onDeletePressed: () => deleteSupportReply(
-      context,
-      supportReply: supportReply,
-      onDeleted: onDeleted,
+}) async {
+  track(
+    AnalyticsEvent.notificationViewed,
+    parameters: {
+      'type': 'support_reply',
+    },
+  );
+  await showBlurredModalBottomSheet(
+    sheet: SheetName.viewNotification,
+    context: context,
+    builder: (_) => ViewNotificationSheet(
+      title: 'notificationSupportReplyTitle'.tr(),
+      bodyTitle: 'supportReplyText'.tr(),
+      body: supportReply.text,
+      originalMessage: supportReply.originalMessage,
+      date: supportReply.sentAt,
+      sentAt: supportReply.sentAt,
+      onDeletePressed: () => deleteSupportReply(
+        context,
+        supportReply: supportReply,
+        onDeleted: onDeleted,
+      ),
     ),
-  ),
-);
+  );
+}
 
 /// Opens a published announcement in the current app language
 Future<void> openAnnouncementSheet(
   BuildContext context, {
   required Announcement announcement,
 }) async {
+  track(
+    AnalyticsEvent.notificationViewed,
+    parameters: {
+      'type': 'announcement',
+    },
+  );
   final translation = announcement.forLanguage(
     context.locale.languageCode,
   );
 
   await showBlurredModalBottomSheet(
+    sheet: SheetName.viewNotification,
     context: context,
     builder: (_) => ViewNotificationSheet(
       title: translation.title,
@@ -96,6 +122,12 @@ Future<void> deleteDailySummary(
   );
 
   if (success) {
+    track(
+      AnalyticsEvent.notificationDeleted,
+      parameters: {
+        'type': 'daily_summary',
+      },
+    );
     onDeleted?.call(dailySummary.id);
   } else if (context.mounted) {
     showSnackbar(
@@ -117,6 +149,12 @@ Future<void> deleteSupportReply(
   );
 
   if (success) {
+    track(
+      AnalyticsEvent.notificationDeleted,
+      parameters: {
+        'type': 'support_reply',
+      },
+    );
     onDeleted?.call(supportReply.id);
   } else if (context.mounted) {
     showSnackbar(

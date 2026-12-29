@@ -12,11 +12,11 @@ import '../../../../models/notification/notification_settings.dart';
 import '../../../../services/firebase_service.dart';
 import '../../../../services/notification_service.dart';
 import '../../../../theme/extensions.dart';
-import '../../../../util/analytics.dart';
 import '../../../../util/date_time.dart';
 import '../../../../util/null_state.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/timezone.dart';
+import '../../../../util/tracking.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../../widgets/time_sheet.dart';
 
@@ -209,11 +209,12 @@ class NotificationsController
     ];
 
     for (final (:preference, :change) in changes) {
-      unawaited(
-        firebase.analytics.record(
-          AnalyticsEvent.notificationPreferenceChanged,
-          parameters: {'preference': preference, 'change': change},
-        ),
+      track(
+        AnalyticsEvent.notificationPreferenceChanged,
+        parameters: {
+          'preference': preference,
+          'change': change,
+        },
       );
     }
   }
@@ -326,6 +327,7 @@ class NotificationsController
     );
 
     await showBlurredModalBottomSheet(
+      sheet: SheetName.time,
       context: context,
       builder: (sheetContext) => TimeSheet(
         subtitle: 'notificationsWeighReminderTimeSubtitle'.tr(),
@@ -377,6 +379,7 @@ class NotificationsController
     );
 
     await showBlurredModalBottomSheet(
+      sheet: SheetName.time,
       context: context,
       builder: (sheetContext) => TimeSheet(
         subtitle: 'notificationsDailySummaryTimeSubtitle'.tr(),

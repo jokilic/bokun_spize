@@ -8,8 +8,10 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../models/weight_track/weight_track.dart';
 import '../../services/firebase_service.dart';
+import '../../util/crashlytics.dart';
 import '../../util/null_state.dart';
 import '../../util/snackbars.dart';
+import '../../util/tracking.dart';
 import '../../util/weight_track.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import 'widgets/weights_add_weight_sheet.dart';
@@ -139,6 +141,12 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
       return;
     }
 
+    track(
+      AnalyticsEvent.weightHistoryLoaded,
+      parameters: {
+        'page': 'initial',
+      },
+    );
     // A shorter result already covers the entire collection
     if (tracks.length == initialWeightTracksPageSize) {
       historyBoundary = (dateTime: tracks.last.dateTime, id: tracks.last.id);
@@ -173,13 +181,25 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
           return;
         }
 
+        track(
+          AnalyticsEvent.weightHistoryLoaded,
+          parameters: {
+            'page': 'older',
+          },
+        );
         // Remember empty dates too so widening the range never rereads them
         historyBoundary = (dateTime: start, id: null);
         updateState(
           weightTracks: mergeWeightTracks([...tracks, ...value.weightTracks]),
         );
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'weight_history',
+      );
+
       log(
         'Fetching weight history failed',
         error: error,
@@ -213,6 +233,9 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     );
 
     if (success) {
+      track(
+        AnalyticsEvent.weightAdded,
+      );
       updateState(
         weightTracks: mergeWeightTracks([...value.weightTracks, newWeightTrack]),
       );
@@ -238,6 +261,9 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     );
 
     if (success) {
+      track(
+        AnalyticsEvent.weightDeleted,
+      );
       final remaining = value.weightTracks.where((entry) => entry.id != weightTrack.id).toList();
       // Removing the last loaded entry can leave older measurements outside the known range
       if (remaining.isEmpty && historyBoundary != null) {
@@ -264,6 +290,7 @@ class WeightsController extends ValueNotifier<({List<WeightTrack> weightTracks, 
     required double initialWeight,
     required String weightTrackId,
   }) async => showBlurredModalBottomSheet(
+    sheet: SheetName.weightsAddWeight,
     context: context,
     builder: (sheetContext) => WeightsAddWeightSheet(
       key: ValueKey(weightTrackId),

@@ -1,10 +1,8 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] App purchases
-    - [ ] Analytics for purchases
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
-- [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)
+- [ ] Go through the app and make sure every button press has a vibration (e.g. I think there are a couple missing in newly implemented Paywall)
 - [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database
 - [ ] Firebase App Check

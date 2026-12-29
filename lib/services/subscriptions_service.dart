@@ -12,6 +12,7 @@ import '../models/plus_offer.dart';
 import '../models/plus_subscription.dart';
 import '../util/crashlytics.dart';
 import '../util/null_state.dart';
+import '../util/tracking.dart';
 import '../util/typedefs.dart';
 import 'firebase_service.dart';
 
@@ -108,6 +109,11 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
     /// Reject empty keys and prevent `Test Store` use outside `debug` builds
     if (apiKey.isEmpty || (!kDebugMode && apiKey.startsWith('test_'))) {
+      reportHandledError(
+        error: StateError('Invalid billing configuration'),
+        stackTrace: StackTrace.current,
+        reason: 'billing_configuration',
+      );
       return;
     }
 
@@ -158,6 +164,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
 
     isAvailable = false;
+    activeUid = null;
     accountRevision++;
 
     updateState(
@@ -405,7 +412,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
           );
 
           eligible = results[product.identifier]?.status == IntroEligibilityStatus.introEligibilityStatusEligible;
-        } on PlatformException {
+        } on PlatformException catch (error, stackTrace) {
+          reportHandledError(
+            error: error,
+            stackTrace: stackTrace,
+            reason: 'intro_offer_eligibility',
+          );
+
           /// Keep regular checkout available if Apple eligibility cannot be confirmed
         }
       }
@@ -530,6 +543,24 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   }) {
     if (isDisposed) {
       return;
+    }
+
+    /// Include deferred access changes without counting refreshes as new purchases
+    if (activeUid != null && status != null && status != value.status && status != SubscriptionStatus.unknown) {
+      track(
+        AnalyticsEvent.subscriptionStatusChanged,
+        parameters: {
+          'status': status.name,
+        },
+      );
+      if (status == SubscriptionStatus.unavailable) {
+        track(
+          AnalyticsEvent.subscriptionCheckUnavailable,
+          parameters: {
+            'source': 'billing',
+          },
+        );
+      }
     }
 
     /// Only entitlement updates replace the billing details and expiry timer

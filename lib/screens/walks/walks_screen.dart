@@ -16,8 +16,10 @@ import '../../util/date_time.dart';
 import '../../util/dependencies.dart';
 import '../../util/spacing.dart';
 import '../../util/steps_with_date.dart';
+import '../../util/tracking.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
+import '../account/sheets/paywall/paywall_controller.dart';
 import '../account/sheets/paywall/paywall_sheet.dart';
 import 'walks_controller.dart';
 import 'widgets/walks_app_bar.dart';
@@ -240,10 +242,20 @@ class _WalksScreenState extends State<WalksScreen> {
                     /// Open the paywall for a locked range
                     if (showPaywall) {
                       showBlurredModalBottomSheet<bool>(
+                        sheet: SheetName.paywall,
                         context: context,
-                        builder: (_) => PaywallSheet(),
+                        builder: (_) => const PaywallSheet(source: PaywallSource.walks),
                       );
                       return;
+                    }
+
+                    if (calendarDays != newWalksCalendarDays) {
+                      track(
+                        AnalyticsEvent.walksRangeChanged,
+                        parameters: {
+                          'range': newWalksCalendarDays.toString(),
+                        },
+                      );
                     }
 
                     /// Save the available range

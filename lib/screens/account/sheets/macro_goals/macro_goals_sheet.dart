@@ -10,6 +10,7 @@ import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/spacing.dart';
+import '../../../../util/tracking.dart';
 import '../../../../util/typedefs.dart';
 import '../../../../widgets/animated_digit_widget.dart';
 
@@ -69,6 +70,8 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
   /// Updates whether all daily macro values can be saved
   void updateValidated() => validated = (activeCalories ?? 0) > 0 && (activeProtein ?? 0) > 0 && (activeCarbs ?? 0) > 0 && (activeFat ?? 0) > 0;
 
+  var hasCustomizedGoals = false;
+
   /// Recalculates all daily macro values for the selected calorie target
   bool updateCalories(double newCalories) {
     final newDailyMacroValues = widget.calculateDailyMacroValues(newCalories);
@@ -77,6 +80,12 @@ class _MacroGoalsSheetState extends State<MacroGoalsSheet> {
       return false;
     }
 
+    if (!hasCustomizedGoals) {
+      track(
+        AnalyticsEvent.macroGoalsCustomized,
+      );
+      hasCustomizedGoals = true;
+    }
     setState(() {
       activeCalories = newDailyMacroValues!.calories;
       activeProtein = newDailyMacroValues.protein;

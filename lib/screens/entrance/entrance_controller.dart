@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/firebase_service.dart';
+import '../../util/crashlytics.dart';
 import '../../util/email.dart';
 
 class EntranceController
@@ -160,7 +161,13 @@ class EntranceController
         email: email,
         password: password,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'email_sign_in',
+      );
+
       log(
         'Email sign in failed',
         error: error,
@@ -201,7 +208,13 @@ class EntranceController
       return await firebase.sendPasswordResetEmail(
         email: email,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'password_reset',
+      );
+
       log(
         'Password reset email failed',
         error: error,
@@ -246,7 +259,13 @@ class EntranceController
         password: password,
         name: name,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'email_registration',
+      );
+
       log(
         'Email registration failed',
         error: error,
@@ -282,7 +301,13 @@ class EntranceController
 
     try {
       return await firebase.signInWithGoogle();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'google_sign_in',
+      );
+
       log(
         'Google sign in failed',
         error: error,
@@ -318,7 +343,13 @@ class EntranceController
 
     try {
       return await firebase.signInWithApple();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'apple_sign_in',
+      );
+
       log(
         'Apple sign in failed',
         error: error,

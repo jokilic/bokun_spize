@@ -8,6 +8,8 @@ import 'package:image/image.dart' as img;
 
 import 'blur_hash.dart';
 
+import 'crashlytics.dart';
+
 /// Returns a supported file extension for a meal image
 String mealImageExtension(File imageFile) {
   final fileName = imageFile.path.split('/').last;
@@ -38,7 +40,13 @@ Future<String?> generateMealImageBlurHash(File imageFile) async {
     return await Isolate.run(
       () => encodeMealImageBlurHashFile(imagePath),
     );
-  } catch (error) {
+  } catch (error, stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'meal_image',
+    );
+
     if (kDebugMode) {
       log(
         'Generating meal image BlurHash failed',

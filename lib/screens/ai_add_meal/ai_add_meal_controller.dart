@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -7,13 +6,12 @@ import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/analytics_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../theme/extensions.dart';
-import '../../util/analytics.dart';
 import '../../util/date_time.dart';
 import '../../util/null_state.dart';
 import '../../util/path.dart';
+import '../../util/tracking.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
 import '../../widgets/time_sheet.dart';
@@ -24,11 +22,9 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
   ///
 
   final SpeechToTextService speechToText;
-  final AnalyticsService analytics;
 
   AIAddMealController({
     required this.speechToText,
-    required this.analytics,
   }) : super(
          (
            validation: false,
@@ -195,19 +191,18 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
 
     triggerValidation();
 
-    unawaited(
-      analytics.record(
-        AnalyticsEvent.mealPhotoAdded,
-        parameters: {
-          'source': source.name,
-          'surface': VoiceInputSurface.aiMeal.eventValue,
-        },
-      ),
+    track(
+      AnalyticsEvent.mealPhotoAdded,
+      parameters: {
+        'source': source.name,
+        'surface': VoiceInputSurface.aiMeal.eventValue,
+      },
     );
   }
 
   /// Opens [CalendarSheet] and updates the selected `date`
   Future<void> updateDateViaPicker(BuildContext context) async => showBlurredModalBottomSheet(
+    sheet: SheetName.calendar,
     context: context,
     builder: (context) => CalendarSheet(
       showConfirmButton: true,
@@ -225,6 +220,7 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
 
   /// Opens [TimeSheet] and updates the selected `date`
   Future<void> updateTimeViaPicker(BuildContext context) async => showBlurredModalBottomSheet(
+    sheet: SheetName.time,
     context: context,
     builder: (context) => TimeSheet(
       subtitle: 'timeOfNewMeal'.tr(),

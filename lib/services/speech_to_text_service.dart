@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
@@ -6,24 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../constants/durations.dart';
-import '../util/analytics.dart';
+import '../util/crashlytics.dart';
 import '../util/speech_transcript.dart';
-import 'analytics_service.dart';
+import '../util/tracking.dart';
 
 class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bool available, bool isListening})> {
   ///
   /// CONSTRUCTOR
   ///
 
-  final AnalyticsService analytics;
-
-  SpeechToTextService({
-    required this.analytics,
-  }) : super((
-         speechToText: null,
-         available: false,
-         isListening: false,
-       ));
+  SpeechToTextService()
+    : super((
+        speechToText: null,
+        available: false,
+        isListening: false,
+      ));
 
   ///
   /// VARIABLES
@@ -31,6 +27,7 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
 
   VoiceInputSurface? activeAnalyticsSurface;
   var hasRecognizedSpeech = false;
+  var startRecorded = false;
   var isStopping = false;
 
   ///
@@ -48,6 +45,15 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
           switch (status) {
             /// Speech recognition begins
             case SpeechToText.listeningStatus:
+              if (!startRecorded && activeAnalyticsSurface != null) {
+                startRecorded = true;
+                track(
+                  AnalyticsEvent.voiceInputStarted,
+                  parameters: {
+                    'surface': activeAnalyticsSurface!.eventValue,
+                  },
+                );
+              }
               updateState(
                 isListening: true,
               );
@@ -66,14 +72,30 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
           }
         },
         onError: (error) {
+          /// Ignore repeated or late callbacks after the session has ended
+          if (activeAnalyticsSurface == null) {
+            return;
+          }
           finishVoiceInput(
             outcome: switch (error.errorMsg) {
               'error_no_match' || 'error_speech_timeout' => 'empty',
               'error_request_cancelled' => 'cancelled',
+              'error_permission' || 'error_insufficient_permissions' => 'denied',
               _ => 'error',
             },
           );
           if (error.errorMsg != 'error_no_match' && error.errorMsg != 'error_speech_timeout' && error.errorMsg != 'error_request_cancelled') {
+            if (error.errorMsg == 'error_permission' || error.errorMsg == 'error_insufficient_permissions') {
+              track(
+                AnalyticsEvent.voicePermissionDenied,
+              );
+            } else {
+              reportHandledError(
+                error: error,
+                stackTrace: StackTrace.current,
+                reason: 'speech_recognition',
+              );
+            }
             log(
               'Speech recognition failed',
               error: error.errorMsg,
@@ -90,7 +112,22 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
         speechToText: speechToText,
         available: available,
       );
-    } catch (error) {
+      if (!available) {
+        final permitted = await speechToText.hasPermission;
+        track(
+          permitted ? AnalyticsEvent.voiceInitializationFailed : AnalyticsEvent.voicePermissionDenied,
+        );
+      }
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'initialize_speech',
+      );
+      track(
+        AnalyticsEvent.voiceInitializationFailed,
+      );
+
       log(
         'Initializing speech recognition failed',
         error: error is PlatformException ? error.code : error.runtimeType,
@@ -107,19 +144,18 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
     final speech = value.speechToText;
 
     if (speech == null || !value.available) {
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.voiceInputFinished,
-          parameters: {
-            'surface': surface.eventValue,
-            'outcome': 'unavailable',
-          },
-        ),
+      track(
+        AnalyticsEvent.voiceInputFinished,
+        parameters: {
+          'surface': surface.eventValue,
+          'outcome': 'unavailable',
+        },
       );
       return;
     }
 
     finishVoiceInput();
+    startRecorded = false;
     activeAnalyticsSurface = surface;
     hasRecognizedSpeech = false;
     final transcript = SpeechTranscript();
@@ -151,7 +187,15 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
       updateState(
         isListening: speech.isListening,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      if (activeAnalyticsSurface != null) {
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'start_speech',
+        );
+      }
+
       finishVoiceInput(
         outcome: 'error',
       );
@@ -172,14 +216,12 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
 
     activeAnalyticsSurface = null;
 
-    unawaited(
-      analytics.record(
-        AnalyticsEvent.voiceInputFinished,
-        parameters: {
-          'surface': surface.eventValue,
-          'outcome': outcome ?? (hasRecognizedSpeech ? 'recognized' : 'empty'),
-        },
-      ),
+    track(
+      AnalyticsEvent.voiceInputFinished,
+      parameters: {
+        'surface': surface.eventValue,
+        'outcome': outcome ?? (hasRecognizedSpeech ? 'recognized' : 'empty'),
+      },
     );
   }
 
@@ -197,7 +239,15 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
       updateState(
         isListening: false,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      if (activeAnalyticsSurface != null) {
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'stop_speech',
+        );
+      }
+
       finishVoiceInput(
         outcome: 'error',
       );

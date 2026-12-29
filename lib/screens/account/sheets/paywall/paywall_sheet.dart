@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
@@ -22,11 +21,17 @@ import 'paywall_controller.dart';
 import 'widgets/paywall_list_tile.dart';
 
 class PaywallSheet extends WatchingStatefulWidget {
+  final PaywallSource source;
+
+  const PaywallSheet({required this.source});
+
   @override
   State<PaywallSheet> createState() => PaywallSheetState();
 }
 
 class PaywallSheetState extends State<PaywallSheet> {
+  /// Each sheet owns its source and lifetime even during overlapping route transitions
+  late final PaywallController controller;
   final restorePurchasesRecognizer = TapGestureRecognizer();
   final subscriptionSettingsRecognizer = TapGestureRecognizer();
 
@@ -34,35 +39,21 @@ class PaywallSheetState extends State<PaywallSheet> {
   void initState() {
     super.initState();
 
-    final controller = registerIfNotInitialized<PaywallController>(
-      () => PaywallController(
-        subscriptions: getIt.get<SubscriptionsService>(),
-      ),
-      afterRegister: (controller) => controller.init(),
-    );
+    controller = PaywallController(
+      source: widget.source,
+      subscriptions: getIt.get<SubscriptionsService>(),
+    )..init();
 
-    subscriptionSettingsRecognizer.onTap = () => openSubscriptionSettings(
-      subscriptionsUrl: controller.platformSubscriptionsUrl,
-    );
+    subscriptionSettingsRecognizer.onTap = () => controller.launchManagement({controller.platformSubscriptionsUrl});
   }
 
   @override
   void dispose() {
     restorePurchasesRecognizer.dispose();
     subscriptionSettingsRecognizer.dispose();
-    unRegisterIfNotDisposed<PaywallController>();
+    controller.dispose();
 
     super.dispose();
-  }
-
-  /// Opens subscription management in the platform's store
-  Future<void> openSubscriptionSettings({
-    required String subscriptionsUrl,
-  }) async {
-    await launchUrl(
-      Uri.parse(subscriptionsUrl),
-      mode: LaunchMode.externalApplication,
-    );
   }
 
   /// Closes the sheet on activation or shows billing feedback once per action
@@ -260,9 +251,7 @@ class PaywallSheetState extends State<PaywallSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = getIt.get<PaywallController>();
-
-    final state = watchIt<PaywallController>().value;
+    final state = watch(controller).value;
     final subscriptions = watchIt<SubscriptionsService>();
 
     final accountRevision = subscriptions.accountRevision;
@@ -542,7 +531,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                   onPressed: actionDisabled
                                       ? null
                                       : canRetry
-                                      ? controller.loadPackage
+                                      ? () => controller.loadPackage(retry: true)
                                       : () => handleBillingAction(
                                           context,
                                           action: isSubscribed

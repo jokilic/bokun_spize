@@ -21,6 +21,7 @@ import '../../../util/typedefs.dart';
 import '../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../widgets/navigation_bar_widget.dart';
 import '../account_controller.dart';
+import '../sheets/paywall/paywall_controller.dart';
 import '../sheets/paywall/paywall_sheet.dart';
 import 'account_app_bar.dart';
 import 'account_list_tile.dart';
@@ -125,8 +126,9 @@ class AccountContent extends WatchingWidget {
                 AccountListTile(
                   animationDelay: BokunSpizeDurations.stateTransitionStagger,
                   onPressed: () => showBlurredModalBottomSheet(
+                    sheet: SheetName.paywall,
                     context: context,
-                    builder: (_) => PaywallSheet(),
+                    builder: (_) => const PaywallSheet(source: PaywallSource.account),
                   ),
                   icon: PhosphorIconsBold.sparkle,
                   iconBackgroundColor: context.colors.protein,

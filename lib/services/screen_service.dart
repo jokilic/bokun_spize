@@ -1,13 +1,10 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/account/account_screen.dart';
 import '../screens/meals/meals_screen.dart';
 import '../screens/walks/walks_screen.dart';
 import '../screens/weights/weights_screen.dart';
-import '../util/analytics.dart';
-import 'analytics_service.dart';
+import '../util/tracking.dart';
 
 enum MainScreenItem {
   meals,
@@ -21,15 +18,32 @@ class ScreenService extends ValueNotifier<MainScreenItem> {
   /// CONSTRUCTOR
   ///
 
-  final AnalyticsService analytics;
-
-  ScreenService({
-    required this.analytics,
-  }) : super(MainScreenItem.meals);
+  ScreenService() : super(MainScreenItem.meals);
 
   ///
   /// METHODS
   ///
+
+  var tabsVisible = false;
+
+  /// Record the current tab once the signed-in navigation is mounted
+  void startTrackingTabs() {
+    tabsVisible = true;
+    recordTabView();
+  }
+
+  /// Stop counting navigation requests while the entrance screen is visible
+  void stopTrackingTabs() => tabsVisible = false;
+
+  /// Record only the selected destination, including a notification launch
+  void recordTabView() {
+    track(
+      AnalyticsEvent.primaryTabViewed,
+      parameters: {
+        'tab': value.name,
+      },
+    );
+  }
 
   /// Triggered when the user presses navigation bar
   void changeNavigationBarItem(
@@ -44,15 +58,8 @@ class ScreenService extends ValueNotifier<MainScreenItem> {
     /// Update `state`
     value = item;
 
-    if (trackView) {
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.primaryTabViewed,
-          parameters: {
-            'tab': item.name,
-          },
-        ),
-      );
+    if (trackView && tabsVisible) {
+      recordTabView();
     }
   }
 

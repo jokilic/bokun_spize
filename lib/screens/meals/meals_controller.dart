@@ -12,16 +12,15 @@ import 'package:uuid/uuid.dart';
 import '../../models/meal/ai_meal_quota_error.dart';
 import '../../models/meal/meal.dart';
 import '../../models/meal/meal_metadata.dart';
-import '../../services/analytics_service.dart';
 import '../../services/firebase_service.dart';
 import '../../services/storage_service.dart';
 import '../../theme/extensions.dart';
-import '../../util/analytics.dart';
 import '../../util/crashlytics.dart';
 import '../../util/date_time.dart';
 import '../../util/null_state.dart';
 import '../../util/parse.dart';
 import '../../util/snackbars.dart';
+import '../../util/tracking.dart';
 import '../../util/typedefs.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
@@ -34,13 +33,11 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
   ///
 
   final FirebaseService firebase;
-  final AnalyticsService analytics;
   final StorageService storage;
   String languageCode;
 
   MealsController({
     required this.firebase,
-    required this.analytics,
     required this.storage,
     required this.languageCode,
   }) : super((
@@ -174,13 +171,12 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
   /// Opens [CalendarSheet] and updates the selected `date`
   Future<void> updateDateViaPicker(BuildContext context) async {
-    unawaited(
-      analytics.record(
-        AnalyticsEvent.mealCalendarUsed,
-      ),
+    track(
+      AnalyticsEvent.mealCalendarUsed,
     );
 
     return showBlurredModalBottomSheet(
+      sheet: SheetName.calendar,
       context: context,
       builder: (context) => CalendarSheet(
         showConfirmButton: false,
@@ -209,14 +205,16 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     final newMealId = const Uuid().v1();
     final aiAddMealOpenedNumber = storage.incrementAIAddMealOpenedNumber();
 
-    unawaited(
-      analytics.logAddMealOpened(
-        MealAnalyticsMethod.ai,
-      ),
+    track(
+      AnalyticsEvent.addMealOpened,
+      parameters: {
+        'method': MealAnalyticsMethod.ai.name,
+      },
     );
 
     /// Show [AIAddMealScreen] for adding `AI meal`
     final result = await showBlurredModalBottomSheet<AIMealResult>(
+      sheet: SheetName.aiAddMeal,
       context: context,
       builder: (context) => AIAddMealScreen(
         mealId: newMealId,
@@ -225,17 +223,24 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     );
 
     /// Sheet was dismissed, do nothing
-    if (result == null || !context.mounted || uid != firebase.auth.currentUser?.uid) {
-      return;
-    }
-
-    unawaited(
-      analytics.record(
-        AnalyticsEvent.mealSubmitted,
+    if (result == null) {
+      track(
+        AnalyticsEvent.mealCreationAbandoned,
         parameters: {
           'method': MealAnalyticsMethod.ai.name,
         },
-      ),
+      );
+      return;
+    }
+    if (!context.mounted || uid != firebase.auth.currentUser?.uid) {
+      return;
+    }
+
+    track(
+      AnalyticsEvent.mealSubmitted,
+      parameters: {
+        'method': MealAnalyticsMethod.ai.name,
+      },
     );
 
     /// Submit meal returned from [AIAddMealScreen]
@@ -272,6 +277,21 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         );
       }
     } on AIMealAccessError catch (error) {
+      final unavailable = error == AIMealAccessError.unavailable;
+      track(
+        unavailable ? AnalyticsEvent.subscriptionCheckUnavailable : AnalyticsEvent.aiAccessDenied,
+        parameters: {
+          'source': 'submission',
+        },
+      );
+      track(
+        AnalyticsEvent.mealSaveFailed,
+        parameters: {
+          'method': MealAnalyticsMethod.ai.name,
+          'reason': (unavailable ? MealSaveFailure.request : MealSaveFailure.quota).eventValue,
+        },
+      );
+
       /// Skip access feedback if the screen closed or the signed-in user changed
       if (!context.mounted || uid != firebase.auth.currentUser?.uid) {
         return;
@@ -289,11 +309,12 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       );
     } on AIMealQuotaError catch (error) {
       /// Log the quota failure even if the screen has closed
-      unawaited(
-        analytics.logMealSaveFailed(
-          MealAnalyticsMethod.ai,
-          MealSaveFailure.quota,
-        ),
+      track(
+        AnalyticsEvent.mealSaveFailed,
+        parameters: {
+          'method': MealAnalyticsMethod.ai.name,
+          'reason': MealSaveFailure.quota.eventValue,
+        },
       );
 
       if (!context.mounted) {
@@ -328,11 +349,12 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
     /// Trigger validation and return if fail
     if (!isValidAIMealResult(result)) {
-      unawaited(
-        analytics.logMealSaveFailed(
-          MealAnalyticsMethod.ai,
-          MealSaveFailure.validation,
-        ),
+      track(
+        AnalyticsEvent.mealSaveFailed,
+        parameters: {
+          'method': MealAnalyticsMethod.ai.name,
+          'reason': MealSaveFailure.validation.eventValue,
+        },
       );
 
       return false;
@@ -361,11 +383,12 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
       );
 
       if (!loadingMealWritten) {
-        unawaited(
-          analytics.logMealSaveFailed(
-            MealAnalyticsMethod.ai,
-            MealSaveFailure.persistence,
-          ),
+        track(
+          AnalyticsEvent.mealSaveFailed,
+          parameters: {
+            'method': MealAnalyticsMethod.ai.name,
+            'reason': MealSaveFailure.persistence.eventValue,
+          },
         );
 
         return false;
@@ -380,11 +403,12 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         'Adding AI meal failed',
         error: error,
       );
-      unawaited(
-        analytics.logMealSaveFailed(
-          MealAnalyticsMethod.ai,
-          MealSaveFailure.persistence,
-        ),
+      track(
+        AnalyticsEvent.mealSaveFailed,
+        parameters: {
+          'method': MealAnalyticsMethod.ai.name,
+          'reason': MealSaveFailure.persistence.eventValue,
+        },
       );
 
       return false;
@@ -399,23 +423,38 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     saveTimer.stop();
 
     if (outcome.failure case final failure?) {
-      unawaited(
-        analytics.logMealSaveFailed(
-          MealAnalyticsMethod.ai,
-          failure,
-        ),
+      track(
+        AnalyticsEvent.mealSaveFailed,
+        parameters: {
+          'method': MealAnalyticsMethod.ai.name,
+          'reason': failure.eventValue,
+        },
       );
       return false;
     }
 
-    if (!outcome.pending) {
-      unawaited(
-        analytics.logMealSaved(
-          MealAnalyticsMethod.ai,
-          duration: saveTimer.elapsed,
-          hasPhoto: result.imageFile != null,
-          generation: outcome.metrics,
-        ),
+    if (outcome.pending) {
+      /// The backend already owns this request, so do not count another saved meal
+      track(
+        AnalyticsEvent.mealSavePending,
+        parameters: {
+          'method': MealAnalyticsMethod.ai.name,
+        },
+      );
+    } else {
+      track(
+        AnalyticsEvent.mealSaved,
+        parameters: {
+          'method': MealAnalyticsMethod.ai.name,
+          'duration_ms': saveTimer.elapsedMilliseconds,
+          'has_photo': result.imageFile != null ? 1 : 0,
+          if (outcome.metrics case final generation?) ...{
+            'ai_model': generation.model,
+            'ai_generation_ms': generation.durationMs,
+            'ai_backend_ms': generation.backendDurationMs,
+            'food_count': generation.foodCount,
+          },
+        },
       );
     }
 
@@ -436,11 +475,17 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     final mealId = isEditingMeal ? passedMeal.id : const Uuid().v1();
 
     if (isAddingMeal) {
-      unawaited(analytics.logAddMealOpened(MealAnalyticsMethod.manual));
+      track(
+        AnalyticsEvent.addMealOpened,
+        parameters: {
+          'method': MealAnalyticsMethod.manual.name,
+        },
+      );
     }
 
     /// Show [ManualAddMealScreen]
     final result = await showBlurredModalBottomSheet<ManualMealResult>(
+      sheet: SheetName.manualAddMeal,
       context: context,
       builder: (sheetContext) => ManualAddMealScreen(
         mealId: mealId,
@@ -458,17 +503,23 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
     /// Sheet was dismissed, do nothing
     if (result == null) {
+      if (isAddingMeal) {
+        track(
+          AnalyticsEvent.mealCreationAbandoned,
+          parameters: {
+            'method': MealAnalyticsMethod.manual.name,
+          },
+        );
+      }
       return;
     }
 
     if (isAddingMeal) {
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.mealSubmitted,
-          parameters: {
-            'method': MealAnalyticsMethod.manual.name,
-          },
-        ),
+      track(
+        AnalyticsEvent.mealSubmitted,
+        parameters: {
+          'method': MealAnalyticsMethod.manual.name,
+        },
       );
     }
 
@@ -489,18 +540,23 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     saveTimer.stop();
 
     if (success && isAddingMeal) {
-      unawaited(
-        analytics.logMealSaved(
-          MealAnalyticsMethod.manual,
-          duration: saveTimer.elapsed,
-          hasPhoto: result.imageFile != null || result.imageStoragePath != null,
-        ),
+      track(
+        AnalyticsEvent.mealSaved,
+        parameters: {
+          'method': MealAnalyticsMethod.manual.name,
+          'duration_ms': saveTimer.elapsedMilliseconds,
+          'has_photo': result.imageFile != null || result.imageStoragePath != null ? 1 : 0,
+        },
       );
     } else if (success && isCopyingMeal) {
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.mealCopied,
-        ),
+      track(
+        AnalyticsEvent.mealCopied,
+      );
+    }
+
+    if (!success && isCopyingMeal) {
+      track(
+        AnalyticsEvent.mealCopyFailed,
       );
     }
 
@@ -526,11 +582,12 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     /// Tracks failures in the manual creation funnel
     void recordFailure(MealSaveFailure failure) {
       if (!isCopyingMeal) {
-        unawaited(
-          analytics.logMealSaveFailed(
-            MealAnalyticsMethod.manual,
-            failure,
-          ),
+        track(
+          AnalyticsEvent.mealSaveFailed,
+          parameters: {
+            'method': MealAnalyticsMethod.manual.name,
+            'reason': failure.eventValue,
+          },
         );
       }
     }
@@ -632,10 +689,18 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
     required ManualMealResult result,
     required Meal passedMeal,
   }) async {
+    /// Count failed edits separately from cleanup after a committed edit
+    bool failedEdit() {
+      track(
+        AnalyticsEvent.mealEditFailed,
+      );
+      return false;
+    }
+
     final dateTime = result.dateTime;
 
     if (dateTime == null) {
-      return false;
+      return failedEdit();
     }
 
     try {
@@ -657,16 +722,14 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
           mealDateTime: dateTime,
         );
 
-        if (mealUpdated) {
-          unawaited(
-            analytics.record(
-              AnalyticsEvent.mealEdited,
-            ),
-          );
-          updateDate(dateTime);
+        if (!mealUpdated) {
+          return failedEdit();
         }
-
-        return mealUpdated;
+        track(
+          AnalyticsEvent.mealEdited,
+        );
+        updateDate(dateTime);
+        return true;
       }
 
       final outcome = await processManualMeal(
@@ -676,7 +739,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
 
       /// Keep the original `meal` intact if the replacement image fails to upload
       if (!outcome.success) {
-        return false;
+        return failedEdit();
       }
 
       final mealUpdated = await firebase.updateMeal(
@@ -684,27 +747,25 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         isEdit: true,
       );
 
-      if (mealUpdated) {
-        unawaited(
-          analytics.record(
-            AnalyticsEvent.mealEdited,
-          ),
-        );
-        updateDate(
-          outcome.meal.mealDateTime,
-        );
-
-        /// Clean up removed or replaced images only after the edited meal is saved
-        final previousImageStoragePath = passedMeal.imageStoragePath;
-
-        if (previousImageStoragePath != null && previousImageStoragePath != outcome.meal.imageStoragePath) {
-          return await firebase.deleteMealImageIfUnused(
-            imageStoragePath: previousImageStoragePath,
-          );
-        }
+      if (!mealUpdated) {
+        return failedEdit();
       }
+      track(
+        AnalyticsEvent.mealEdited,
+      );
+      updateDate(
+        outcome.meal.mealDateTime,
+      );
 
-      return mealUpdated;
+      /// Clean up removed or replaced images only after the edited meal is saved
+      final previousImageStoragePath = passedMeal.imageStoragePath;
+
+      if (previousImageStoragePath != null && previousImageStoragePath != outcome.meal.imageStoragePath) {
+        return await firebase.deleteMealImageIfUnused(
+          imageStoragePath: previousImageStoragePath,
+        );
+      }
+      return true;
     } catch (error, stackTrace) {
       reportHandledError(
         error: error,
@@ -715,7 +776,7 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         'Updating manual meal failed',
         error: error,
       );
-      return false;
+      return failedEdit();
     }
   }
 

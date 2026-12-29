@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -9,14 +8,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/meal/food.dart';
 import '../../models/meal/meal.dart';
-import '../../services/analytics_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../theme/extensions.dart';
-import '../../util/analytics.dart';
 import '../../util/date_time.dart';
 import '../../util/format.dart';
 import '../../util/null_state.dart';
 import '../../util/path.dart';
+import '../../util/tracking.dart';
 import '../../widgets/add_food_sheet.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/calendar_sheet.dart';
@@ -29,13 +27,11 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
   ///
 
   final SpeechToTextService speechToText;
-  final AnalyticsService analytics;
   final Meal? passedMeal;
   final bool isCopyingMeal;
 
   ManualAddMealController({
     required this.speechToText,
-    required this.analytics,
     required this.passedMeal,
     required this.isCopyingMeal,
   }) : super(
@@ -175,6 +171,12 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
 
   /// Removes the current image from the form before saving or choosing a replacement
   void removeImage() {
+    track(
+      AnalyticsEvent.mealPhotoRemoved,
+      parameters: {
+        'method': 'manual',
+      },
+    );
     updateState(
       imageFile: null,
       imageStoragePath: null,
@@ -294,14 +296,12 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
       imageFile: imageFile,
     );
     triggerValidation();
-    unawaited(
-      analytics.record(
-        AnalyticsEvent.mealPhotoAdded,
-        parameters: {
-          'source': source.name,
-          'surface': VoiceInputSurface.manualMeal.eventValue,
-        },
-      ),
+    track(
+      AnalyticsEvent.mealPhotoAdded,
+      parameters: {
+        'source': source.name,
+        'surface': VoiceInputSurface.manualMeal.eventValue,
+      },
     );
   }
 
@@ -312,6 +312,7 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
   }) async {
     /// Show [AddFoodSheet] for adding `food`
     final result = await showBlurredModalBottomSheet<Food>(
+      sheet: SheetName.addFood,
       context: context,
       builder: (context) => AddFoodSheet(
         passedFood: passedFood,
@@ -350,6 +351,7 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
 
   /// Opens [CalendarSheet] and updates the selected `date`
   Future<void> updateDateViaPicker(BuildContext context) async => showBlurredModalBottomSheet(
+    sheet: SheetName.calendar,
     context: context,
     builder: (context) => CalendarSheet(
       showConfirmButton: true,
@@ -367,6 +369,7 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
 
   /// Opens [TimeSheet] and updates the selected `date`
   Future<void> updateTimeViaPicker(BuildContext context) async => showBlurredModalBottomSheet(
+    sheet: SheetName.time,
     context: context,
     builder: (context) => TimeSheet(
       subtitle: passedMeal != null && !isCopyingMeal ? 'manualAddMealTimeSheetEditSubtitle'.tr() : 'timeOfNewMeal'.tr(),

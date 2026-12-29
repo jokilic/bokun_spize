@@ -155,7 +155,6 @@ Future<void> registerServices() async {
         storage: FirebaseStorage.instance,
         googleSignIn: GoogleSignIn.instance,
         cache: getIt.get<CacheService>(),
-        analytics: getIt.get<AnalyticsService>(),
       ),
       onCreated: (service) => service.init(),
     );
@@ -196,9 +195,7 @@ Future<void> registerServices() async {
   ///
   if (!getIt.isRegistered<SpeechToTextService>()) {
     getIt.registerLazySingleton(
-      () => SpeechToTextService(
-        analytics: getIt.get<AnalyticsService>(),
-      ),
+      SpeechToTextService.new,
     );
   }
 
@@ -207,9 +204,7 @@ Future<void> registerServices() async {
   ///
   if (!getIt.isRegistered<ScreenService>()) {
     getIt.registerLazySingleton(
-      () => ScreenService(
-        analytics: getIt.get<AnalyticsService>(),
-      ),
+      ScreenService.new,
     );
   }
 
@@ -225,7 +220,6 @@ Future<void> registerServices() async {
           firestore: FirebaseFirestore.instance,
           storage: getIt.get<StorageService>(),
           screen: getIt.get<ScreenService>(),
-          analytics: getIt.get<AnalyticsService>(),
           openedMessages: FirebaseMessaging.onMessageOpenedApp,
           openSystemSettingsCallback: openAppSettings,
         );

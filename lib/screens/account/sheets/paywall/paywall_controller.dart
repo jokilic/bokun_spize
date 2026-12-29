@@ -1,13 +1,17 @@
 import 'package:flutter/foundation.dart';
-import 'package:get_it/get_it.dart';
+import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../models/plus_offer.dart';
 import '../../../../services/subscriptions_service.dart';
+import '../../../../util/crashlytics.dart';
 import '../../../../util/null_state.dart';
+import '../../../../util/tracking.dart';
 import '../../../../util/typedefs.dart';
+
+enum PaywallSource { account, aiMeal, weights, walks }
 
 enum PaywallPackageStatus {
   loading,
@@ -25,14 +29,17 @@ enum PaywallFeedback {
   purchasePending,
 }
 
-class PaywallController extends ValueNotifier<PaywallState> implements Disposable {
+class PaywallController extends ValueNotifier<PaywallState> {
   ///
   /// CONSTRUCTOR
   ///
 
   final SubscriptionsService subscriptions;
+  final PaywallSource source;
+  final duration = Stopwatch();
 
   PaywallController({
+    required this.source,
     required this.subscriptions,
   }) : super((
          packageStatus: PaywallPackageStatus.empty,
@@ -46,6 +53,21 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
 
   /// Load `RevenueCat` when the sheet opens
   void init() {
+    duration.start();
+    track(
+      AnalyticsEvent.paywallOpened,
+      parameters: {
+        'source': source.name,
+      },
+    );
+    if (source == PaywallSource.aiMeal) {
+      track(
+        AnalyticsEvent.aiUpgradePrompted,
+        parameters: {
+          'source': source.name,
+        },
+      );
+    }
     subscriptions.addListener(syncPackage);
     syncPackage();
   }
@@ -56,7 +78,15 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
 
   /// Ignores pending billing updates after the sheet closes
   @override
-  void onDispose() {
+  void dispose() {
+    duration.stop();
+    track(
+      AnalyticsEvent.paywallClosed,
+      parameters: {
+        'source': source.name,
+        'duration_ms': duration.elapsedMilliseconds,
+      },
+    );
     subscriptions.removeListener(syncPackage);
     isDisposed = true;
     super.dispose();
@@ -83,6 +113,18 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   /// METHODS
   ///
 
+  /// Decode only valid RevenueCat codes so unrelated platform errors cannot break checkout
+  String billingFailureReason(Object error) {
+    if (error is! PlatformException) {
+      return 'request';
+    }
+    final code = int.tryParse(error.code);
+    if (code == null || code < 0 || code >= PurchasesErrorCode.values.length) {
+      return 'platform';
+    }
+    return PurchasesErrorHelper.getErrorCode(error).name;
+  }
+
   /// Load an offering only once per free session and discard previous account results
   void syncPackage() {
     if (subscriptions.currentStatus != SubscriptionStatus.free) {
@@ -101,12 +143,20 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   }
 
   /// Load `RevenueCat` package and update `state`
-  Future<void> loadPackage() async {
+  Future<void> loadPackage({bool retry = false}) async {
     /// Already loading or working, return
     if (isDisposed || value.isBillingInProgress || value.packageStatus == PaywallPackageStatus.loading) {
       return;
     }
 
+    if (retry) {
+      track(
+        AnalyticsEvent.paywallRetry,
+        parameters: {
+          'source': source.name,
+        },
+      );
+    }
     final revision = packageRevision;
 
     /// Update `state` to loading
@@ -119,26 +169,116 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
       /// Get package from `SubscriptionsService`
       final offer = await subscriptions.getAvailableOffer();
 
-      if (revision != packageRevision) {
+      if (isDisposed || revision != packageRevision) {
         return;
       }
 
-      /// Update `state`
+      if (offer == null) {
+        track(
+          AnalyticsEvent.paywallOfferFailed,
+          parameters: {
+            'source': source.name,
+            'reason': 'empty',
+          },
+        );
+        final error = StateError('Missing monthly package');
+        reportHandledError(
+          error: error,
+          stackTrace: StackTrace.current,
+          reason: 'paywall_offer_empty',
+          information: [
+            source.name,
+            billingFailureReason(error),
+          ],
+        );
+      } else {
+        track(
+          AnalyticsEvent.paywallOfferLoaded,
+          parameters: {
+            'source': source.name,
+            'product_id': offer.package.storeProduct.identifier,
+            'has_discount': offer.discount == null ? 0 : 1,
+          },
+        );
+      }
       updateState(
         packageStatus: offer == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
         offer: offer,
       );
     }
     /// Error happened, update `state`
-    catch (_) {
-      if (revision != packageRevision) {
+    catch (error, stackTrace) {
+      if (isDisposed || revision != packageRevision) {
         return;
       }
 
+      final failureReason = billingFailureReason(error);
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'paywall_offer',
+        information: [
+          source.name,
+          failureReason,
+        ],
+      );
+      track(
+        AnalyticsEvent.paywallOfferFailed,
+        parameters: {
+          'source': source.name,
+          'reason': failureReason,
+        },
+      );
       updateState(
         packageStatus: PaywallPackageStatus.error,
       );
     }
+  }
+
+  /// Report one outcome for the entire management action, including any store fallback
+  Future<bool> launchManagement(Set<String> links, {int? revision}) async {
+    Object? failure;
+    StackTrace? trace;
+    for (final link in links) {
+      if (isDisposed || revision != null && !isCurrentSubscriber(revision)) {
+        return false;
+      }
+      final url = Uri.tryParse(link);
+      if (url == null || url.scheme != 'https' || url.host.isEmpty) {
+        continue;
+      }
+
+      try {
+        if (await launchUrl(url, mode: LaunchMode.externalApplication)) {
+          track(
+            AnalyticsEvent.subscriptionManagementOpened,
+            parameters: {
+              'source': source.name,
+            },
+          );
+          return true;
+        }
+      } catch (error, stackTrace) {
+        failure = error;
+        trace = stackTrace;
+      }
+    }
+
+    track(
+      AnalyticsEvent.subscriptionManagementFailed,
+      parameters: {
+        'source': source.name,
+      },
+    );
+    reportHandledError(
+      error: failure ?? StateError('Store unavailable'),
+      stackTrace: trace ?? StackTrace.current,
+      reason: 'subscription_management',
+      information: [
+        source.name,
+      ],
+    );
+    return false;
   }
 
   /// Try the customer's link first, then the store that billed them
@@ -162,26 +302,10 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     );
 
     try {
-      /// Avoid launching the same store link twice
-      for (final link in {?plus.managementUrl, ?fallback}) {
-        if (!isCurrentSubscriber(revision)) {
-          return noFeedback;
-        }
-
-        final url = Uri.tryParse(link);
-        if (url == null || url.scheme != 'https' || url.host.isEmpty) {
-          continue;
-        }
-
-        try {
-          if (await launchUrl(url, mode: LaunchMode.externalApplication)) {
-            return noFeedback;
-          }
-        } catch (_) {
-          /// Continue to the store fallback if the platform rejects the link
-        }
+      final opened = await launchManagement({?plus.managementUrl, ?fallback}, revision: revision);
+      if (opened) {
+        return noFeedback;
       }
-
       return isCurrentSubscriber(revision)
           ? (
               isActive: false,
@@ -211,6 +335,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     /// Trigger package purchase with `feedback` updates
     return runBillingAction(
       () async => await subscriptions.purchasePackage(offer),
+      offer: offer,
       inactiveFeedback: PaywallFeedback.purchaseInactive,
       failureFeedback: PaywallFeedback.purchaseFailed,
     );
@@ -232,6 +357,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     Future<SubscriptionPurchaseResult> Function() action, {
     required PaywallFeedback inactiveFeedback,
     required PaywallFeedback failureFeedback,
+    PlusOffer? offer,
   }) async {
     /// Already working or disposed, return
     if (isDisposed || value.isBillingInProgress) {
@@ -246,12 +372,49 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
       isBillingInProgress: true,
     );
 
+    final product = offer?.package.storeProduct;
+    final parameters = <String, Object>{if (product != null) 'product_id': product.identifier};
+    track(
+      product == null ? AnalyticsEvent.restoreStarted : AnalyticsEvent.purchaseStarted,
+      parameters: {
+        'source': source.name,
+        ...parameters,
+      },
+    );
     try {
       final result = await action();
       if (revision != subscriptions.accountRevision) {
         return (isActive: false, feedback: null);
       }
 
+      if (product == null) {
+        track(
+          AnalyticsEvent.restoreCompleted,
+          parameters: {
+            'source': source.name,
+            'result': result == SubscriptionPurchaseResult.subscriptionActive ? 'active' : 'empty',
+          },
+        );
+      } else {
+        final event = switch (result) {
+          SubscriptionPurchaseResult.subscriptionActive => AnalyticsEvent.purchaseCompleted,
+          SubscriptionPurchaseResult.subscriptionInactive => AnalyticsEvent.purchaseFailed,
+          SubscriptionPurchaseResult.cancelled => AnalyticsEvent.purchaseCancelled,
+          SubscriptionPurchaseResult.pending => AnalyticsEvent.purchasePending,
+        };
+        track(
+          event,
+          parameters: {
+            'source': source.name,
+            ...parameters,
+            if (event == AnalyticsEvent.purchaseFailed) 'reason': 'inactive',
+            if (event == AnalyticsEvent.purchaseCompleted) ...{
+              'currency': product.currencyCode,
+              'value': offer!.checkoutPrice,
+            },
+          },
+        );
+      }
       return (
         isActive: !isDisposed && result == SubscriptionPurchaseResult.subscriptionActive,
         feedback: switch (result) {
@@ -260,7 +423,27 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
           SubscriptionPurchaseResult.pending => PaywallFeedback.purchasePending,
         },
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
+      if (revision == subscriptions.accountRevision) {
+        final failureReason = billingFailureReason(error);
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: product == null ? 'restore_purchases' : 'purchase_package',
+          information: [
+            source.name,
+            failureReason,
+          ],
+        );
+        track(
+          product == null ? AnalyticsEvent.restoreFailed : AnalyticsEvent.purchaseFailed,
+          parameters: {
+            'source': source.name,
+            ...parameters,
+            'reason': failureReason,
+          },
+        );
+      }
       return (
         isActive: false,
         feedback: revision == subscriptions.accountRevision ? failureFeedback : null,

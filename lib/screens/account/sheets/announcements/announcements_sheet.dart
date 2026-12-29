@@ -52,6 +52,7 @@ class AnnouncementsSheet extends WatchingWidget {
 
     /// Open `AnnouncementAddSheet`
     final submission = await showBlurredModalBottomSheet<AnnouncementSubmission>(
+      sheet: SheetName.announcementAdd,
       context: context,
       builder: (context) => AnnouncementAddSheet(),
     );
@@ -208,6 +209,7 @@ class AnnouncementsSheet extends WatchingWidget {
                 onAnnouncementPressed: ({required announcement, required date, required time}) {
                   HapticFeedback.lightImpact();
                   showBlurredModalBottomSheet(
+                    sheet: SheetName.viewAnnouncement,
                     context: context,
                     builder: (sheetContext) => ViewAnnouncementSheet(
                       announcement: announcement,

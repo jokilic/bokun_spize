@@ -4,10 +4,40 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/constants.dart';
 import '../theme/extensions.dart';
+import '../util/tracking.dart';
+
+/// Stable names survive obfuscation and never include route arguments
+enum SheetName {
+  accountDelete,
+  accountName,
+  addFood,
+  aiAddMeal,
+  announcementAdd,
+  announcements,
+  calendar,
+  contact,
+  language,
+  macroGoals,
+  manualAddMeal,
+  messages,
+  notificationHistory,
+  notifications,
+  paywall,
+  search,
+  theme,
+  time,
+  userMetrics,
+  viewAnnouncement,
+  viewMeal,
+  viewMessage,
+  viewNotification,
+  weightsAddWeight,
+}
 
 /// Opens sheet from passed `builder` with blur
 Future<T?> showBlurredModalBottomSheet<T>({
   required BuildContext context,
+  required SheetName sheet,
   required Widget Function(BuildContext context) builder,
   double? sheetHeight,
   double elevation = 0,
@@ -24,6 +54,12 @@ Future<T?> showBlurredModalBottomSheet<T>({
   final navigator = Navigator.of(context);
   final localizations = MaterialLocalizations.of(context);
 
+  track(
+    AnalyticsEvent.sheetOpened,
+    parameters: {
+      'sheet': sheet.name,
+    },
+  );
   final result = await navigator.push(
     BlurredModalBottomSheetRoute<T>(
       capturedThemes: InheritedTheme.capture(

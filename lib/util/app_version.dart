@@ -1,5 +1,7 @@
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'crashlytics.dart';
+
 /// Return app version number
 Future<String?> getAppVersion() async => (await getAppPackageInfo())?.version;
 
@@ -7,7 +9,13 @@ Future<String?> getAppVersion() async => (await getAppPackageInfo())?.version;
 Future<PackageInfo?> getAppPackageInfo() async {
   try {
     return await PackageInfo.fromPlatform();
-  } catch (e) {
+  } catch (error, stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'app_version',
+    );
+
     return null;
   }
 }

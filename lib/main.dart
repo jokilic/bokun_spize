@@ -98,9 +98,28 @@ class BokunSpizeApp extends WatchingWidget {
   );
 }
 
-class BokunSpizeScreen extends WatchingWidget {
+class BokunSpizeScreen extends WatchingStatefulWidget {
   @override
-  Widget build(BuildContext context) => getIt.get<ScreenService>().getProperWidget(
+  State<BokunSpizeScreen> createState() => BokunSpizeScreenState();
+}
+
+class BokunSpizeScreenState extends State<BokunSpizeScreen> {
+  final screen = getIt.get<ScreenService>();
+
+  @override
+  void initState() {
+    super.initState();
+    screen.startTrackingTabs();
+  }
+
+  @override
+  void dispose() {
+    screen.stopTrackingTabs();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => screen.getProperWidget(
     watchIt<ScreenService>().value,
   );
 }

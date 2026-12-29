@@ -31,14 +31,13 @@ import '../models/notification/notification_settings.dart';
 import '../models/notification/support_reply.dart';
 import '../models/user_metrics/user_metrics.dart';
 import '../models/weight_track/weight_track.dart';
-import '../util/analytics.dart';
 import '../util/crashlytics.dart';
 import '../util/meal_image.dart';
 import '../util/meal_parse.dart';
 import '../util/timezone.dart';
+import '../util/tracking.dart';
 import '../util/typedefs.dart';
 import '../util/weight_track_parse.dart';
-import 'analytics_service.dart';
 import 'cache_service.dart';
 
 enum AuthProvider {
@@ -60,7 +59,6 @@ class FirebaseService {
   final GoogleSignIn googleSignIn;
   final CacheService cache;
   Future<void> Function()? beforeSignOut;
-  final AnalyticsService analytics;
 
   FirebaseService({
     required this.auth,
@@ -69,7 +67,6 @@ class FirebaseService {
     required this.storage,
     required this.googleSignIn,
     required this.cache,
-    required this.analytics,
     this.beforeSignOut,
   });
 
@@ -167,10 +164,12 @@ class FirebaseService {
 
       return synchronizedSettings;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Refreshing notification settings failed',
+        reason: 'Refreshing notification settings failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       rethrow;
     }
@@ -189,10 +188,13 @@ class FirebaseService {
       final data = snapshot.data();
 
       return data == null ? null : NotificationSettings.fromMap(data);
-    } catch (error) {
-      log(
-        'Getting notification settings failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Getting notification settings failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return null;
     }
@@ -214,10 +216,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Writing notification settings failed',
+        reason: 'Writing notification settings failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -235,10 +239,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Writing contact message failed',
+        reason: 'Writing contact message failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -254,11 +260,17 @@ class FirebaseService {
           )
           .delete();
 
+      track(
+        AnalyticsEvent.messageDeleted,
+      );
       return true;
-    } catch (error) {
-      log(
-        'Deleting contact message failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Deleting contact message failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -276,10 +288,13 @@ class FirebaseService {
           return ContactMessage.fromMap(data, id: document.id);
         }).toList();
       }
-    } catch (error) {
-      log(
-        'Listening to contact messages failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Listening to contact messages failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       yield null;
     }
@@ -292,6 +307,12 @@ class FirebaseService {
 
       return parseContactReply(response.data);
     } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'Saving the support reply failed',
+        filter: firebaseErrorFilter,
+      );
       log(
         'Saving the support reply failed',
         error: error is FirebaseException ? error.code : error.runtimeType,
@@ -311,6 +332,12 @@ class FirebaseService {
       final response = await functions.httpsCallable('publishAnnouncement').call(request.toMap());
       return parseAnnouncementPublishResult(response.data);
     } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'Publishing announcement failed',
+        filter: firebaseErrorFilter,
+      );
       log('Publishing announcement failed', error: error, stackTrace: stackTrace);
       return AnnouncementPublishResult.publicationUnconfirmed;
     }
@@ -320,11 +347,17 @@ class FirebaseService {
   Future<bool> deleteAnnouncement({required Announcement announcement}) async {
     try {
       await firestore.collection('announcements').doc(announcement.id).delete();
+      track(
+        AnalyticsEvent.announcementDeleted,
+      );
       return true;
-    } catch (error) {
-      log(
-        'Deleting announcement failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Deleting announcement failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -344,7 +377,17 @@ class FirebaseService {
       .toList();
 
   /// Keeps the admin list in sync when announcements are deleted
-  Stream<List<Announcement>> listenToAnnouncements() => announcementsQuery.snapshots().map(mapAnnouncements);
+  Stream<List<Announcement>> listenToAnnouncements() => announcementsQuery.snapshots().map(mapAnnouncements).handleError(
+    (Object error, StackTrace stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'listen_announcements',
+        filter: firebaseErrorFilter,
+      );
+      Error.throwWithStackTrace(error, stackTrace);
+    },
+  );
 
   /// Fetches the latest published announcements once, newest first
   Future<List<Announcement>> getAnnouncements() async {
@@ -352,10 +395,12 @@ class FirebaseService {
       final snapshot = await announcementsQuery.get();
       return mapAnnouncements(snapshot);
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Fetching announcements failed',
+        reason: 'Fetching announcements failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       rethrow;
     }
@@ -389,10 +434,12 @@ class FirebaseService {
           )
           .toList();
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Fetching daily summaries failed',
+        reason: 'Fetching daily summaries failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       rethrow;
     }
@@ -410,10 +457,13 @@ class FirebaseService {
       await firestore.collection('users').doc(user.uid).collection('notificationDailySummaries').doc(dailySummary.id).delete();
 
       return true;
-    } catch (error) {
-      log(
-        'Deleting daily summary failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Deleting daily summary failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -447,10 +497,12 @@ class FirebaseService {
           )
           .toList();
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Fetching support replies failed',
+        reason: 'Fetching support replies failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       rethrow;
     }
@@ -467,6 +519,12 @@ class FirebaseService {
       await supportRepliesFor(uid).doc(supportReply.id).delete();
       return true;
     } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'Deleting the support reply failed',
+        filter: firebaseErrorFilter,
+      );
       log(
         'Deleting the support reply failed',
         error: error is FirebaseException ? error.code : error.runtimeType,
@@ -485,15 +543,17 @@ class FirebaseService {
       await auth.signOut();
 
       if (wasSignedIn) {
-        unawaited(
-          analytics.logLogout(),
+        track(
+          AnalyticsEvent.logout,
         );
       }
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Signing out failed',
+        reason: 'Signing out failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       rethrow;
     }
@@ -512,18 +572,33 @@ class FirebaseService {
       final user = userCredential.user;
 
       if (user != null) {
-        unawaited(
-          analytics.logLogin(
-            method: AuthProvider.email.name,
-          ),
+        track(
+          AnalyticsEvent.login,
+          parameters: {
+            'method': AuthProvider.email.name,
+          },
+        );
+      } else {
+        track(
+          AnalyticsEvent.loginFailed,
+          parameters: {
+            'method': AuthProvider.email.name,
+            'reason': 'missing_user',
+          },
         );
       }
-
       return (
         user: user,
         error: null,
       );
     } on FirebaseAuthException catch (error, stackTrace) {
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': AuthProvider.email.name,
+          'reason': error.code,
+        },
+      );
       final errorMessage = switch (error.code) {
         'invalid-email' => 'firebaseErrorEmailInvalid'.tr(),
         'user-disabled' => 'firebaseErrorUserDisabled'.tr(),
@@ -535,10 +610,16 @@ class FirebaseService {
         _ => 'firebaseErrorLoginError'.tr(),
       };
 
+      const reason = 'Email sign in failed';
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: reason,
+        filter: firebaseErrorFilter,
+      );
       logFirebaseAuthFailure(
-        'Email sign in failed',
+        reason,
         error,
-        stackTrace,
       );
 
       return (
@@ -546,10 +627,19 @@ class FirebaseService {
         error: errorMessage,
       );
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': AuthProvider.email.name,
+          'reason': 'request',
+        },
+      );
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Email sign in failed',
+        reason: 'Email sign in failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return (
         user: null,
@@ -565,10 +655,8 @@ class FirebaseService {
     try {
       await auth.sendPasswordResetEmail(email: email);
 
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.passwordResetRequested,
-        ),
+      track(
+        AnalyticsEvent.passwordResetRequested,
       );
 
       return (
@@ -576,6 +664,13 @@ class FirebaseService {
         error: null,
       );
     } on FirebaseAuthException catch (error, stackTrace) {
+      track(
+        AnalyticsEvent.passwordResetFailed,
+        parameters: {
+          'method': AuthProvider.email.name,
+          'reason': error.code,
+        },
+      );
       final errorMessage = switch (error.code) {
         'invalid-email' => 'firebaseErrorEmailInvalid'.tr(),
         'user-disabled' => 'firebaseErrorUserDisabled'.tr(),
@@ -585,10 +680,16 @@ class FirebaseService {
         _ => 'firebaseErrorPasswordResetError'.tr(),
       };
 
+      const reason = 'Password reset email failed';
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: reason,
+        filter: firebaseErrorFilter,
+      );
       logFirebaseAuthFailure(
-        'Password reset email failed',
+        reason,
         error,
-        stackTrace,
       );
 
       return (
@@ -596,10 +697,19 @@ class FirebaseService {
         error: errorMessage,
       );
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      track(
+        AnalyticsEvent.passwordResetFailed,
+        parameters: {
+          'method': AuthProvider.email.name,
+          'reason': 'request',
+        },
+      );
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Password reset email failed',
+        reason: 'Password reset email failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return (
         success: false,
@@ -614,6 +724,18 @@ class FirebaseService {
       await googleSignIn.initialize();
 
       if (!googleSignIn.supportsAuthenticate()) {
+        track(
+          AnalyticsEvent.loginFailed,
+          parameters: {
+            'method': AuthProvider.google.name,
+            'reason': 'unsupported',
+          },
+        );
+        reportHandledError(
+          error: StateError('unsupported'),
+          stackTrace: StackTrace.current,
+          reason: 'signInWithGoogle_unsupported',
+        );
         return (
           user: null,
           error: 'firebaseErrorOperationNotAllowed'.tr(),
@@ -625,6 +747,18 @@ class FirebaseService {
       final idToken = googleAuth.idToken;
 
       if (idToken == null || idToken.isEmpty) {
+        track(
+          AnalyticsEvent.loginFailed,
+          parameters: {
+            'method': AuthProvider.google.name,
+            'reason': 'missing_token',
+          },
+        );
+        reportHandledError(
+          error: StateError('missing_token'),
+          stackTrace: StackTrace.current,
+          reason: 'signInWithGoogle_missing_token',
+        );
         log('Google sign in returned no ID token');
         return (
           user: null,
@@ -652,7 +786,7 @@ class FirebaseService {
         user: userCredential.user,
         error: null,
       );
-    } on GoogleSignInException catch (error) {
+    } on GoogleSignInException catch (error, stackTrace) {
       final errorMessage = switch (error.code) {
         GoogleSignInExceptionCode.unknownError => 'firebaseGoogleErrorUnknown'.tr(),
         GoogleSignInExceptionCode.canceled => 'firebaseGoogleErrorCanceled'.tr(),
@@ -663,7 +797,30 @@ class FirebaseService {
         GoogleSignInExceptionCode.userMismatch => 'firebaseGoogleErrorUserMismatch'.tr(),
       };
 
-      if (error.code != GoogleSignInExceptionCode.canceled) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        track(
+          AnalyticsEvent.loginCancelled,
+          parameters: {
+            'method': AuthProvider.google.name,
+            'reason': 'cancelled',
+          },
+        );
+      } else {
+        track(
+          AnalyticsEvent.loginFailed,
+          parameters: {
+            'method': AuthProvider.google.name,
+            'reason': error.code.name,
+          },
+        );
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'google_sign_in',
+          information: [
+            error.code.name,
+          ],
+        );
         log(
           'Google sign in failed',
           error: error.code.name,
@@ -674,6 +831,13 @@ class FirebaseService {
         error: errorMessage,
       );
     } on FirebaseAuthException catch (error, stackTrace) {
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': AuthProvider.google.name,
+          'reason': error.code,
+        },
+      );
       final errorMessage = switch (error.code) {
         'account-exists-with-different-credential' => 'firebaseErrorAccountExistsWithDifferentCredential'.tr(),
         'invalid-credential' => 'firebaseErrorInvalidCredential'.tr(),
@@ -683,10 +847,16 @@ class FirebaseService {
         _ => 'firebaseGoogleErrorLoginError'.tr(),
       };
 
+      const reason = 'Google sign in failed';
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: reason,
+        filter: firebaseErrorFilter,
+      );
       logFirebaseAuthFailure(
-        'Google sign in failed',
+        reason,
         error,
-        stackTrace,
       );
 
       return (
@@ -694,10 +864,19 @@ class FirebaseService {
         error: errorMessage,
       );
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': AuthProvider.google.name,
+          'reason': 'request',
+        },
+      );
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Google sign in failed',
+        reason: 'Google sign in failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return (
         user: null,
@@ -717,6 +896,18 @@ class FirebaseService {
       );
 
       if (credential.identityToken == null || credential.identityToken!.isEmpty) {
+        track(
+          AnalyticsEvent.loginFailed,
+          parameters: {
+            'method': AuthProvider.apple.name,
+            'reason': 'missing_token',
+          },
+        );
+        reportHandledError(
+          error: StateError('missing_token'),
+          stackTrace: StackTrace.current,
+          reason: 'signInWithApple_missing_token',
+        );
         log('Apple sign in returned no identity token');
         return (
           user: null,
@@ -759,7 +950,7 @@ class FirebaseService {
         user: userCredential.user,
         error: null,
       );
-    } on SignInWithAppleAuthorizationException catch (error) {
+    } on SignInWithAppleAuthorizationException catch (error, stackTrace) {
       final errorMessage = switch (error.code) {
         AuthorizationErrorCode.canceled => 'firebaseAppleErrorCanceled'.tr(),
         AuthorizationErrorCode.failed => 'firebaseAppleErrorFailed'.tr(),
@@ -772,7 +963,30 @@ class FirebaseService {
         AuthorizationErrorCode.matchedExcludedCredential => 'firebaseAppleErrorMatchedExcludedCredential'.tr(),
       };
 
-      if (error.code != AuthorizationErrorCode.canceled) {
+      if (error.code == AuthorizationErrorCode.canceled) {
+        track(
+          AnalyticsEvent.loginCancelled,
+          parameters: {
+            'method': AuthProvider.apple.name,
+            'reason': 'cancelled',
+          },
+        );
+      } else {
+        track(
+          AnalyticsEvent.loginFailed,
+          parameters: {
+            'method': AuthProvider.apple.name,
+            'reason': error.code.name,
+          },
+        );
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'apple_sign_in',
+          information: [
+            error.code.name,
+          ],
+        );
         log(
           'Apple sign in failed',
           error: error.code.name,
@@ -780,6 +994,13 @@ class FirebaseService {
       }
       return (user: null, error: errorMessage);
     } on FirebaseAuthException catch (error, stackTrace) {
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': AuthProvider.apple.name,
+          'reason': error.code,
+        },
+      );
       final errorMessage = switch (error.code) {
         'account-exists-with-different-credential' => 'firebaseErrorAccountExistsWithDifferentCredential'.tr(),
         'invalid-credential' => 'firebaseErrorInvalidCredential'.tr(),
@@ -789,10 +1010,16 @@ class FirebaseService {
         _ => 'firebaseAppleErrorLoginError'.tr(),
       };
 
+      const reason = 'Apple sign in failed';
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: reason,
+        filter: firebaseErrorFilter,
+      );
       logFirebaseAuthFailure(
-        'Apple sign in failed',
+        reason,
         error,
-        stackTrace,
       );
 
       return (
@@ -800,10 +1027,19 @@ class FirebaseService {
         error: errorMessage,
       );
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': AuthProvider.apple.name,
+          'reason': 'request',
+        },
+      );
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Apple sign in failed',
+        reason: 'Apple sign in failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return (
         user: null,
@@ -819,28 +1055,49 @@ class FirebaseService {
       final user = userCredential.user;
 
       if (user != null) {
-        unawaited(
-          analytics.logLogin(
-            method: AuthProvider.anonymous.name,
-          ),
+        track(
+          AnalyticsEvent.login,
+          parameters: {
+            'method': AuthProvider.anonymous.name,
+          },
+        );
+      } else {
+        track(
+          AnalyticsEvent.loginFailed,
+          parameters: {
+            'method': AuthProvider.anonymous.name,
+            'reason': 'missing_user',
+          },
         );
       }
-
       return (
         user: user,
         error: null,
       );
     } on FirebaseAuthException catch (error, stackTrace) {
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': AuthProvider.anonymous.name,
+          'reason': error.code,
+        },
+      );
       final errorMessage = switch (error.code) {
         'operation-not-allowed' => 'firebaseErrorOperationNotAllowed'.tr(),
         'too-many-requests' => 'firebaseErrorTooManyRequests'.tr(),
         _ => 'firebaseAnonymousErrorLoginError'.tr(),
       };
 
+      const reason = 'Anonymous sign in failed';
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: reason,
+        filter: firebaseErrorFilter,
+      );
       logFirebaseAuthFailure(
-        'Anonymous sign in failed',
+        reason,
         error,
-        stackTrace,
       );
 
       return (
@@ -848,10 +1105,19 @@ class FirebaseService {
         error: errorMessage,
       );
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': AuthProvider.anonymous.name,
+          'reason': 'request',
+        },
+      );
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Anonymous sign in failed',
+        reason: 'Anonymous sign in failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return (
         user: null,
@@ -875,6 +1141,18 @@ class FirebaseService {
       final user = userCredential.user;
 
       if (user == null) {
+        track(
+          AnalyticsEvent.signUpFailed,
+          parameters: {
+            'method': AuthProvider.email.name,
+            'reason': 'missing_user',
+          },
+        );
+        reportHandledError(
+          error: StateError('missing_user'),
+          stackTrace: StackTrace.current,
+          reason: 'registerUser_missing_user',
+        );
         log('Email registration returned no user');
         return (
           user: null,
@@ -882,10 +1160,11 @@ class FirebaseService {
         );
       }
 
-      unawaited(
-        analytics.logSignUp(
-          method: AuthProvider.email.name,
-        ),
+      track(
+        AnalyticsEvent.signUp,
+        parameters: {
+          'method': AuthProvider.email.name,
+        },
       );
 
       await saveUserMetadata(
@@ -898,6 +1177,13 @@ class FirebaseService {
         error: null,
       );
     } on FirebaseAuthException catch (error, stackTrace) {
+      track(
+        AnalyticsEvent.signUpFailed,
+        parameters: {
+          'method': AuthProvider.email.name,
+          'reason': error.code,
+        },
+      );
       final errorMessage = switch (error.code) {
         'email-already-in-use' => 'firebaseErrorEmailAlreadyInUse'.tr(),
         'invalid-email' => 'firebaseErrorEmailInvalid'.tr(),
@@ -907,10 +1193,16 @@ class FirebaseService {
         _ => 'firebaseErrorRegisterError'.tr(),
       };
 
+      const reason = 'Email registration failed';
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: reason,
+        filter: firebaseErrorFilter,
+      );
       logFirebaseAuthFailure(
-        'Email registration failed',
+        reason,
         error,
-        stackTrace,
       );
 
       return (
@@ -918,10 +1210,19 @@ class FirebaseService {
         error: errorMessage,
       );
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      track(
+        AnalyticsEvent.signUpFailed,
+        parameters: {
+          'method': AuthProvider.email.name,
+          'reason': 'request',
+        },
+      );
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Email registration failed',
+        reason: 'Email registration failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return (
         user: null,
@@ -936,28 +1237,27 @@ class FirebaseService {
     required AuthProvider provider,
   }) {
     if (credential.user == null) {
+      track(
+        AnalyticsEvent.loginFailed,
+        parameters: {
+          'method': provider.name,
+          'reason': 'missing_user',
+        },
+      );
       return;
     }
 
-    unawaited(
-      credential.additionalUserInfo?.isNewUser == true
-          ? analytics.logSignUp(
-              method: provider.name,
-            )
-          : analytics.logLogin(
-              method: provider.name,
-            ),
+    track(
+      credential.additionalUserInfo?.isNewUser == true ? AnalyticsEvent.signUp : AnalyticsEvent.login,
+      parameters: {
+        'method': provider.name,
+      },
     );
   }
 
   /// Logs provider codes and keeps ordinary credential rejections in debug builds
-  void logFirebaseAuthFailure(String message, FirebaseAuthException error, StackTrace stackTrace) {
+  void logFirebaseAuthFailure(String message, FirebaseAuthException error) {
     final code = error.code;
-    reportFirebaseOperationFailure(
-      error: error,
-      stackTrace: stackTrace,
-      reason: message,
-    );
     final isCredentialRejection = switch (code) {
       'invalid-email' || 'user-not-found' || 'wrong-password' || 'invalid-credential' || 'email-already-in-use' || 'weak-password' => true,
       _ => false,
@@ -1019,8 +1319,14 @@ class FirebaseService {
         );
       });
     } catch (error, stackTrace) {
-      log('Saving user metadata failed', error: error, stackTrace: stackTrace);
-      rethrow;
+      /// The provider already authenticated the user, so this is only a profile failure
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'Saving user metadata failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
+      );
     }
   }
 
@@ -1033,20 +1339,16 @@ class FirebaseService {
     String? password,
   }) async {
     var stage = 'reauthenticate';
-    unawaited(
-      analytics.record(
-        AnalyticsEvent.accountDeletionStarted,
-      ),
+    track(
+      AnalyticsEvent.accountDeletionStarted,
     );
 
     try {
       final user = auth.currentUser;
 
       if (user == null) {
-        unawaited(
-          analytics.record(
-            AnalyticsEvent.accountDeletionFailed,
-          ),
+        track(
+          AnalyticsEvent.accountDeletionFailed,
         );
         return false;
       }
@@ -1081,10 +1383,8 @@ class FirebaseService {
       };
 
       if (!reauthenticationResult.success) {
-        unawaited(
-          analytics.record(
-            AnalyticsEvent.accountDeletionFailed,
-          ),
+        track(
+          AnalyticsEvent.accountDeletionFailed,
         );
 
         return false;
@@ -1095,6 +1395,9 @@ class FirebaseService {
 
       stage = 'start_deletion';
       if (auth.currentUser?.uid != user.uid || !await onReauthenticated() || auth.currentUser?.uid != user.uid) {
+        track(
+          AnalyticsEvent.accountDeletionCancelled,
+        );
         return false;
       }
 
@@ -1115,8 +1418,8 @@ class FirebaseService {
       stage = 'request_deletion';
       final request = AccountDeletionRequest(expectedUid: user.uid);
       await functions.httpsCallable('requestAccountDeletion').call(request.toMap());
-      unawaited(
-        analytics.logDeleteAccount(),
+      track(
+        AnalyticsEvent.deleteAccount,
       );
 
       // The backend owns the job once the callable acknowledges it
@@ -1124,25 +1427,25 @@ class FirebaseService {
         try {
           await auth.signOut();
         } catch (error, stackTrace) {
-          reportFirebaseOperationFailure(
+          reportHandledError(
             error: error,
             stackTrace: stackTrace,
             reason: 'account_deletion_sign_out',
+            filter: firebaseErrorFilter,
           );
         }
       }
 
       return true;
     } catch (error, stackTrace) {
-      reportFirebaseOperationFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
         reason: 'account_deletion_$stage',
+        filter: firebaseErrorFilter,
       );
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.accountDeletionFailed,
-        ),
+      track(
+        AnalyticsEvent.accountDeletionFailed,
       );
 
       log(
@@ -1176,10 +1479,12 @@ class FirebaseService {
 
       return userCredential.user != null;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Email reauthentication failed',
+        reason: 'Email reauthentication failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -1206,10 +1511,12 @@ class FirebaseService {
 
       return userCredential.user != null;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Google reauthentication failed',
+        reason: 'Google reauthentication failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -1244,10 +1551,12 @@ class FirebaseService {
         appleAuthorizationCode: appleCredential.authorizationCode,
       );
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Apple reauthentication failed',
+        reason: 'Apple reauthentication failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return (success: false, appleAuthorizationCode: null);
     }
@@ -1274,10 +1583,13 @@ class FirebaseService {
       }
 
       return UserMetrics.fromMap(data);
-    } catch (error) {
-      log(
-        'Getting user metrics failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Getting user metrics failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return null;
     }
@@ -1305,10 +1617,13 @@ class FirebaseService {
 
         yield UserMetrics.fromMap(data);
       }
-    } catch (error) {
-      log(
-        'Listening to user metrics failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Listening to user metrics failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       yield null;
     }
@@ -1332,10 +1647,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Writing user metrics failed',
+        reason: 'Writing user metrics failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -1368,11 +1685,17 @@ class FirebaseService {
             SetOptions(merge: true),
           );
 
+      track(
+        AnalyticsEvent.accountNameChanged,
+      );
       return true;
-    } catch (error) {
-      log(
-        'Updating user name failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Updating user name failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -1396,10 +1719,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Updating user metrics failed',
+        reason: 'Updating user metrics failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -1421,15 +1746,21 @@ class FirebaseService {
 
       if (onlyMacros || onlyMetricsAndMacros) {
         await document.update(UserMetrics.deletionMap(includeMetrics: !onlyMacros));
+        track(
+          onlyMacros ? AnalyticsEvent.macroGoalsDeleted : AnalyticsEvent.userMetricsDeleted,
+        );
       } else {
         await document.delete();
       }
 
       return true;
-    } catch (error) {
-      log(
-        'Deleting user metrics failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Deleting user metrics failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -1483,10 +1814,13 @@ class FirebaseService {
           },
         );
       }
-    } catch (error) {
-      log(
-        'Deleting abandoned loading meals failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Deleting abandoned loading meals failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
     }
   }
@@ -1535,10 +1869,13 @@ class FirebaseService {
           )
           .whereType<Meal>()
           .toList();
-    } catch (error) {
-      log(
-        'Getting meals failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Getting meals failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return null;
     }
@@ -1595,10 +1932,12 @@ class FirebaseService {
             .toList();
       }
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Listening to meals failed',
+        reason: 'Listening to meals failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       rethrow;
     }
@@ -1622,10 +1961,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Writing meal failed',
+        reason: 'Writing meal failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -1637,10 +1978,12 @@ class FirebaseService {
       final response = await functions.httpsCallable('checkAIMealAccess').call();
       return response.data as bool;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Checking AI meal access failed',
+        reason: 'Checking AI meal access failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -1762,10 +2105,12 @@ class FirebaseService {
 
       yield* updates.stream.distinct();
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Listening to AI meal allowance failed',
+        reason: 'Listening to AI meal allowance failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       yield null;
     } finally {
@@ -1774,6 +2119,12 @@ class FirebaseService {
       try {
         await usageSubscription?.cancel();
       } catch (error, stackTrace) {
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'Canceling AI meal allowance listener failed',
+          filter: firebaseErrorFilter,
+        );
         log('Canceling AI meal allowance listener failed', error: error, stackTrace: stackTrace);
       } finally {
         unawaited(updates.close());
@@ -1813,10 +2164,13 @@ class FirebaseService {
         }
 
         imageBase64 = base64Encode(imageBytes);
-      } catch (error) {
-        log(
-          'Preparing AI meal image failed',
-          error: error.runtimeType,
+      } catch (error, stackTrace) {
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'Preparing AI meal image failed',
+          filter: firebaseErrorFilter,
+          logLocally: true,
         );
 
         return (
@@ -1863,10 +2217,11 @@ class FirebaseService {
         }
       }
 
-      reportFirebaseOperationFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
         reason: 'generate_ai_meal',
+        filter: firebaseErrorFilter,
       );
       log(
         'AI meal callable request failed',
@@ -1881,10 +2236,11 @@ class FirebaseService {
         );
       }
     } catch (error, stackTrace) {
-      reportFirebaseOperationFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
         reason: 'generate_ai_meal',
+        filter: firebaseErrorFilter,
       );
       log(
         'AI meal callable request failed',
@@ -1960,10 +2316,13 @@ class FirebaseService {
         failure: null,
         metrics: null,
       );
-    } catch (error) {
-      log(
-        'Could not confirm AI meal generation',
-        error: error.runtimeType,
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'Could not confirm AI meal generation',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
 
       return requestFailure;
@@ -1988,10 +2347,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Updating meal failed',
+        reason: 'Updating meal failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -2015,10 +2376,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Updating meal date and time failed',
+        reason: 'Updating meal date and time failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -2030,6 +2393,9 @@ class FirebaseService {
       final user = auth.currentUser;
 
       if (user == null) {
+        track(
+          AnalyticsEvent.mealDeleteFailed,
+        );
         return false;
       }
 
@@ -2037,10 +2403,8 @@ class FirebaseService {
 
       await collection.doc(meal.id).delete();
 
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.mealDeleted,
-        ),
+      track(
+        AnalyticsEvent.mealDeleted,
       );
 
       if (meal.imageStoragePath != null) {
@@ -2051,10 +2415,15 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Deleting meal failed',
+        reason: 'Deleting meal failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
+      );
+      track(
+        AnalyticsEvent.mealDeleteFailed,
       );
       return false;
     }
@@ -2096,10 +2465,13 @@ class FirebaseService {
       return await deleteMealImage(
         imageStoragePath: imageStoragePath,
       );
-    } catch (error) {
-      log(
-        'Deleting unused meal image failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Deleting unused meal image failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -2135,10 +2507,12 @@ class FirebaseService {
         imageBlurHash: await imageBlurHashFuture,
       );
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Uploading meal image failed',
+        reason: 'Uploading meal image failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return null;
     }
@@ -2160,10 +2534,13 @@ class FirebaseService {
       );
 
       return true;
-    } catch (error) {
-      log(
-        'Deleting meal image failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Deleting meal image failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -2193,10 +2570,13 @@ class FirebaseService {
           .get();
 
       return snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();
-    } catch (error) {
-      log(
-        'Fetching latest weight tracks failed',
+    } catch (error, stackTrace) {
+      reportHandledError(
         error: error,
+        stackTrace: stackTrace,
+        reason: 'Fetching latest weight tracks failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return null;
     }
@@ -2233,10 +2613,12 @@ class FirebaseService {
 
       return snapshot.docs.map(parseWeightTrackDocument).whereType<WeightTrack>().toList();
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Fetching weight tracks in range failed',
+        reason: 'Fetching weight tracks in range failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return null;
     }
@@ -2257,10 +2639,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Writing weight track failed',
+        reason: 'Writing weight track failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -2281,10 +2665,12 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Updating weight track failed',
+        reason: 'Updating weight track failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
@@ -2305,40 +2691,24 @@ class FirebaseService {
 
       return true;
     } catch (error, stackTrace) {
-      logAndReportFirebaseFailure(
+      reportHandledError(
         error: error,
         stackTrace: stackTrace,
-        message: 'Deleting weight track failed',
+        reason: 'Deleting weight track failed',
+        filter: firebaseErrorFilter,
+        logLocally: true,
       );
       return false;
     }
   }
 
-  /// Logs an operation failure and reports it when it indicates an unexpected problem
-  void logAndReportFirebaseFailure({
-    required Object error,
-    required StackTrace stackTrace,
-    required String message,
-  }) {
-    log(
-      message,
-      error: error,
-    );
-    reportFirebaseOperationFailure(
-      error: error,
-      stackTrace: stackTrace,
-      reason: message,
-    );
-  }
-
-  /// Reports app errors and SDK codes that indicate a backend or configuration problem
-  void reportFirebaseOperationFailure({
-    required Object error,
-    required StackTrace stackTrace,
-    required String reason,
-  }) {
-    if (error is SocketException || error is TimeoutException) {
-      return;
+  /// Exclude expected failures and include only allowlisted Firebase codes
+  Iterable<String>? firebaseErrorFilter(Object error) {
+    if (error is GoogleSignInException && error.code == GoogleSignInExceptionCode.canceled ||
+        error is SignInWithAppleAuthorizationException && error.code == AuthorizationErrorCode.canceled ||
+        error is SocketException ||
+        error is TimeoutException) {
+      return null;
     }
 
     final code = error is FirebaseException ? error.code : null;
@@ -2353,14 +2723,11 @@ class FirebaseService {
     };
 
     if (code != null && !reportableCodes.contains(code)) {
-      return;
+      return null;
     }
 
-    reportHandledError(
-      error: error,
-      stackTrace: stackTrace,
-      reason: reason,
-      information: [if (code != null) 'firebase_code=$code'],
-    );
+    return [
+      if (code != null) 'firebase_code=$code',
+    ];
   }
 }

@@ -13,12 +13,11 @@ import '../constants/durations.dart';
 import '../models/notification/notification_device.dart';
 import '../models/notification/notification_payload.dart';
 import '../models/notification/notification_settings.dart';
-import '../util/analytics.dart';
 import '../util/app_version.dart';
 import '../util/crashlytics.dart';
 import '../util/device_info.dart';
 import '../util/timezone.dart';
-import 'analytics_service.dart';
+import '../util/tracking.dart';
 import 'screen_service.dart';
 import 'storage_service.dart';
 
@@ -39,7 +38,6 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   final FirebaseFirestore firestore;
   final StorageService storage;
   final ScreenService screen;
-  final AnalyticsService analytics;
   final Stream<RemoteMessage> openedMessages;
   final Future<bool> Function() openSystemSettingsCallback;
 
@@ -49,7 +47,6 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
     required this.firestore,
     required this.storage,
     required this.screen,
-    required this.analytics,
     required this.openedMessages,
     required this.openSystemSettingsCallback,
   }) : super(AuthorizationStatus.notDetermined);
@@ -122,6 +119,9 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
 
   var registrationRetryAttempt = 0;
   var registrationFailureReported = false;
+  var apnsFailureReported = false;
+  var topicFailureReported = false;
+  var registrationStreamFailureReported = false;
   var announcementTopicsReconciled = false;
   var announcementTopicLoaded = false;
 
@@ -182,6 +182,7 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       return;
     }
 
+    registrationStreamFailureReported = false;
     activeRegistrationId = registrationId;
     announcementTopicsReconciled = false;
 
@@ -198,7 +199,15 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   }
 
   /// Schedules another synchronization when the registration stream fails
-  void handleRegistrationError(Object error) {
+  void handleRegistrationError(Object error, StackTrace stackTrace) {
+    if (!registrationStreamFailureReported) {
+      registrationStreamFailureReported = true;
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'notification_registration_stream',
+      );
+    }
     log(
       'Listening to FCM registrations failed',
       error: notificationErrorCode(error),
@@ -207,10 +216,17 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   }
 
   /// Logs unregistration stream failures without exposing registration IDs
-  void handleUnregistrationError(Object error) => log(
-    'Listening to FCM unregistrations failed',
-    error: notificationErrorCode(error),
-  );
+  void handleUnregistrationError(Object error, StackTrace stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'notification_unregistration_stream',
+    );
+    log(
+      'Listening to FCM unregistrations failed',
+      error: notificationErrorCode(error),
+    );
+  }
 
   ///
   /// AUTH
@@ -223,7 +239,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
         handleAuthenticationChanged,
         onError: handleAuthenticationStreamError,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'observe_auth',
+      );
+
       log(
         'Subscribing to authentication changes failed',
         error: notificationErrorCode(error),
@@ -255,6 +277,8 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
     }
 
     activeUserId = user.uid;
+    topicFailureReported = false;
+    registrationStreamFailureReported = false;
     announcementTopicsReconciled = false;
 
     await listenToNotificationSettings(
@@ -267,10 +291,17 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   }
 
   /// Logs authentication listener failures without exposing user data
-  void handleAuthenticationStreamError(Object error) => log(
-    'Listening to authentication changes failed',
-    error: notificationErrorCode(error),
-  );
+  void handleAuthenticationStreamError(Object error, StackTrace stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'notification_auth_stream',
+    );
+    log(
+      'Listening to authentication changes failed',
+      error: notificationErrorCode(error),
+    );
+  }
 
   ///
   /// NOTIFICATION INTERACTIONS
@@ -297,10 +328,17 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   }
 
   /// Logs message stream failures without interrupting application startup
-  void handleMessageStreamError(Object error) => log(
-    'Listening to FCM messages failed',
-    error: notificationErrorCode(error),
-  );
+  void handleMessageStreamError(Object error, StackTrace stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'notification_message_stream',
+    );
+    log(
+      'Listening to FCM messages failed',
+      error: notificationErrorCode(error),
+    );
+  }
 
   /// Handles a notification that opened the application from the background
   void handleMessageInteraction(RemoteMessage message) {
@@ -344,24 +382,26 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       final settings = await messaging.requestPermission();
       value = settings.authorizationStatus;
 
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.notificationPermissionResult,
-          parameters: {
-            'outcome': value.name,
-          },
-        ),
+      track(
+        AnalyticsEvent.notificationPermissionResult,
+        parameters: {
+          'outcome': value.name,
+        },
       );
 
       synchronizePermissionState();
-    } catch (error) {
-      unawaited(
-        analytics.record(
-          AnalyticsEvent.notificationPermissionResult,
-          parameters: {
-            'outcome': 'error',
-          },
-        ),
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'request_notification_permission',
+      );
+
+      track(
+        AnalyticsEvent.notificationPermissionResult,
+        parameters: {
+          'outcome': 'error',
+        },
       );
 
       log(
@@ -380,7 +420,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       value = settings.authorizationStatus;
 
       synchronizePermissionState();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'notification_permission',
+      );
+
       log(
         'Reading notification permission failed',
         error: notificationErrorCode(error),
@@ -420,7 +466,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
             handleNotificationSettingsChanged,
             onError: handleNotificationSettingsError,
           );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'observe_notification_settings',
+      );
+
       log(
         'Listening to notification settings failed',
         error: notificationErrorCode(error),
@@ -432,7 +484,17 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   void handleNotificationSettingsChanged(DocumentSnapshot<Map<String, dynamic>> snapshot) {
     final data = snapshot.data();
 
-    notificationSettings = data == null ? null : NotificationSettings.fromMap(data);
+    try {
+      notificationSettings = data == null ? null : NotificationSettings.fromMap(data);
+    } catch (error, stackTrace) {
+      /// Stream onError does not catch exceptions thrown by this data callback
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'parse_notification_settings',
+      );
+      return;
+    }
     registrationLocale = notificationSettings?.locale;
 
     unawaited(
@@ -441,7 +503,12 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   }
 
   /// Retries registration after preference synchronization errors
-  void handleNotificationSettingsError(Object error) {
+  void handleNotificationSettingsError(Object error, StackTrace stackTrace) {
+    reportHandledError(
+      error: error,
+      stackTrace: stackTrace,
+      reason: 'notification_settings_stream',
+    );
     log(
       'Listening to notification preferences for registration failed',
       error: notificationErrorCode(error),
@@ -568,7 +635,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
         final deviceId = await storage.getNotificationDeviceId();
 
         await firestore.collection('users').doc(userId).collection('notificationDevices').doc(deviceId).delete();
-      } catch (error) {
+      } catch (error, stackTrace) {
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'remove_registration',
+        );
+
         log(
           'Removing the notification registration failed',
           error: notificationErrorCode(error),
@@ -580,7 +653,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       try {
         activeRegistrationId = null;
         await messaging.unregister();
-      } catch (error) {
+      } catch (error, stackTrace) {
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'unregister_fcm',
+        );
+
         log(
           'Unregistering from FCM failed',
           error: notificationErrorCode(error),
@@ -614,7 +693,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
         try {
           activeRegistrationId = null;
           await messaging.unregister();
-        } catch (error) {
+        } catch (error, stackTrace) {
+          reportHandledError(
+            error: error,
+            stackTrace: stackTrace,
+            reason: 'unregister_previous_user',
+          );
+
           log(
             'Unregistering from FCM after authentication changed failed',
             error: notificationErrorCode(error),
@@ -654,8 +739,20 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
 
     try {
       final token = await messaging.getAPNSToken();
+      if (token != null) {
+        apnsFailureReported = false;
+      }
       return token != null;
-    } catch (error) {
+    } catch (error, stackTrace) {
+      if (!apnsFailureReported) {
+        apnsFailureReported = true;
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'apns_availability',
+        );
+      }
+
       log(
         'Reading APNs token availability failed',
         error: notificationErrorCode(error),
@@ -682,6 +779,7 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
     }
 
     if (activeAnnouncementTopic == null && desiredTopic == null) {
+      topicFailureReported = false;
       announcementTopicsReconciled = true;
       return;
     }
@@ -713,8 +811,18 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       await storage.setNotificationAnnouncementTopic(desiredTopic);
 
       activeAnnouncementTopic = desiredTopic;
+      topicFailureReported = false;
       announcementTopicsReconciled = true;
-    } catch (error) {
+    } catch (error, stackTrace) {
+      if (!topicFailureReported) {
+        topicFailureReported = true;
+        reportHandledError(
+          error: error,
+          stackTrace: stackTrace,
+          reason: 'sync_announcement_topic',
+        );
+      }
+
       log(
         'Announcement topic $operation failed for $topicName',
         error: notificationErrorCode(error),
@@ -747,7 +855,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
     try {
       await messaging.unsubscribeFromTopic(topic);
       await storage.setNotificationAnnouncementTopic(null);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'remove_announcement_topic',
+      );
+
       log(
         'Unsubscribing from announcement topic $topic failed',
         error: notificationErrorCode(error),
@@ -763,7 +877,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
   Future<bool> openSystemSettings() async {
     try {
       return await openSystemSettingsCallback();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'open_settings',
+      );
+
       log(
         'Opening application settings failed',
         error: notificationErrorCode(error),
@@ -780,7 +900,13 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       if (message != null) {
         handleMessageInteraction(message);
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'initial_fcm_message',
+      );
+
       log(
         'Reading the initial FCM message failed',
         error: notificationErrorCode(error),
@@ -813,13 +939,11 @@ class NotificationService extends ValueNotifier<AuthorizationStatus> with Widget
       payload.route,
     );
 
-    unawaited(
-      analytics.record(
-        AnalyticsEvent.notificationDestinationOpened,
-        parameters: {
-          'tab': payload.route.name,
-        },
-      ),
+    track(
+      AnalyticsEvent.notificationDestinationOpened,
+      parameters: {
+        'tab': payload.route.name,
+      },
     );
   }
 }

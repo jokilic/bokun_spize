@@ -10,9 +10,10 @@ import '../../constants/durations.dart';
 import '../../models/meal/meal.dart';
 import '../../services/firebase_service.dart';
 import '../../services/speech_to_text_service.dart';
-import '../../util/analytics.dart';
+import '../../util/crashlytics.dart';
 import '../../util/null_state.dart';
 import '../../util/search.dart';
+import '../../util/tracking.dart';
 
 class SearchController extends ValueNotifier<({String query, List<Meal> meals, bool isLoading, String? error})> implements Disposable {
   ///
@@ -144,6 +145,10 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
       return;
     }
 
+    /// A retry after a failed fetch is a new attempt even if the text did not change
+    if (value.error != null) {
+      hasRecordedSearchOutcome = false;
+    }
     final query = value.query;
     final version = ++searchVersion;
 
@@ -244,7 +249,13 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
         isLoading: false,
         error: null,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'meal_search',
+      );
+
       if (isDisposed || version != searchVersion) {
         return;
       }
@@ -265,13 +276,11 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
 
     hasRecordedSearchOutcome = true;
 
-    unawaited(
-      firebase.analytics.record(
-        AnalyticsEvent.mealSearchCompleted,
-        parameters: {
-          'outcome': outcome,
-        },
-      ),
+    track(
+      AnalyticsEvent.mealSearchCompleted,
+      parameters: {
+        'outcome': outcome,
+      },
     );
   }
 
