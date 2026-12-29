@@ -7,16 +7,12 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../constants/constants.dart';
 import '../models/plus_subscription.dart';
 import '../util/crashlytics.dart';
 import '../util/null_state.dart';
 import '../util/typedefs.dart';
 import 'firebase_service.dart';
-
-/// `RevenueCat` SDK keys for `Android`, `iOS` & `test` builds
-const iosApiKey = 'appl_ZuELwNboOrsjjdpHNTBGgLATZcC';
-const androidApiKey = 'goog_uPhPsNqlipNOIIaKPMAJBHJUrST';
-const testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';
 
 /// Checkout outcomes the paywall can handle directly
 enum SubscriptionPurchaseResult {

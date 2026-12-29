@@ -34,13 +34,15 @@ class PaywallSheetState extends State<PaywallSheet> {
   void initState() {
     super.initState();
 
-    subscriptionSettingsRecognizer.onTap = openSubscriptionSettings;
-
-    registerIfNotInitialized<PaywallController>(
+    final controller = registerIfNotInitialized<PaywallController>(
       () => PaywallController(
         subscriptions: getIt.get<SubscriptionsService>(),
       ),
       afterRegister: (controller) => controller.init(),
+    );
+
+    subscriptionSettingsRecognizer.onTap = () => openSubscriptionSettings(
+      subscriptionsUrl: controller.platformSubscriptionsUrl,
     );
   }
 
@@ -54,45 +56,12 @@ class PaywallSheetState extends State<PaywallSheet> {
   }
 
   /// Opens subscription management in the platform's store
-  Future<void> openSubscriptionSettings() async {
-    final url = defaultTargetPlatform == TargetPlatform.iOS ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions';
-
-    await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-  }
-
-  /// Keep manual steps visible even when the purchase was made on another platform
-  Future<void> manageSubscription(
-    BuildContext context, {
-    required Future<Store?> Function() openManagement,
+  Future<void> openSubscriptionSettings({
+    required String subscriptionsUrl,
   }) async {
-    final store = await openManagement();
-    if (!context.mounted || store == null) {
-      return;
-    }
-
-    final instructions = [
-      'paywallManageUnavailable'.tr(),
-      if (store != Store.playStore) 'paywallManageApple'.tr(),
-      if (store != Store.appStore && store != Store.macAppStore) 'paywallManageGoogle'.tr(),
-      'paywallManageCancel'.tr(),
-    ];
-
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text('paywallManage'.tr()),
-        content: SelectableText(instructions.join('\n\n')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
-          ),
-        ],
-      ),
+    await launchUrl(
+      Uri.parse(subscriptionsUrl),
+      mode: LaunchMode.externalApplication,
     );
   }
 
@@ -121,6 +90,7 @@ class PaywallSheetState extends State<PaywallSheet> {
         context,
         icon: PhosphorIconsBold.info,
         text: switch (feedback) {
+          PaywallFeedback.managementFailed => 'paywallManageUnavailable'.tr(),
           PaywallFeedback.purchaseInactive => 'paywallFeedbackPurchaseInactive'.tr(
             args: ['appName'.tr()],
           ),
@@ -448,16 +418,13 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 child: ElevatedButton(
                                   onPressed: actionDisabled
                                       ? null
-                                      : isSubscribed
-                                      ? () => manageSubscription(
-                                          context,
-                                          openManagement: () => controller.openManagement(
-                                            revision: accountRevision,
-                                          ),
-                                        )
                                       : () => handleBillingAction(
                                           context,
-                                          action: controller.purchasePackage,
+                                          action: isSubscribed
+                                              ? () => controller.openManagement(
+                                                  revision: accountRevision,
+                                                )
+                                              : controller.purchasePackage,
                                         ),
                                   style: ElevatedButton.styleFrom(
                                     elevation: 0,

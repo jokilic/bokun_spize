@@ -26,3 +26,12 @@ const minimumSearchLength = 3;
 /// messages, announcements, daily summaries, and support replies
 /// Also caps the combined notification history shown to the user
 const latestEntriesLimit = 100;
+
+/// Links for subscriptions
+const appleSubscriptionsUrl = 'https://apps.apple.com/account/subscriptions';
+const googleSubscriptionsUrl = 'https://play.google.com/store/account/subscriptions';
+
+/// `RevenueCat` SDK keys for `Android`, `iOS` & `test` builds
+const iosApiKey = 'appl_ZuELwNboOrsjjdpHNTBGgLATZcC';
+const androidApiKey = 'goog_uPhPsNqlipNOIIaKPMAJBHJUrST';
+const testStoreApiKey = 'test_lAHsFILRJddvqyQhucEWlCWatGV';

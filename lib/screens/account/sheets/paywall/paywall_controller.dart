@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../constants/constants.dart';
 import '../../../../services/subscriptions_service.dart';
 import '../../../../util/null_state.dart';
 import '../../../../util/typedefs.dart';
@@ -15,6 +16,7 @@ enum PaywallPackageStatus {
 }
 
 enum PaywallFeedback {
+  managementFailed,
   purchaseInactive,
   purchaseFailed,
   noPurchasesToRestore,
@@ -72,6 +74,9 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
 
   /// Ignore taps and pending results from an earlier account
   bool isCurrentSubscriber(int revision) => !isDisposed && revision == subscriptions.accountRevision && subscriptions.currentStatus == SubscriptionStatus.subscribed;
+
+  /// Use the device store for the purchase disclosure and RevenueCat Test Store
+  String get platformSubscriptionsUrl => defaultTargetPlatform == TargetPlatform.iOS ? appleSubscriptionsUrl : googleSubscriptionsUrl;
 
   ///
   /// METHODS
@@ -135,28 +140,53 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     }
   }
 
-  /// Return the billing store only when the current subscriber needs manual instructions
-  Future<Store?> openManagement({required int revision}) async {
+  /// Try the customer's link first, then the store that billed them
+  Future<PaywallBillingResult> openManagement({required int revision}) async {
+    const noFeedback = (isActive: false, feedback: null);
     final plus = subscriptions.value.plus;
 
     if (value.isBillingInProgress || plus == null || !isCurrentSubscriber(revision)) {
-      return null;
+      return noFeedback;
     }
+
+    final fallback = switch (plus.store) {
+      Store.appStore || Store.macAppStore => appleSubscriptionsUrl,
+      Store.playStore => googleSubscriptionsUrl,
+      Store.testStore => platformSubscriptionsUrl,
+      _ => null,
+    };
 
     updateState(
       isBillingInProgress: true,
     );
 
     try {
-      final url = Uri.tryParse(
-        plus.managementUrl ?? '',
-      );
+      /// Avoid launching the same store link twice
+      for (final link in {?plus.managementUrl, ?fallback}) {
+        if (!isCurrentSubscriber(revision)) {
+          return noFeedback;
+        }
 
-      if (url != null && url.scheme == 'https' && url.host.isNotEmpty && await launchUrl(url, mode: LaunchMode.externalApplication)) {
-        return null;
+        final url = Uri.tryParse(link);
+        if (url == null || url.scheme != 'https' || url.host.isEmpty) {
+          continue;
+        }
+
+        try {
+          if (await launchUrl(url, mode: LaunchMode.externalApplication)) {
+            return noFeedback;
+          }
+        } catch (_) {
+          /// Continue to the store fallback if the platform rejects the link
+        }
       }
-    } catch (_) {
-      /// A platform launch failure needs the same instructions as a missing URL
+
+      return isCurrentSubscriber(revision)
+          ? (
+              isActive: false,
+              feedback: PaywallFeedback.managementFailed,
+            )
+          : noFeedback;
     } finally {
       updateState(
         isBillingInProgress: false,
@@ -166,8 +196,6 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
         syncPackage();
       }
     }
-
-    return isCurrentSubscriber(revision) ? plus.store : null;
   }
 
   /// Purchases `Bite+` and reports whether access is active
