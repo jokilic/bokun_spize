@@ -1,7 +1,7 @@
 name: bokun_spize
 description: 'Simple fitness app made with Flutter'
 publish_to: 'none'
-version: 1.0.2+102
+version: 1.0.3+20261230
 
 #
 # BUILDING RELEASE APK
