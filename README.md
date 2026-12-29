@@ -1,11 +1,9 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
 - [ ] App purchases
-    - [ ] Design & logic in `PaywallSheet`
-    - [ ] Finish entitlements in RevenueCat - `plus`
+    - [ ] Implement tasks from GitHub repo issues
     - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
-- [ ] Terms & Conditions and Privacy Policy in `AccountScreen` & `PaywallSheet`
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
 - [ ] When finished, check where analytics and crashlytics is not implemented (e.g. Paywall)

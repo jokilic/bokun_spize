@@ -1827,6 +1827,8 @@ class FirebaseService {
       }
     }
 
+    final uid = auth.currentUser?.uid;
+
     try {
       final request = GenerateAIMealRequest(
         mealId: mealId,
@@ -1845,7 +1847,6 @@ class FirebaseService {
         stackTrace: StackTrace.current,
         reason: 'invalid_ai_meal_response',
       );
-      return (pending: false, failure: MealSaveFailure.generation, metrics: null);
     } on FirebaseFunctionsException catch (error, stackTrace) {
       final accessError = AIMealAccessError.tryParse(error.code, error.details);
       if (accessError != null) {
@@ -1872,11 +1873,13 @@ class FirebaseService {
         error: error.code,
       );
 
-      return (
-        pending: false,
-        failure: MealSaveFailure.request,
-        metrics: null,
-      );
+      if (const {'unauthenticated', 'permission-denied', 'invalid-argument', 'resource-exhausted', 'failed-precondition'}.contains(error.code)) {
+        return (
+          pending: false,
+          failure: MealSaveFailure.request,
+          metrics: null,
+        );
+      }
     } catch (error, stackTrace) {
       reportFirebaseOperationFailure(
         error: error,
@@ -1887,12 +1890,83 @@ class FirebaseService {
         'AI meal callable request failed',
         error: error.runtimeType,
       );
+    }
+
+    return resolveInterruptedAIMeal(
+      uid: uid,
+      mealId: mealId,
+    );
+  }
+
+  /// The app can lose the callable response while the backend still saves the meal
+  Future<GenerateAIMealResponse> resolveInterruptedAIMeal({
+    required String? uid,
+    required String mealId,
+  }) async {
+    const requestFailure = (
+      pending: false,
+      failure: MealSaveFailure.request,
+      metrics: null,
+    );
+
+    if (uid == null || uid != auth.currentUser?.uid) {
+      return requestFailure;
+    }
+
+    try {
+      final meal = firestore.collection('users').doc(uid).collection('meals').doc(mealId);
+
+      /// Ignore cached placeholders and allow the callable its full execution window
+      final snapshot = await meal
+          .snapshots(
+            includeMetadataChanges: true,
+          )
+          .where(
+            (document) => document.data()?['isLoading'] == false || (!document.exists && !document.metadata.isFromCache),
+          )
+          .timeout(
+            const Duration(seconds: 120),
+          )
+          .first
+          /// A suspended timer can expire before Firestore reconnects on resume
+          .onError<TimeoutException>(
+            (error, stackTrace) => meal.get(
+              const GetOptions(
+                source: Source.server,
+              ),
+            ),
+          );
+
+      final data = snapshot.data();
+      if (data == null || data['isLoading'] != false) {
+        return requestFailure;
+      }
+
+      final errors = data['errors'];
+      if (errors is List && errors.isNotEmpty) {
+        final failure = switch (errors.first) {
+          {'code': 'IMAGE_UPLOAD'} => MealSaveFailure.imageUpload,
+          _ => MealSaveFailure.generation,
+        };
+        return (
+          pending: false,
+          failure: failure,
+          metrics: null,
+        );
+      }
 
       return (
         pending: false,
-        failure: MealSaveFailure.request,
+        failure: null,
         metrics: null,
       );
+    } catch (error) {
+      log(
+        'Could not confirm AI meal generation',
+        error: error.runtimeType,
+      );
+
+      return requestFailure;
     }
   }
 
