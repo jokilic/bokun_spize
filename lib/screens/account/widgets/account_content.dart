@@ -14,6 +14,7 @@ import '../../../theme/extensions.dart';
 import '../../../util/app_version.dart';
 import '../../../util/date_time.dart';
 import '../../../util/dependencies.dart';
+import '../../../util/document.dart';
 import '../../../util/height.dart';
 import '../../../util/spacing.dart';
 import '../../../util/typedefs.dart';
@@ -390,16 +391,6 @@ class AccountContent extends WatchingWidget {
               ),
 
               ///
-              /// TERMS AND CONDITIONS & PRIVACY POLICY
-              ///
-              // TODO
-
-              ///
-              /// TERMS AND CONDITIONS
-              ///
-              // TODO
-
-              ///
               /// MESSAGES
               ///
               if (showAdminTools)
@@ -588,6 +579,100 @@ class AccountContent extends WatchingWidget {
                         }
                         return const SizedBox.shrink();
                       },
+                    ),
+                  ),
+                ),
+              ),
+
+              ///
+              /// TERMS AND CONDITIONS & PRIVACY POLICY
+              ///
+              SliverToBoxAdapter(
+                child: Animate(
+                  delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 3),
+                  effects: const [
+                    FadeEffect(
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOut,
+                    ),
+                    MoveEffect(
+                      begin: Offset(0, 14),
+                      end: Offset.zero,
+                      duration: BokunSpizeDurations.animation,
+                      curve: Curves.easeOutCubic,
+                    ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        ///
+                        /// TERMS & CONDITIONS
+                        ///
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            alignment: Alignment.centerRight,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            textStyle: context.textStyles.inlineAction,
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            backgroundColor: Colors.transparent,
+                            foregroundColor: context.colors.text,
+                            disabledBackgroundColor: Colors.transparent,
+                            disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                          ),
+                          onPressed: () => openDocument(
+                            context,
+                            file: 'terms_and_conditions.md',
+                            croatianAnchor: 'uvjeti-korištenja',
+                          ),
+                          child: Text(
+                            'termsAndConditions'.tr(),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+
+                        ///
+                        /// PRIVACY POLICY
+                        ///
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            alignment: Alignment.centerRight,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            textStyle: context.textStyles.inlineAction,
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            backgroundColor: Colors.transparent,
+                            foregroundColor: context.colors.text,
+                            disabledBackgroundColor: Colors.transparent,
+                            disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                          ),
+                          onPressed: () => openDocument(
+                            context,
+                            file: 'privacy_policy.md',
+                            croatianAnchor: 'pravila-privatnosti',
+                          ),
+                          child: Text(
+                            'privacyPolicy'.tr(),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

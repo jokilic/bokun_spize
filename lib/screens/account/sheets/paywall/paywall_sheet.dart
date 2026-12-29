@@ -546,7 +546,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ),
                       SliverToBoxAdapter(
                         child: Animate(
-                          delay: BokunSpizeDurations.stateTransitionStagger * (subscriptionStatus == SubscriptionStatus.free ? restoreAnimationStep + 1 : 6),
+                          delay: BokunSpizeDurations.stateTransitionStagger * (subscriptionStatus == SubscriptionStatus.free ? restoreAnimationStep + 2 : 6),
                           effects: const [
                             FadeEffect(
                               duration: BokunSpizeDurations.animation,
