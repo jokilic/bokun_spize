@@ -9,6 +9,7 @@ import '../models/meal/meal.dart';
 import '../models/meal/meal_metadata.dart';
 import '../models/meal/nutrition.dart';
 import '../models/notification/support_reply.dart';
+import '../models/plus_subscription.dart';
 import '../screens/account/account_controller.dart';
 import '../screens/account/sheets/paywall/paywall_controller.dart';
 import '../services/subscriptions_service.dart';
@@ -150,6 +151,7 @@ typedef AIMealGenerationMetrics = ({
 /// Combines subscription status with the AI meal allowance when available
 typedef SubscriptionsState = ({
   SubscriptionStatus status,
+  PlusSubscription? plus,
   int? remainingFreeAICalls,
 });
 

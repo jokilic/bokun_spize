@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../models/plus_subscription.dart';
 import '../util/crashlytics.dart';
 import '../util/null_state.dart';
 import '../util/typedefs.dart';
@@ -60,6 +61,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     required this.firebase,
   }) : super((
          status: SubscriptionStatus.unavailable,
+         plus: null,
          remainingFreeAICalls: null,
        ));
 
@@ -139,7 +141,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && activeUid != null) {
-      refreshStatus();
+      refreshStatus(
+        forceRefresh: true,
+      );
     }
   }
 
@@ -156,7 +160,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       Purchases.removeCustomerInfoUpdateListener(handleCustomerInfoUpdate);
     }
 
-    isDisposed = true;
     isAvailable = false;
     accountRevision++;
 
@@ -165,6 +168,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       remainingFreeAICalls: null,
     );
 
+    isDisposed = true;
     await authSubscription?.cancel();
     await allowanceSubscription?.cancel();
 
@@ -186,6 +190,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Invalidates work across sign-out and sign-in, including a return to the same UID
   var accountRevision = 0;
 
+  /// Recheck access at the end of the current billing period
+  Timer? expirationTimer;
+
   /// Stored active user UID
   String? activeUid;
 
@@ -199,6 +206,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   ///
   /// GETTERS
   ///
+
+  /// Hide stale billing details while Firebase account changes are being delivered
+  SubscriptionStatus get currentStatus => !isDisposed && activeUid != null && activeUid == auth.currentUser?.uid ? value.status : SubscriptionStatus.unavailable;
 
   /// Return `bool` depending on user having AI meal access
   bool? get aiMealAccess {
@@ -246,7 +256,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
         (allowance) {
           if (revision == accountRevision && uid == auth.currentUser?.uid) {
             updateState(
-              status: value.status,
               remainingFreeAICalls: allowance,
             );
           }
@@ -298,7 +307,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   }
 
   /// Refresh shared access and return unavailable if the current account's check fails
-  Future<SubscriptionStatus> refreshStatus() async {
+  Future<SubscriptionStatus> refreshStatus({
+    bool forceRefresh = false,
+  }) async {
     /// Subscriptions not available or no user, update `status`
     if (!isAvailable || auth.currentUser == null) {
       return SubscriptionStatus.unavailable;
@@ -308,7 +319,15 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
     /// Update user subscription access
     try {
-      await hasSubscriptionAccess();
+      await checkSubscription(
+        () async {
+          if (forceRefresh) {
+            await Purchases.invalidateCustomerInfoCache();
+          }
+
+          return Purchases.getCustomerInfo();
+        },
+      );
     } catch (error, stackTrace) {
       if (revision == accountRevision) {
         updateState(
@@ -333,33 +352,36 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Refresh access for the current Firebase account
-  Future<bool> hasSubscriptionAccess() => checkSubscription(Purchases.getCustomerInfo);
-
   /// Restore purchases independently of the current offering
   Future<bool> restorePurchases() => checkSubscription(Purchases.restorePurchases);
 
   /// Publish access only after the SDK operation and tester lookup finish for the same account
-  Future<bool> checkSubscription(Future<CustomerInfo> Function() operation) => forCurrentAccount(
-    () async {
-      final uid = auth.currentUser!.uid;
-      final customerInfo = await operation();
-      final entitlement = customerInfo.entitlements.active['plus'];
-      if (entitlement == null) {
-        return false;
-      }
+  Future<bool> checkSubscription(Future<CustomerInfo> Function() operation) async {
+    final plus = await forCurrentAccount<PlusSubscription?>(
+      () async {
+        final uid = auth.currentUser!.uid;
+        final customerInfo = await operation();
+        final entitlement = customerInfo.entitlements.active['plus'];
 
-      if (!entitlement.isSandbox) {
-        return true;
-      }
+        /// Match Firebase's sandbox access policy even when using the `Test Store`
+        if (entitlement == null || (entitlement.isSandbox && !await firebase.isSubscriptionTester(uid))) {
+          return null;
+        }
 
-      /// Match Firebase's sandbox access policy even when using the Test Store
-      return firebase.isSubscriptionTester(uid);
-    },
-    onResult: (hasAccess) => updateState(
-      status: hasAccess ? SubscriptionStatus.subscribed : SubscriptionStatus.free,
-    ),
-  );
+        return PlusSubscription(
+          willRenew: entitlement.willRenew,
+          expirationDate: entitlement.expirationDate,
+          managementUrl: customerInfo.managementURL,
+        );
+      },
+      onResult: (subscription) => updateState(
+        status: subscription == null ? SubscriptionStatus.free : SubscriptionStatus.subscribed,
+        plus: subscription,
+      ),
+    );
+
+    return plus != null;
+  }
 
   /// Return the `Bite+` package when the current offering is available
   Future<Package?> getAvailablePackage() async {
@@ -377,6 +399,11 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     try {
       final hasAccess = await checkSubscription(
         () async {
+          /// An earlier queued refresh may have activated Plus since the tap
+          if (currentStatus != SubscriptionStatus.free) {
+            throw StateError('Checkout requires a free account');
+          }
+
           final result = await Purchases.purchase(
             PurchaseParams.package(package),
           );
@@ -474,13 +501,24 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Updates `state`
   void updateState({
     SubscriptionStatus? status,
+    PlusSubscription? plus,
     Object? remainingFreeAICalls = nullStateNoChange,
   }) {
     if (isDisposed) {
       return;
     }
 
+    /// Only entitlement updates replace the billing details and expiry timer
+    if (status != null) {
+      expirationTimer?.cancel();
+      final remaining = plus?.expirationDate?.difference(DateTime.now());
+      if (remaining != null && remaining > Duration.zero) {
+        expirationTimer = Timer(remaining, () => refreshStatus(forceRefresh: true));
+      }
+    }
+
     value = (
+      plus: status == null ? value.plus : plus,
       status: status ?? value.status,
       remainingFreeAICalls: identical(remainingFreeAICalls, nullStateNoChange) ? value.remainingFreeAICalls : remainingFreeAICalls as int?,
     );

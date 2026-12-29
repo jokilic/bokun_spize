@@ -42,7 +42,8 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
 
   /// Load `RevenueCat` when the sheet opens
   void init() {
-    loadPackage();
+    subscriptions.addListener(syncPackage);
+    syncPackage();
   }
 
   ///
@@ -52,6 +53,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   /// Ignores pending billing updates after the sheet closes
   @override
   void onDispose() {
+    subscriptions.removeListener(syncPackage);
     isDisposed = true;
     super.dispose();
   }
@@ -61,10 +63,28 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   ///
 
   var isDisposed = false;
+  int? packageRevision;
 
   ///
   /// METHODS
   ///
+
+  /// Load an offering only once per free session and discard previous account results
+  void syncPackage() {
+    if (subscriptions.currentStatus != SubscriptionStatus.free) {
+      packageRevision = null;
+      updateState(
+        packageStatus: PaywallPackageStatus.empty,
+        package: null,
+      );
+      return;
+    }
+
+    if (packageRevision != subscriptions.accountRevision && !value.isBillingInProgress) {
+      packageRevision = subscriptions.accountRevision;
+      loadPackage();
+    }
+  }
 
   /// Load `RevenueCat` package and update `state`
   Future<void> loadPackage() async {
@@ -72,6 +92,8 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     if (isDisposed || value.isBillingInProgress || value.packageStatus == PaywallPackageStatus.loading) {
       return;
     }
+
+    final revision = packageRevision;
 
     /// Update `state` to loading
     updateState(
@@ -83,6 +105,10 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
       /// Get package from `SubscriptionsService`
       final package = await subscriptions.getAvailablePackage();
 
+      if (revision != packageRevision) {
+        return;
+      }
+
       /// Update `state`
       updateState(
         packageStatus: package == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
@@ -91,6 +117,10 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     }
     /// Error happened, update `state`
     catch (_) {
+      if (revision != packageRevision) {
+        return;
+      }
+
       updateState(
         packageStatus: PaywallPackageStatus.error,
       );
@@ -102,7 +132,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     final package = value.package;
 
     /// No package, return
-    if (package == null) {
+    if (package == null || subscriptions.currentStatus != SubscriptionStatus.free || packageRevision != subscriptions.accountRevision) {
       return (isActive: false, feedback: null);
     }
 
@@ -139,12 +169,16 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
       );
     }
 
+    final revision = subscriptions.accountRevision;
     updateState(
       isBillingInProgress: true,
     );
 
     try {
       final result = await action();
+      if (revision != subscriptions.accountRevision) {
+        return (isActive: false, feedback: null);
+      }
 
       return (
         isActive: !isDisposed && result == SubscriptionPurchaseResult.subscriptionActive,
@@ -155,9 +189,17 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
         },
       );
     } catch (_) {
-      return (isActive: false, feedback: failureFeedback);
+      return (
+        isActive: false,
+        feedback: revision == subscriptions.accountRevision ? failureFeedback : null,
+      );
     } finally {
-      updateState(isBillingInProgress: false);
+      updateState(
+        isBillingInProgress: false,
+      );
+      if (!isDisposed) {
+        syncPackage();
+      }
     }
   }
 

@@ -39,7 +39,7 @@ class AccountContent extends WatchingWidget {
     final firebaseService = getIt.get<FirebaseService>();
     final accountController = getIt.get<AccountController>();
 
-    final subscriptionStatus = watchIt<SubscriptionsService>().value.status;
+    final subscriptionStatus = watchIt<SubscriptionsService>().currentStatus;
 
     final isPlus = subscriptionStatus == SubscriptionStatus.subscribed;
     final showSubscription = isPlus || subscriptionStatus == SubscriptionStatus.free;

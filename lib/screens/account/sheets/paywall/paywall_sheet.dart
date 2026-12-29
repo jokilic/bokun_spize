@@ -30,6 +30,8 @@ class PaywallSheetState extends State<PaywallSheet> {
   final restorePurchasesRecognizer = TapGestureRecognizer();
   final subscriptionSettingsRecognizer = TapGestureRecognizer();
 
+  var isOpeningManagement = false;
+
   @override
   void initState() {
     super.initState();
@@ -61,6 +63,42 @@ class PaywallSheetState extends State<PaywallSheet> {
       Uri.parse(url),
       mode: LaunchMode.externalApplication,
     );
+  }
+
+  /// Use the billing store for this customer even when the device platform differs
+  Future<void> manageSubscription(BuildContext context) async {
+    final subscriptions = getIt.get<SubscriptionsService>();
+    if (isOpeningManagement || subscriptions.currentStatus != SubscriptionStatus.subscribed) {
+      return;
+    }
+
+    final revision = subscriptions.accountRevision;
+    final url = Uri.tryParse(
+      subscriptions.value.plus?.managementUrl ?? '',
+    );
+    isOpeningManagement = true;
+    try {
+      if (url != null &&
+          url.scheme == 'https' &&
+          await launchUrl(
+            url,
+            mode: LaunchMode.externalApplication,
+          )) {
+        return;
+      }
+    } catch (_) {
+      /// Fall back to the original store's instructions below
+    } finally {
+      isOpeningManagement = false;
+    }
+
+    if (context.mounted && revision == subscriptions.accountRevision) {
+      showSnackbar(
+        context,
+        icon: PhosphorIconsBold.info,
+        text: 'paywallManageUnavailable'.tr(),
+      );
+    }
   }
 
   /// Closes the sheet on activation or shows billing feedback once per action
@@ -164,15 +202,30 @@ class PaywallSheetState extends State<PaywallSheet> {
     final controller = getIt.get<PaywallController>();
     final state = watchIt<PaywallController>().value;
 
-    final subscriptionStatus = watchIt<SubscriptionsService>().value.status;
+    final subscriptions = watchIt<SubscriptionsService>();
+    final subscriptionStatus = subscriptions.currentStatus;
+
+    final isSubscribed = subscriptionStatus == SubscriptionStatus.subscribed;
+    final isFree = subscriptionStatus == SubscriptionStatus.free;
+
+    final billingText = subscriptions.value.plus?.billingText(
+      context.locale.languageCode,
+      (key, date) => key.tr(
+        args: [date],
+      ),
+    );
     final subtitle = switch (subscriptionStatus) {
       SubscriptionStatus.free => 'accountSubscriptionSubtitle'.tr(),
-      SubscriptionStatus.subscribed => 'accountSubscriptionActive'.tr(),
+      SubscriptionStatus.subscribed => [
+        'paywallActive'.tr(),
+        if (billingText != null) billingText,
+      ].join('\n'),
       SubscriptionStatus.unknown => 'paywallUnlockButtonLoading'.tr(),
       SubscriptionStatus.unavailable => 'subscriptionCheckUnavailable'.tr(),
     };
 
-    final restoreAnimationStep = state.package == null ? 7 : 8;
+    final showDisclosure = isFree && state.package != null;
+    final restoreAnimationStep = showDisclosure ? 8 : 7;
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
@@ -180,9 +233,9 @@ class PaywallSheetState extends State<PaywallSheet> {
 
     final buttonColor = getButtonColor(
       context,
-      useRed: isPackageUnavailable,
+      useRed: isFree && isPackageUnavailable,
     );
-    final purchaseDisabled = packageStatus != PaywallPackageStatus.success || state.isBillingInProgress;
+    final actionDisabled = state.isBillingInProgress || (isFree && packageStatus != PaywallPackageStatus.success);
 
     // Let each translation position the tappable store name and its surrounding spaces
     final store = defaultTargetPlatform == TargetPlatform.iOS ? 'appStore'.tr() : 'googlePlay'.tr();
@@ -365,13 +418,13 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       /// BUTTON & TEXT
                       ///
-                      if (subscriptionStatus == SubscriptionStatus.free) ...[
+                      if (isFree || isSubscribed) ...[
                         const SliverToBoxAdapter(
                           child: SizedBox(height: 32),
                         ),
 
                         ///
-                        /// SUBSCRIBE BUTTON
+                        /// SUBSCRIBE OR MANAGE BUTTON
                         ///
                         SliverPadding(
                           padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
@@ -391,10 +444,12 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 ),
                               ],
                               child: animatePackageLoading(
-                                isLoading: isPackageLoading,
+                                isLoading: isFree && isPackageLoading,
                                 child: ElevatedButton(
-                                  onPressed: purchaseDisabled
+                                  onPressed: actionDisabled
                                       ? null
+                                      : isSubscribed
+                                      ? () => manageSubscription(context)
                                       : () => handleBillingAction(
                                           context,
                                           action: controller.purchasePackage,
@@ -412,10 +467,12 @@ class PaywallSheetState extends State<PaywallSheet> {
                                     disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                                   ),
                                   child: Text(
-                                    getButtonText(
-                                      storeProduct: state.package?.storeProduct,
-                                      packageStatus: packageStatus,
-                                    ),
+                                    isSubscribed
+                                        ? 'paywallManage'.tr()
+                                        : getButtonText(
+                                            storeProduct: state.package?.storeProduct,
+                                            packageStatus: packageStatus,
+                                          ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
@@ -427,7 +484,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                         ///
                         /// SUBSCRIPTION TEXT
                         ///
-                        if (state.package != null) ...[
+                        if (showDisclosure) ...[
                           const SliverToBoxAdapter(
                             child: SizedBox(height: 24),
                           ),
@@ -516,11 +573,12 @@ class PaywallSheetState extends State<PaywallSheet> {
                               ],
                               child: Text.rich(
                                 TextSpan(
-                                  text: 'paywallRestorePurchasesText'.tr(),
+                                  text: isFree ? 'paywallRestorePurchasesText'.tr() : null,
                                   children: [
-                                    const WidgetSpan(
-                                      child: SizedBox(width: 4),
-                                    ),
+                                    if (isFree)
+                                      const WidgetSpan(
+                                        child: SizedBox(width: 4),
+                                      ),
                                     TextSpan(
                                       recognizer: state.isBillingInProgress ? null : restorePurchasesRecognizer,
                                       text: 'paywallRestorePurchasesButton'.tr(),
@@ -546,7 +604,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ),
                       SliverToBoxAdapter(
                         child: Animate(
-                          delay: BokunSpizeDurations.stateTransitionStagger * (subscriptionStatus == SubscriptionStatus.free ? restoreAnimationStep + 2 : 6),
+                          delay: BokunSpizeDurations.stateTransitionStagger * (isFree || isSubscribed ? restoreAnimationStep + 2 : 6),
                           effects: const [
                             FadeEffect(
                               duration: BokunSpizeDurations.animation,
