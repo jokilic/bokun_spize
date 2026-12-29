@@ -66,17 +66,19 @@ class PaywallSheetState extends State<PaywallSheet> {
   }
 
   /// Use the billing store for this customer even when the device platform differs
-  Future<void> manageSubscription(BuildContext context) async {
-    final subscriptions = getIt.get<SubscriptionsService>();
-    if (isOpeningManagement || subscriptions.currentStatus != SubscriptionStatus.subscribed) {
+  Future<void> manageSubscription(
+    BuildContext context, {
+    required String? managementUrl,
+    required bool Function() isCurrentSubscriber,
+  }) async {
+    if (isOpeningManagement || !isCurrentSubscriber()) {
       return;
     }
 
-    final revision = subscriptions.accountRevision;
-    final url = Uri.tryParse(
-      subscriptions.value.plus?.managementUrl ?? '',
-    );
+    final url = Uri.tryParse(managementUrl ?? '');
+
     isOpeningManagement = true;
+
     try {
       if (url != null &&
           url.scheme == 'https' &&
@@ -92,7 +94,7 @@ class PaywallSheetState extends State<PaywallSheet> {
       isOpeningManagement = false;
     }
 
-    if (context.mounted && revision == subscriptions.accountRevision) {
+    if (context.mounted && isCurrentSubscriber()) {
       showSnackbar(
         context,
         icon: PhosphorIconsBold.info,
@@ -200,9 +202,11 @@ class PaywallSheetState extends State<PaywallSheet> {
   @override
   Widget build(BuildContext context) {
     final controller = getIt.get<PaywallController>();
-    final state = watchIt<PaywallController>().value;
 
+    final state = watchIt<PaywallController>().value;
     final subscriptions = watchIt<SubscriptionsService>();
+
+    final accountRevision = subscriptions.accountRevision;
     final subscriptionStatus = subscriptions.currentStatus;
 
     final isSubscribed = subscriptionStatus == SubscriptionStatus.subscribed;
@@ -452,7 +456,12 @@ class PaywallSheetState extends State<PaywallSheet> {
                                   onPressed: actionDisabled
                                       ? null
                                       : isSubscribed
-                                      ? () => manageSubscription(context)
+                                      ? () => manageSubscription(
+                                          context,
+                                          managementUrl: plus?.managementUrl,
+                                          isCurrentSubscriber: () =>
+                                              subscriptions.accountRevision == accountRevision && subscriptions.currentStatus == SubscriptionStatus.subscribed,
+                                        )
                                       : () => handleBillingAction(
                                           context,
                                           action: controller.purchasePackage,
@@ -489,7 +498,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                         ///
                         if (showSubscriptionText) ...[
                           const SliverToBoxAdapter(
-                            child: SizedBox(height: 20),
+                            child: SizedBox(height: 24),
                           ),
                           SliverPadding(
                             padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
@@ -625,8 +634,10 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       /// TERMS AND CONDITIONS & PRIVACY POLICY
                       ///
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: 8),
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: isFree ? 8 : 16,
+                        ),
                       ),
                       SliverToBoxAdapter(
                         child: Animate(
