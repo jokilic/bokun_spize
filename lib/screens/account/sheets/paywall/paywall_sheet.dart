@@ -30,8 +30,6 @@ class PaywallSheetState extends State<PaywallSheet> {
   final restorePurchasesRecognizer = TapGestureRecognizer();
   final subscriptionSettingsRecognizer = TapGestureRecognizer();
 
-  var isOpeningManagement = false;
-
   @override
   void initState() {
     super.initState();
@@ -65,42 +63,38 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
-  /// Use the billing store for this customer even when the device platform differs
+  /// Keep manual steps visible even when the purchase was made on another platform
   Future<void> manageSubscription(
     BuildContext context, {
-    required String? managementUrl,
-    required bool Function() isCurrentSubscriber,
+    required PaywallController controller,
+    required int accountRevision,
   }) async {
-    if (isOpeningManagement || !isCurrentSubscriber()) {
+    final store = await controller.openManagement(accountRevision);
+    if (!context.mounted || store == null) {
       return;
     }
 
-    final url = Uri.tryParse(managementUrl ?? '');
+    final instructions = [
+      'paywallManageUnavailable'.tr(),
+      if (store != Store.playStore) 'paywallManageApple'.tr(),
+      if (store != Store.appStore && store != Store.macAppStore) 'paywallManageGoogle'.tr(),
+      'paywallManageCancel'.tr(),
+    ];
 
-    isOpeningManagement = true;
-
-    try {
-      if (url != null &&
-          url.scheme == 'https' &&
-          await launchUrl(
-            url,
-            mode: LaunchMode.externalApplication,
-          )) {
-        return;
-      }
-    } catch (_) {
-      /// Fall back to the original store's instructions below
-    } finally {
-      isOpeningManagement = false;
-    }
-
-    if (context.mounted && isCurrentSubscriber()) {
-      showSnackbar(
-        context,
-        icon: PhosphorIconsBold.info,
-        text: 'paywallManageUnavailable'.tr(),
-      );
-    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text('paywallManage'.tr()),
+        content: SelectableText(instructions.join('\n\n')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Closes the sheet on activation or shows billing feedback once per action
@@ -458,9 +452,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                                       : isSubscribed
                                       ? () => manageSubscription(
                                           context,
-                                          managementUrl: plus?.managementUrl,
-                                          isCurrentSubscriber: () =>
-                                              subscriptions.accountRevision == accountRevision && subscriptions.currentStatus == SubscriptionStatus.subscribed,
+                                          controller: controller,
+                                          accountRevision: accountRevision,
                                         )
                                       : () => handleBillingAction(
                                           context,

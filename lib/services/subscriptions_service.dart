@@ -306,7 +306,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Refresh shared access and return unavailable if the current account's check fails
+  /// Refresh shared access without discarding a verified, unexpired billing period
   Future<SubscriptionStatus> refreshStatus({
     bool forceRefresh = false,
   }) async {
@@ -330,9 +330,13 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       );
     } catch (error, stackTrace) {
       if (revision == accountRevision) {
-        updateState(
-          status: SubscriptionStatus.unavailable,
-        );
+        /// A failed store lookup cannot confirm cancellation or extend access past expiry
+        final expires = value.plus?.expirationDate;
+        if (currentStatus != SubscriptionStatus.subscribed || expires == null || !expires.isAfter(DateTime.now())) {
+          updateState(
+            status: SubscriptionStatus.unavailable,
+          );
+        }
 
         reportHandledError(
           error: error,
@@ -371,6 +375,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
         return PlusSubscription(
           willRenew: entitlement.willRenew,
           expirationDate: entitlement.expirationDate,
+          store: entitlement.store,
           managementUrl: customerInfo.managementURL,
         );
       },

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../services/subscriptions_service.dart';
 import '../../../../util/null_state.dart';
@@ -66,6 +67,13 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   int? packageRevision;
 
   ///
+  /// GETTERS
+  ///
+
+  /// Ignore taps and pending results from an earlier account
+  bool isCurrentSubscriber(int revision) => !isDisposed && revision == subscriptions.accountRevision && subscriptions.currentStatus == SubscriptionStatus.subscribed;
+
+  ///
   /// METHODS
   ///
 
@@ -125,6 +133,41 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
         packageStatus: PaywallPackageStatus.error,
       );
     }
+  }
+
+  /// Return the billing store only when the current subscriber needs manual instructions
+  Future<Store?> openManagement(int revision) async {
+    final plus = subscriptions.value.plus;
+
+    if (value.isBillingInProgress || plus == null || !isCurrentSubscriber(revision)) {
+      return null;
+    }
+
+    updateState(
+      isBillingInProgress: true,
+    );
+
+    try {
+      final url = Uri.tryParse(
+        plus.managementUrl ?? '',
+      );
+
+      if (url != null && url.scheme == 'https' && url.host.isNotEmpty && await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        return null;
+      }
+    } catch (_) {
+      /// A platform launch failure needs the same instructions as a missing URL
+    } finally {
+      updateState(
+        isBillingInProgress: false,
+      );
+
+      if (!isDisposed) {
+        syncPackage();
+      }
+    }
+
+    return isCurrentSubscriber(revision) ? plus.store : null;
   }
 
   /// Purchases `Bite+` and reports whether access is active
