@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../constants/constants.dart';
+import '../models/plus_offer.dart';
 import '../models/plus_subscription.dart';
 import '../util/crashlytics.dart';
 import '../util/null_state.dart';
@@ -384,19 +385,41 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     return plus != null;
   }
 
-  /// Return the `Bite+` package when the current offering is available
-  Future<Package?> getAvailablePackage() async {
-    /// Fetch data from `RevenueCat`
-    final offerings = await forCurrentAccount(
-      Purchases.getOfferings,
-    );
+  /// Keep the offering and eligibility check within the same account session
+  Future<PlusOffer?> getAvailableOffer() => forCurrentAccount(
+    () async {
+      final offering = (await Purchases.getOfferings()).current;
 
-    /// Only sell the monthly plan advertised on this paywall
-    return offerings.current?.monthly;
-  }
+      final package = offering?.monthly;
+      if (offering == null || package == null) {
+        return null;
+      }
+
+      final product = package.storeProduct;
+      var eligible = false;
+
+      if (defaultTargetPlatform == TargetPlatform.iOS && product.introductoryPrice != null) {
+        try {
+          final results = await Purchases.checkTrialOrIntroductoryPriceEligibility(
+            [product.identifier],
+          );
+
+          eligible = results[product.identifier]?.status == IntroEligibilityStatus.introEligibilityStatusEligible;
+        } on PlatformException {
+          /// Keep regular checkout available if Apple eligibility cannot be confirmed
+        }
+      }
+
+      return PlusOffer.fromOffering(
+        offering: offering,
+        package: package,
+        appleEligible: eligible,
+      );
+    },
+  );
 
   /// Open checkout, update access from the result, and forward unexpected SDK errors to the caller
-  Future<SubscriptionPurchaseResult> purchasePackage(Package package) async {
+  Future<SubscriptionPurchaseResult> purchasePackage(PlusOffer offer) async {
     try {
       final hasAccess = await checkSubscription(
         () async {
@@ -406,7 +429,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
           }
 
           final result = await Purchases.purchase(
-            PurchaseParams.package(package),
+            offer.purchaseParams,
           );
 
           return result.customerInfo;

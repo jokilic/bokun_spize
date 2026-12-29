@@ -4,12 +4,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
 import '../../../../constants/durations.dart';
+import '../../../../models/plus_offer.dart';
 import '../../../../services/subscriptions_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
@@ -129,7 +129,7 @@ class PaywallSheetState extends State<PaywallSheet> {
 
   /// Show the package status or monthly price
   String getButtonText({
-    required StoreProduct? storeProduct,
+    required PlusOffer? offer,
     required PaywallPackageStatus packageStatus,
   }) {
     switch (packageStatus) {
@@ -142,12 +142,77 @@ class PaywallSheetState extends State<PaywallSheet> {
         break;
     }
 
-    if (storeProduct == null) {
+    if (offer == null) {
       return 'paywallUnlockButtonLoading'.tr();
     }
 
+    if (offer.discount != null) {
+      return 'paywallDiscountButton'.tr();
+    }
+
     return 'paywallUnlockButton'.tr(
-      args: [storeProduct.priceString],
+      args: [offer.package.storeProduct.priceString],
+    );
+  }
+
+  /// Show the introductory payment and renewal terms together before checkout
+  Widget discountDetails(
+    BuildContext context, {
+    required MonthlyDiscount discount,
+  }) {
+    final label = discount.campaignLabel(
+      context.locale.languageCode,
+    );
+
+    final duration = discount.months == 1
+        ? 'paywallFirstMonth'.tr()
+        : 'paywallFirstMonths'.tr(
+            args: [discount.months.toString()],
+          );
+
+    return Column(
+      children: [
+        if (label.isNotEmpty)
+          Text(
+            label,
+            style: context.textStyles.inlineAction.copyWith(
+              color: context.colors.protein,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        const SizedBox(height: 8),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: discount.regularPrice,
+                style: context.textStyles.sheetSubtitle.copyWith(
+                  decoration: TextDecoration.lineThrough,
+                ),
+              ),
+              TextSpan(
+                text: '  ${discount.discountedPrice}',
+                style: context.textStyles.sheetTitle,
+              ),
+            ],
+          ),
+          textAlign: TextAlign.center,
+        ),
+        Text(
+          duration,
+          style: context.textStyles.sheetSubtitle,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'paywallDiscountRenewal'.tr(
+            args: [discount.regularPrice],
+          ),
+          style: context.textStyles.infoCardDescription,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 
@@ -184,7 +249,8 @@ class PaywallSheetState extends State<PaywallSheet> {
       SubscriptionStatus.unavailable => 'subscriptionCheckUnavailable'.tr(),
     };
 
-    final showDisclosure = isFree && state.package != null;
+    final discount = isFree ? state.offer?.discount : null;
+    final showDisclosure = isFree && state.offer != null;
     final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);
 
     final restoreAnimationStep = showSubscriptionText ? 8 : 7;
@@ -391,6 +457,17 @@ class PaywallSheetState extends State<PaywallSheet> {
                           child: SizedBox(height: 32),
                         ),
 
+                        if (discount != null)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                              child: discountDetails(
+                                context,
+                                discount: discount,
+                              ),
+                            ),
+                          ),
+
                         ///
                         /// RETRY, SUBSCRIBE OR MANAGE BUTTON
                         ///
@@ -442,7 +519,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                     isSubscribed
                                         ? 'paywallManage'.tr()
                                         : getButtonText(
-                                            storeProduct: state.package?.storeProduct,
+                                            offer: state.offer,
                                             packageStatus: packageStatus,
                                           ),
                                     textAlign: TextAlign.center,

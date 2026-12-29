@@ -1,8 +1,6 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
 - [ ] App purchases
-    - [ ] Implement tasks from GitHub repo issues
-    - [ ] Implement way to enter discount properly
     - [ ] Analytics for purchases
 - [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots

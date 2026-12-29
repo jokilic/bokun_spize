@@ -4,6 +4,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../constants/constants.dart';
+import '../../../../models/plus_offer.dart';
 import '../../../../services/subscriptions_service.dart';
 import '../../../../util/null_state.dart';
 import '../../../../util/typedefs.dart';
@@ -35,7 +36,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     required this.subscriptions,
   }) : super((
          packageStatus: PaywallPackageStatus.empty,
-         package: null,
+         offer: null,
          isBillingInProgress: false,
        ));
 
@@ -88,7 +89,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
       packageRevision = null;
       updateState(
         packageStatus: PaywallPackageStatus.empty,
-        package: null,
+        offer: null,
       );
       return;
     }
@@ -111,12 +112,12 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     /// Update `state` to loading
     updateState(
       packageStatus: PaywallPackageStatus.loading,
-      package: null,
+      offer: null,
     );
 
     try {
       /// Get package from `SubscriptionsService`
-      final package = await subscriptions.getAvailablePackage();
+      final offer = await subscriptions.getAvailableOffer();
 
       if (revision != packageRevision) {
         return;
@@ -124,8 +125,8 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
 
       /// Update `state`
       updateState(
-        packageStatus: package == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
-        package: package,
+        packageStatus: offer == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
+        offer: offer,
       );
     }
     /// Error happened, update `state`
@@ -200,16 +201,16 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
 
   /// Purchases `Bite+` and reports whether access is active
   Future<PaywallBillingResult> purchasePackage() async {
-    final package = value.package;
+    final offer = value.offer;
 
     /// No package, return
-    if (package == null || subscriptions.currentStatus != SubscriptionStatus.free || packageRevision != subscriptions.accountRevision) {
+    if (offer == null || subscriptions.currentStatus != SubscriptionStatus.free || packageRevision != subscriptions.accountRevision) {
       return (isActive: false, feedback: null);
     }
 
     /// Trigger package purchase with `feedback` updates
     return runBillingAction(
-      () async => await subscriptions.purchasePackage(package),
+      () async => await subscriptions.purchasePackage(offer),
       inactiveFeedback: PaywallFeedback.purchaseInactive,
       failureFeedback: PaywallFeedback.purchaseFailed,
     );
@@ -277,7 +278,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   /// Updates `state`
   void updateState({
     PaywallPackageStatus? packageStatus,
-    Object? package = nullStateNoChange,
+    Object? offer = nullStateNoChange,
     bool? isBillingInProgress,
   }) {
     if (isDisposed) {
@@ -286,7 +287,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
 
     value = (
       packageStatus: packageStatus ?? value.packageStatus,
-      package: identical(package, nullStateNoChange) ? value.package : package as Package?,
+      offer: identical(offer, nullStateNoChange) ? value.offer : offer as PlusOffer?,
       isBillingInProgress: isBillingInProgress ?? value.isBillingInProgress,
     );
   }

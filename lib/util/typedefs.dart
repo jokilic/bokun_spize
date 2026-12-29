@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../models/localized_value.dart';
 import '../models/meal/food.dart';
@@ -9,6 +8,7 @@ import '../models/meal/meal.dart';
 import '../models/meal/meal_metadata.dart';
 import '../models/meal/nutrition.dart';
 import '../models/notification/support_reply.dart';
+import '../models/plus_offer.dart';
 import '../models/plus_subscription.dart';
 import '../screens/account/account_controller.dart';
 import '../screens/account/sheets/paywall/paywall_controller.dart';
@@ -164,7 +164,7 @@ typedef PaywallBillingResult = ({
 /// Tracks the Bite+ package, loading status and billing activity
 typedef PaywallState = ({
   PaywallPackageStatus packageStatus,
-  Package? package,
+  PlusOffer? offer,
   bool isBillingInProgress,
 });
 
