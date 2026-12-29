@@ -15,6 +15,7 @@ import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
+import '../../../../util/typedefs.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
 import 'paywall_controller.dart';
 import 'widgets/paywall_list_tile.dart';
@@ -64,25 +65,24 @@ class PaywallSheetState extends State<PaywallSheet> {
   /// Closes the sheet on activation or shows billing feedback once per action
   Future<void> handleBillingAction(
     BuildContext context, {
-    required Future<bool> Function() action,
-    required PaywallFeedback? Function() getFeedbackMessage,
+    required Future<PaywallBillingResult> Function() action,
   }) async {
     /// Trigger passed `action`
-    final isActive = await action();
+    final result = await action();
 
     /// Sheet isn't mounted anymore, don't do anything
     if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
 
-    /// Function returned `true`, dismiss sheet with the result
-    if (isActive) {
+    /// Dismiss the sheet when access is active
+    if (result.isActive) {
       Navigator.of(context).pop(true);
       return;
     }
 
-    /// `feedback` exists, trigger snacbar
-    if (getFeedbackMessage() case final feedback?) {
+    /// Show feedback for this action only
+    if (result.feedback case final feedback?) {
       showSnackbar(
         context,
         icon: PhosphorIconsBold.info,
@@ -191,7 +191,6 @@ class PaywallSheetState extends State<PaywallSheet> {
           restorePurchasesRecognizer.onTap = () => handleBillingAction(
             context,
             action: controller.restorePurchases,
-            getFeedbackMessage: () => controller.value.feedbackMessage,
           );
 
           return Stack(
@@ -396,7 +395,6 @@ class PaywallSheetState extends State<PaywallSheet> {
                                       : () => handleBillingAction(
                                           context,
                                           action: controller.purchasePackage,
-                                          getFeedbackMessage: () => controller.value.feedbackMessage,
                                         ),
                                   style: ElevatedButton.styleFrom(
                                     elevation: 0,

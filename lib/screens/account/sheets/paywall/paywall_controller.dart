@@ -34,8 +34,6 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
          packageStatus: PaywallPackageStatus.empty,
          package: null,
          isBillingInProgress: false,
-         // TODO: Do we need `feedbackMessage`?
-         feedbackMessage: null,
        ));
 
   ///
@@ -100,12 +98,12 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   }
 
   /// Purchases `Bite+` and reports whether access is active
-  Future<bool> purchasePackage() async {
+  Future<PaywallBillingResult> purchasePackage() async {
     final package = value.package;
 
     /// No package, return
     if (package == null) {
-      return false;
+      return (isActive: false, feedback: null);
     }
 
     /// Trigger package purchase with `feedback` updates
@@ -117,7 +115,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   }
 
   /// Trigger restore purchase with `feedback` updates
-  Future<bool> restorePurchases() => runBillingAction(
+  Future<PaywallBillingResult> restorePurchases() => runBillingAction(
     () async {
       final success = await subscriptions.restorePurchases();
 
@@ -128,46 +126,38 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
   );
 
   /// Run paywall billing action and update `feedback`
-  Future<bool> runBillingAction(
+  Future<PaywallBillingResult> runBillingAction(
     Future<SubscriptionPurchaseResult> Function() action, {
     required PaywallFeedback inactiveFeedback,
     required PaywallFeedback failureFeedback,
   }) async {
     /// Already working or disposed, return
     if (isDisposed || value.isBillingInProgress) {
-      return false;
+      return (
+        isActive: false,
+        feedback: null,
+      );
     }
 
-    /// Update loading `state`
     updateState(
       isBillingInProgress: true,
-      feedbackMessage: null,
     );
 
-    PaywallFeedback? feedbackMessage;
-
     try {
-      /// Trigger passed `action`
       final result = await action();
 
-      /// Generate proper `feedbackMessage` depending on the `result`
-      feedbackMessage = switch (result) {
-        SubscriptionPurchaseResult.subscriptionActive || SubscriptionPurchaseResult.cancelled => null,
-        SubscriptionPurchaseResult.subscriptionInactive => inactiveFeedback,
-        SubscriptionPurchaseResult.pending => PaywallFeedback.purchasePending,
-      };
-
-      return !isDisposed && result == SubscriptionPurchaseResult.subscriptionActive;
-    } catch (_) {
-      /// Error happened, update `feedbackMessage`
-      feedbackMessage = failureFeedback;
-      return false;
-    } finally {
-      /// Update loading `state` & `feedbackMessage`
-      updateState(
-        isBillingInProgress: false,
-        feedbackMessage: feedbackMessage,
+      return (
+        isActive: !isDisposed && result == SubscriptionPurchaseResult.subscriptionActive,
+        feedback: switch (result) {
+          SubscriptionPurchaseResult.subscriptionActive || SubscriptionPurchaseResult.cancelled => null,
+          SubscriptionPurchaseResult.subscriptionInactive => inactiveFeedback,
+          SubscriptionPurchaseResult.pending => PaywallFeedback.purchasePending,
+        },
       );
+    } catch (_) {
+      return (isActive: false, feedback: failureFeedback);
+    } finally {
+      updateState(isBillingInProgress: false);
     }
   }
 
@@ -176,7 +166,6 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
     PaywallPackageStatus? packageStatus,
     Object? package = nullStateNoChange,
     bool? isBillingInProgress,
-    Object? feedbackMessage = nullStateNoChange,
   }) {
     if (isDisposed) {
       return;
@@ -186,7 +175,6 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
       packageStatus: packageStatus ?? value.packageStatus,
       package: identical(package, nullStateNoChange) ? value.package : package as Package?,
       isBillingInProgress: isBillingInProgress ?? value.isBillingInProgress,
-      feedbackMessage: identical(feedbackMessage, nullStateNoChange) ? value.feedbackMessage : feedbackMessage as PaywallFeedback?,
     );
   }
 }

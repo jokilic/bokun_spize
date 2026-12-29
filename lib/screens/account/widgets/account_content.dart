@@ -127,6 +127,7 @@ class AccountContent extends WatchingWidget {
                     context: context,
                     builder: (_) => PaywallSheet(),
                   ),
+                  // TODO: Can you check for alternative icons for this?
                   icon: PhosphorIconsBold.star,
                   iconBackgroundColor: context.colors.protein,
                   title: '${'appName'.tr()}+',

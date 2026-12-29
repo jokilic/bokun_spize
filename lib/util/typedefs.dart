@@ -153,12 +153,17 @@ typedef SubscriptionsState = ({
   int? remainingFreeAICalls,
 });
 
-/// Tracks the Bite+ package, loading status, billing activity and feedback
+/// Returns activation status and one-time feedback for a billing action
+typedef PaywallBillingResult = ({
+  bool isActive,
+  PaywallFeedback? feedback,
+});
+
+/// Tracks the Bite+ package, loading status and billing activity
 typedef PaywallState = ({
   PaywallPackageStatus packageStatus,
   Package? package,
   bool isBillingInProgress,
-  PaywallFeedback? feedbackMessage,
 });
 
 /// Groups an announcement ID with its translations keyed by language
