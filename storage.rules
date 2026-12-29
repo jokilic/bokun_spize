@@ -25,8 +25,8 @@ service firebase.storage {
     match /users/{userId}/meal-images/{fileName} {
       allow read, delete: if isOwner(userId);
 
-      // Meal image paths are UUID-based, and uploaded objects are immutable.
-      allow create: if isOwner(userId) && isSupportedMealImage(fileName);
+      // Meal image paths are UUID-based, and uploaded objects are immutable
+      allow create: if isOwner(userId) && resource == null && isSupportedMealImage(fileName);
     }
   }
 }

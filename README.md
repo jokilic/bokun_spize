@@ -1,15 +1,7 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
-- [ ] Perhaps anonymous sign-in
 - [ ] Proper app screenshots
-- [ ] When finished, analyse every backend logic and make sure rules and similar is implemented properly
 - [ ] Test everything by using fresh user for a couple days and see every value in database
-- [ ] Firebase App Check
-    - [ ] Add the Play App Signing SHA-256
-    - [ ] Change PLAY_RECOGNIZED to Required
-    - [ ] Optionally change LICENSED to Required
-    - [ ] Minimum acceptable device integrity -> Don't explicitly check
-    - [ ] The legacy sideloaded APK will then stop working
 
 # Bite 🥗
 

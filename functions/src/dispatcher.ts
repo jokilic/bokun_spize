@@ -106,7 +106,7 @@ export interface DeliveryResult {
   failureDetails: DeliveryFailureDetail[];
 
   /** Documents whose FIDs FCM explicitly reports as unregistered */
-  invalidDeviceReferences: DocumentReference<DocumentData>[];
+  invalidDevices: DeviceRegistration[];
 }
 
 /** Counts delivery activity across one scheduler invocation */
@@ -316,17 +316,39 @@ export async function getActiveDevices(
   );
 }
 
+/** Use the same activity window for delivery and cleanup */
+export function deviceActivityCutoff(now: Date): Timestamp {
+  return Timestamp.fromMillis(now.getTime() - DEVICE_ACTIVE_DAYS * 24 * 60 * 60 * 1000);
+}
+
+/** Remove one bounded page of stale registrations, preserving concurrent refreshes */
+export async function removeExpiredDevices(firestore: Firestore, now: Date): Promise<void> {
+  const expired = await firestore.collectionGroup("notificationDevices")
+    .where("lastActiveAt", "<", deviceActivityCutoff(now))
+    .orderBy("lastActiveAt", "asc")
+    .limit(DUE_QUERY_LIMIT)
+    .select()
+    .get();
+
+  const results = await Promise.allSettled(expired.docs.map((device) =>
+    device.ref.delete({lastUpdateTime: device.updateTime}),
+  ));
+  const failures = results.filter((result) => result.status === "rejected");
+  if (failures.length > 0) {
+    logger.warn("Expired registrations changed or could not be removed", {count: failures.length});
+  }
+}
+
 /** Loads current registrations for both scheduled and on-demand notifications */
 export async function getActiveNotificationDevices(
   userReference: DocumentReference<DocumentData>,
   now: Date,
   defaultLocale: SupportedLocale,
 ): Promise<DeviceRegistration[]> {
-  // Firestore TTL deletion is asynchronous so enforce the 30-day window in the query too
-  const cutoff = new Date(now.getTime() - DEVICE_ACTIVE_DAYS * 24 * 60 * 60 * 1000);
+  // Exclude expired devices even when cleanup has a backlog
   const snapshot = await userReference
     .collection("notificationDevices")
-    .where("lastActiveAt", ">=", Timestamp.fromDate(cutoff))
+    .where("lastActiveAt", ">=", deviceActivityCutoff(now))
     .orderBy("lastActiveAt", "desc")
     .get();
 
@@ -546,7 +568,7 @@ export async function sendDeviceGroup(
   const result: DeliveryResult = {
     failureCount: 0,
     failureDetails: [],
-    invalidDeviceReferences: [],
+    invalidDevices: [],
   };
 
   // Each chunk stays within the 500-recipient Firebase Admin API limit
@@ -575,7 +597,7 @@ export async function sendDeviceGroup(
           sendResponse.error?.code === "messaging/installation-id-not-registered"
         ) {
           // Only definitive unregistered-FID errors are safe to delete automatically
-          result.invalidDeviceReferences.push(device.reference);
+          result.invalidDevices.push(device);
         }
       });
     } catch (error) {
@@ -620,7 +642,7 @@ export async function sendReservedNotification(
   const total: DeliveryResult = {
     failureCount: 0,
     failureDetails: [],
-    invalidDeviceReferences: [],
+    invalidDevices: [],
   };
 
   // A failed locale group does not prevent delivery to devices in another locale
@@ -633,19 +655,29 @@ export async function sendReservedNotification(
         DELIVERY_FAILURE_DETAIL_LIMIT - total.failureDetails.length,
       ),
     );
-    total.invalidDeviceReferences.push(...result.invalidDeviceReferences);
+    total.invalidDevices.push(...result.invalidDevices);
   }
 
   return total;
 }
 
+/** Removes a rejected FID only if the device has not refreshed its registration */
+export async function deleteUnregisteredDevice(device: DeviceRegistration): Promise<void> {
+  await device.reference.firestore.runTransaction(async (transaction) => {
+    const current = await transaction.get(device.reference);
+    if (current.get("fid") === device.fid) {
+      transaction.delete(device.reference);
+    }
+  });
+}
+
 /** Deletes registrations that FCM confirms are no longer valid */
 export async function deleteInvalidDevices(
-  references: DocumentReference<DocumentData>[],
+  devices: DeviceRegistration[],
 ): Promise<number> {
   // Deletes invalid devices independently so one failure does not stop cleanup
   const deletions = await Promise.allSettled(
-    references.map((reference) => reference.delete()),
+    devices.map(deleteUnregisteredDevice),
   );
 
   // Logs document paths without exposing Firebase Installation IDs
@@ -657,7 +689,7 @@ export async function deleteInvalidDevices(
         severity: "ERROR",
         message: "Deleting an invalid notification device failed",
         errorCode: getDeliveryErrorCode(deletion.reason),
-        devicePath: references[index]?.path,
+        devicePath: devices[index]?.reference.path,
       });
     }
   });
@@ -766,7 +798,7 @@ export async function processDueSettings(
     stage = "record_outcome";
     await completeDispatch(dispatch, result, devices.length);
     stage = "clean_up_devices";
-    const failedDeviceCleanups = await deleteInvalidDevices(result.invalidDeviceReferences);
+    const failedDeviceCleanups = await deleteInvalidDevices(result.invalidDevices);
     activity.failedDeviceCleanups += failedDeviceCleanups;
   } catch (error) {
     activity.failedDispatches += 1;
@@ -832,6 +864,11 @@ export async function dispatchDueNotifications(
 ): Promise<void> {
   const activity = createNotificationDispatchActivity();
 
+  // Maintenance must not prevent current notifications from being dispatched
+  const cleanup = removeExpiredDevices(firestore, now).catch((error) => {
+    logger.error("Expired device query failed", {errorCode: getDeliveryErrorCode(error)});
+  });
+
   // Processes notification types independently
   const outcomes = await Promise.allSettled(
     NOTIFICATION_TYPES.map((type) => dispatchNotificationType(
@@ -842,6 +879,8 @@ export async function dispatchDueNotifications(
       activity,
     )),
   );
+
+  await cleanup;
 
   // Reports query failures without masking successful notification types
   outcomes.forEach((outcome, index) => {

@@ -177,7 +177,7 @@ export function isNotificationDefinitionEnabled(
 /** Locale used when a settings or device document contains an unsupported value */
 export const DEFAULT_LOCALE: SupportedLocale = "hr";
 
-/** Registrations older than this window are ignored even before Firestore TTL cleanup */
+/** Registrations older than this window are ignored even before scheduled cleanup */
 export const DEVICE_ACTIVE_DAYS = 30;
 
 /** Maximum number of due users processed per notification type and scheduler run */

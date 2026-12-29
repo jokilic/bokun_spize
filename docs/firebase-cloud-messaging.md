@@ -37,7 +37,7 @@ Client-managed preferences are stored at `users/{uid}/notificationSettings/prefe
 
 The `syncNotificationSchedule` Cloud Function calculates the next delivery timestamp when a reminder is enabled or its time or timezone changes. Weigh reminders default to 09:00 local time and use `weighReminderTime`. Daily summaries default to 08:00 local time and use `dailySummaryTime`. Both are Firestore timestamps interpreted as wall-clock values in the saved account timezone. Opening notification settings refreshes that timezone from the device and preserves the selected hour and minute. The mobile client does not schedule local notifications.
 
-The `dispatchScheduledNotifications` Cloud Function runs every 10 minutes. It queries the indexed `nextWeighReminderAt` and `nextDailySummaryAt` collection-group timestamps rather than scanning users. Before sending, it creates a document in `users/{uid}/notificationDispatches` and advances the next occurrence in one Firestore transaction. Every occurrence uses `{type}_{localDay}_{HH-mm}` as its document ID. Including the local time allows a changed reminder or summary time to produce another occurrence later on the same day while retries of the same occurrence remain idempotent. Dispatch documents are server-only and owner-deletable only for account cleanup.
+The `dispatchScheduledNotifications` Cloud Function runs every 10 minutes. It queries the indexed `nextWeighReminderAt` and `nextDailySummaryAt` collection-group timestamps rather than scanning users. Before sending, it creates a document in `users/{uid}/notificationDispatches` and advances the next occurrence in one Firestore transaction. Every occurrence uses `{type}_{localDay}_{HH-mm}` as its document ID. Including the local time allows a changed reminder or summary time to produce another occurrence later on the same day while retries of the same occurrence remain idempotent. Dispatch documents are server-only and removed by the account deletion job.
 
 ### Daily meal summary
 
@@ -63,7 +63,7 @@ The debug build signs with the development APNs environment. Profile and release
 
 After notification permission is granted, each signed-in installation writes one document at `users/{uid}/notificationDevices/{deviceId}`. The device ID is a random installation UUID persisted in shared preferences and is deliberately unrelated to the Firebase Installation ID (FID). A registration change therefore updates the existing installation document instead of creating another active record.
 
-Reinstalling the app or clearing simulator storage can replace the shared-preferences UUID while Firebase still reuses the same direct-send registration. The sender orders active documents by `lastActiveAt` and targets only the newest document for each FID, preventing duplicate delivery and duplicate failure records while older documents await TTL cleanup.
+Reinstalling the app or clearing simulator storage can replace the shared-preferences UUID while Firebase still reuses the same direct-send registration. The sender orders active documents by `lastActiveAt` and targets only the newest document for each FID, preventing duplicate delivery and duplicate failure records while older documents await scheduled cleanup.
 
 Each document contains the current `fid`, `locale`, the device's IANA `timezone`, `appVersion`, `deviceInfo`, `createdAt` and `lastActiveAt`. `deviceInfo` is the device name reported by Android or iOS, or the browser user agent on web. The app refreshes the document after authentication, registration, permission, locale, preference and foreground-lifecycle changes. Failed synchronization is retried with a bounded backoff.
 
@@ -95,7 +95,7 @@ Dispatch status can be `reserved`, `completed`, `completed_with_failures`, `skip
 
 Never write a complete FID to application, function or crash logs. Use the device document path or a short irreversible digest when correlation is necessary.
 
-Registrations expire 30 days after their latest successful client synchronization. Enable a Firestore TTL policy for the `lastActiveAt` field on the `notificationDevices` collection group with a 30-day expiration offset. Senders must also ignore documents whose `lastActiveAt` is more than 30 days old because Firestore TTL deletion is asynchronous. Active clients continuously refresh `lastActiveAt`; expired or invalid documents are safe to delete.
+Registrations expire 30 days after their latest successful client synchronization. Senders exclude expired devices immediately. Each scheduled run removes up to 100 expired registrations using the collection-group index on `notificationDevices.lastActiveAt`. A version check preserves devices refreshed during cleanup. Keep TTL disabled on `lastActiveAt` because it records activity time, not expiration time.
 
 Account deletion removes `notificationDailySummaries`, `notificationSupportReplies`, and notification dispatch records as part of deleting the user's Firestore data.
 

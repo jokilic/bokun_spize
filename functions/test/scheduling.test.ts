@@ -11,12 +11,12 @@ import {deleteApp, initializeApp} from "firebase-admin/app";
 import {getFirestore, Timestamp} from "firebase-admin/firestore";
 import {afterAll, describe, expect, it} from "vitest";
 
-import {reserveDueNotification} from "../src/dispatcher";
+import {deleteInvalidDevices, deviceActivityCutoff, removeExpiredDevices, reserveDueNotification} from "../src/dispatcher";
 import {
   getNotificationDefinitionForSettings,
   NOTIFICATION_DEFINITIONS,
 } from "../src/notification-config";
-import {buildSchedulePatch} from "../src/schedule-sync";
+import {buildSchedulePatch, synchronizeNotificationSchedule} from "../src/schedule-sync";
 import {
   getDispatchId,
   getLocalDayBounds,
@@ -287,8 +287,45 @@ describe.skipIf(!emulatorAvailable)("notification reservation emulator", () => {
     }
   });
 
+  /** Match the inclusive activity cutoff used for delivery */
+  it("removes only devices older than the active window", async () => {
+    const firestore = getFirestore(emulatorApp!);
+    const devices = firestore.collection(`users/${randomUUID()}/notificationDevices`);
+    const now = new Date();
+    const cutoff = deviceActivityCutoff(now);
+    await devices.doc("active").set({lastActiveAt: cutoff});
+    await devices.doc("expired").set({lastActiveAt: Timestamp.fromMillis(cutoff.toMillis() - 1)});
+    await removeExpiredDevices(firestore, now);
+    expect((await devices.get()).docs.map((device) => device.id)).toEqual(["active"]);
+  });
+
+  /** A delayed failure must not invalidate a refreshed installation */
+  it("deletes only the registration rejected by FCM", async () => {
+    const reference = getFirestore(emulatorApp!).doc(`users/${randomUUID()}/notificationDevices/test`);
+    await reference.set({fid: "new"});
+    await deleteInvalidDevices([{reference, fid: "old", locale: "en"}]);
+    expect((await reference.get()).get("fid")).toBe("new");
+    await deleteInvalidDevices([{reference, fid: "new", locale: "en"}]);
+    expect((await reference.get()).exists).toBe(false);
+  });
+
+  /** Replayed settings changes must respect newer edits and document deletion */
+  it("ignores outdated schedule events", async () => {
+    const reference = getFirestore(emulatorApp!).doc(`users/${randomUUID()}/notificationSettings/preferences`);
+    const after = {timezone: "UTC", dailySummaryEnabled: true};
+    await reference.set({...after, dailySummaryEnabled: false});
+    await synchronizeNotificationSchedule(undefined, after, reference, new Date());
+    expect((await reference.get()).get("nextDailySummaryAt")).toBeUndefined();
+    await reference.set(after);
+    await synchronizeNotificationSchedule(undefined, after, reference, new Date());
+    expect((await reference.get()).get("nextDailySummaryAt")).toBeInstanceOf(Timestamp);
+    await reference.delete();
+    await synchronizeNotificationSchedule(undefined, after, reference, new Date());
+    expect((await reference.get()).exists).toBe(false);
+  });
+
   /** Verifies overlapping transactions reserve one delivery for a due occurrence */
-  it("prevents duplicate reservations when executions overlap", async () => {
+  it("prevents duplicate reservations when executions overlap", {timeout: 20000}, async () => {
     // Type narrowing also keeps the skipped non-emulator path safe
     if (emulatorApp === null) {
       return;

@@ -234,7 +234,10 @@ class FirebaseService {
           .collection('contactMessages')
           .doc(contactMessage.id)
           .set(
-            contactMessage.toMap(),
+            {
+              ...contactMessage.toMap(),
+              'createdAt': FieldValue.serverTimestamp(),
+            },
           );
 
       return true;
@@ -1732,7 +1735,6 @@ class FirebaseService {
 
   /// Deletes `userMetrics` from the current user's document in [Firebase]
   Future<bool> deleteUserMetrics({
-    required bool onlyMetricsAndMacros,
     required bool onlyMacros,
   }) async {
     try {
@@ -1744,14 +1746,10 @@ class FirebaseService {
 
       final document = firestore.collection('users').doc(user.uid);
 
-      if (onlyMacros || onlyMetricsAndMacros) {
-        await document.update(UserMetrics.deletionMap(includeMetrics: !onlyMacros));
-        track(
-          onlyMacros ? AnalyticsEvent.macroGoalsDeleted : AnalyticsEvent.userMetricsDeleted,
-        );
-      } else {
-        await document.delete();
-      }
+      await document.update(UserMetrics.deletionMap(includeMetrics: !onlyMacros));
+      track(
+        onlyMacros ? AnalyticsEvent.macroGoalsDeleted : AnalyticsEvent.userMetricsDeleted,
+      );
 
       return true;
     } catch (error, stackTrace) {

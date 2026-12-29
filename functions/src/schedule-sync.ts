@@ -56,7 +56,7 @@ export function buildSchedulePatch(
       ? false
       : isNotificationDefinitionEnabled(before, definition);
     const isEnabled = isNotificationDefinitionEnabled(after, definition);
-    const hasNextOccurrence = after[definition.nextAtField] !== undefined;
+    const hasNextOccurrence = getDate(after[definition.nextAtField]) !== null;
 
     // Disabled notifications must not remain visible to indexed due queries
     if (!isEnabled && hasNextOccurrence) {
@@ -105,15 +105,26 @@ export async function synchronizeNotificationSchedule(
     return;
   }
 
-  // Converts pure schedule changes into Firestore update values
-  const firestorePatch = Object.fromEntries(
-    entries.map(([field, value]) => [
-      field,
-      // Firestore uses an explicit sentinel to remove disabled schedule fields
-      value === null ? FieldValue.delete() : Timestamp.fromDate(value),
-    ]),
-  );
+  // A delayed event must never restore old preferences or overwrite an advanced occurrence
+  await settingsReference.firestore.runTransaction(async (transaction) => {
+    const current = (await transaction.get(settingsReference)).data();
+    if (current === undefined || current.timezone !== after.timezone) {
+      return;
+    }
 
-  // Admin writes bypass client rules while preserving all unrelated preference fields
-  await settingsReference.update(firestorePatch);
+    for (const type of NOTIFICATION_TYPES) {
+      const {enabledField, nextAtField} = definitions[type];
+      const timeField = type === "weightReminder" ? "weighReminderTime" : "dailySummaryTime";
+      const value = schedulePatch[nextAtField];
+      if (value === undefined || current[enabledField] !== after[enabledField] ||
+        getDate(current[timeField])?.getTime() !== getDate(after[timeField])?.getTime() ||
+        getDate(current[nextAtField])?.getTime() !== getDate(after[nextAtField])?.getTime()) {
+        continue;
+      }
+
+      transaction.update(settingsReference, {
+        [nextAtField]: value === null ? FieldValue.delete() : Timestamp.fromDate(value),
+      });
+    }
+  });
 }

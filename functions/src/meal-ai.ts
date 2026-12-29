@@ -9,7 +9,7 @@ import {
   MediaResolution,
   type Part,
 } from "@google/genai";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { getApp } from "firebase-admin/app";
 import {
@@ -480,7 +480,7 @@ export function parseGeneratedMeal(text: string | undefined, hasImage: boolean):
 
   const meal = response?.status === "meal" ? asRecord(response.meal) : null;
 
-  if (meal === null || !Array.isArray(meal.foods)) {
+  if (meal === null || !Array.isArray(meal.foods) || meal.foods.length > 100) {
     throw new MealResponseError("invalid_shape", "AI returned invalid meal data", "meal data");
   }
 
@@ -777,8 +777,14 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAt
 /** Reads the user's remaining free slots from completed successes */
 export async function getRemainingFreeAIMeals(firestore: Firestore, userId: string): Promise<number> {
 
-  const successful = await firestore.collection("users").doc(userId)
-    .collection(WEEKLY_AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID).get();
+  const [successful, deletion] = await firestore.getAll(
+    firestore.collection("users").doc(userId)
+      .collection(WEEKLY_AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID),
+    firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId),
+  );
+  if (!successful || !deletion || deletion.exists) {
+    return 0;
+  }
   return getRemainingAIMealSlots(successful.data()?.done ?? [], successful.readTime.toMillis());
 }
 
@@ -899,6 +905,8 @@ export async function claimPendingAIMeal(
 
     transaction.set(claimReference, {
       leaseId,
+      mealCreatedAt: mealSnapshot.createTime,
+      descriptionHash: createHash("sha256").update(text).digest("hex"),
       claimedAt,
       expiresAt: Timestamp.fromMillis(
         nowMillis + AI_MEAL_GENERATION_LEASE_DURATION_MS,
@@ -986,7 +994,11 @@ export async function finalizePendingAIMeal(
     const mealSnapshot = await transaction.get(mealReference);
     const mealData = mealSnapshot.data();
 
-    const isPending = isPendingAIMeal(mealData);
+    // A replacement meal or revised description needs a fresh generation
+    const text = typeof mealData?.originalText === "string" ? mealData.originalText.trim() : "";
+    const isPending = isPendingAIMeal(mealData) &&
+      mealSnapshot.createTime?.isEqual(claim.mealCreatedAt) === true &&
+      createHash("sha256").update(text).digest("hex") === claim.descriptionHash;
     await recordAIMealOutcome(transaction, claimReference, claim.claimedAt, isPending ? outcome : "failed");
     if (isPending) {
       transaction.update(mealReference, updates);
@@ -1002,7 +1014,8 @@ export async function uploadAIMealImage(
   mealId: string,
   image: InlineMealImage,
 ): Promise<UploadedMealImage> {
-  const storagePath = `users/${userId}/meal-images/${mealId}.webp`;
+  // Isolate each upload so a failed attempt cannot remove an earlier meal image
+  const storagePath = `users/${userId}/meal-images/${randomUUID()}.webp`;
   const file = getStorage().bucket(APP_STORAGE_BUCKET).file(storagePath);
 
   await file.save(image.buffer, {

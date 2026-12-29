@@ -6,13 +6,13 @@ import * as logger from "firebase-functions/logger";
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion";
 import {
   chunkDevices,
+  deleteUnregisteredDevice,
   deduplicateDevices,
   DeviceRegistration,
   getActiveNotificationDevices,
   groupDevicesByLocale,
 } from "./dispatcher";
 import { getSupportedLocale } from "./notification-config";
-import { deleteUnregisteredSupportDevice } from "./support-reply";
 
 const supportMessagesChannel = "support_messages";
 const supportMessageCopy = {
@@ -120,7 +120,7 @@ export async function notifyAdminsOfSupportMessage(contact: DocumentReference, m
         if (completed.length > 0) {
           await contact.update({ adminPushCompletedDestinations: FieldValue.arrayUnion(...completed) });
         }
-        await Promise.allSettled(unregistered.map(deleteUnregisteredSupportDevice));
+        await Promise.allSettled(unregistered.map(deleteUnregisteredDevice));
       }
     }
 

@@ -7,7 +7,7 @@ import { ACCOUNT_DELETION_JOBS } from "./account-deletion";
 import { getBackendErrorMessage } from "./error-messages";
 import {
   chunkDevices,
-  DeviceRegistration,
+  deleteUnregisteredDevice,
   getActiveNotificationDevices,
   groupDevicesByLocale,
 } from "./dispatcher";
@@ -143,7 +143,7 @@ export async function notifySupportReply(
           await Promise.allSettled(response.responses.map(async (result, index) => {
             const device = chunk[index];
             if (device !== undefined && result.error?.code === "messaging/installation-id-not-registered") {
-              await deleteUnregisteredSupportDevice(device);
+              await deleteUnregisteredDevice(device);
             }
           }));
         } catch {
@@ -160,14 +160,4 @@ export async function notifySupportReply(
     logger.warn("Preparing support reply notification delivery failed", { messageId });
     return "failed";
   }
-}
-
-/** Removes a rejected FID only if the device has not refreshed its registration */
-export async function deleteUnregisteredSupportDevice(device: DeviceRegistration): Promise<void> {
-  await device.reference.firestore.runTransaction(async (transaction) => {
-    const current = await transaction.get(device.reference);
-    if (current.get("fid") === device.fid) {
-      transaction.delete(device.reference);
-    }
-  });
 }

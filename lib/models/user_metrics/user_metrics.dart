@@ -97,6 +97,7 @@ class UserMetrics {
     );
   }
 
+  /// Serialize only client-writable profile fields
   Map<String, dynamic> toMap({bool includeMetrics = true}) => {
     if (registeredAt != null) 'registeredAt': Timestamp.fromDate(registeredAt!),
     if (name != null) 'name': name,
@@ -110,7 +111,6 @@ class UserMetrics {
       if (dailyCarbs != null) 'dailyCarbs': dailyCarbs,
       if (dailyFat != null) 'dailyFat': dailyFat,
     },
-    if (isAdmin != null) 'isAdmin': isAdmin,
   };
 
   @override

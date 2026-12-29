@@ -147,7 +147,6 @@ class AccountController extends ValueNotifier<SettingsValues> {
           return success ? newUserMetrics : null;
         },
         onDeletePressed: () => firebase.deleteUserMetrics(
-          onlyMetricsAndMacros: true,
           onlyMacros: false,
         ),
       ),
@@ -220,7 +219,6 @@ class AccountController extends ValueNotifier<SettingsValues> {
           return saved;
         },
         onDeletePressed: () => firebase.deleteUserMetrics(
-          onlyMetricsAndMacros: false,
           onlyMacros: true,
         ),
       ),

@@ -150,6 +150,21 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
     await deleteApp(app);
   });
 
+  /** Guard a replacement document against stale generation results */
+  it("leaves a replacement meal untouched and blocks access during deletion", async () => {
+    const user = firestore.collection("users").doc(randomUUID());
+    const meal = user.collection("meals").doc(randomUUID());
+    const pending = {isLoading: true, metadata: {methodOfCreation: "ai"}, originalText: "Rice"};
+    await meal.set(pending);
+    expect((await claimPendingAIMeal(meal, "old", false, "unchecked")).status).toBe("claimed");
+    await meal.delete();
+    await meal.set(pending);
+    expect(await finalizePendingAIMeal(meal, "old", {isLoading: false}, "successful")).toBe(false);
+    expect((await meal.get()).data()).toEqual(pending);
+    await firestore.doc(`accountDeletionJobs/${user.id}`).set({requestedAt: Timestamp.now()});
+    expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(false);
+  });
+
   /** Stores each outcome once and leaves failed attempts out of the weekly allowance */
   it("moves a reserved attempt to the matching outcome document", async () => {
     vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "1");

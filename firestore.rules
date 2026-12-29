@@ -53,10 +53,10 @@ service cloud.firestore {
         && data.weight <= 220
         && data.gender is string
         && data.gender in ['male', 'female']
-        && (!('dailyCalories' in data) || data.dailyCalories == null || (data.dailyCalories is number && data.dailyCalories >= 0))
-        && (!('dailyProtein' in data) || data.dailyProtein == null || (data.dailyProtein is number && data.dailyProtein >= 0))
-        && (!('dailyCarbs' in data) || data.dailyCarbs == null || (data.dailyCarbs is number && data.dailyCarbs >= 0))
-        && (!('dailyFat' in data) || data.dailyFat == null || (data.dailyFat is number && data.dailyFat >= 0));
+        && (!('dailyCalories' in data) || data.dailyCalories == null || isNutritionNumber(data.dailyCalories))
+        && (!('dailyProtein' in data) || data.dailyProtein == null || isNutritionNumber(data.dailyProtein))
+        && (!('dailyCarbs' in data) || data.dailyCarbs == null || isNutritionNumber(data.dailyCarbs))
+        && (!('dailyFat' in data) || data.dailyFat == null || isNutritionNumber(data.dailyFat));
 
       return (!('registeredAt' in data) || data.registeredAt is timestamp)
         && (!('isAdmin' in data) || data.isAdmin is bool)
@@ -64,22 +64,28 @@ service cloud.firestore {
         && (isRegistrationDocument || isMetricsDocument);
     }
 
-    // Allow removing all body metrics without changing any other user data
+    // Allow clearing measurements and goals even on profiles without registration fields
     function isBodyMetricsDeletion() {
-      let bodyMetricFields = ['age', 'height', 'weight', 'gender'];
+      let bodyMetricFields = ['age', 'height', 'weight', 'gender', 'dailyCalories', 'dailyProtein', 'dailyCarbs', 'dailyFat'];
 
       return !request.resource.data.keys().hasAny(bodyMetricFields)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(bodyMetricFields);
     }
 
+    // Match the finite nonnegative numbers accepted by the summary generator
+    function isNutritionNumber(value) {
+      return value is number && value >= 0 && value - value == 0;
+    }
+
+    // Require a complete set of nutrients
     function isValidNutrition(data) {
       return data is map
         && data.keys().hasAll(['calories', 'protein', 'carbs', 'fat'])
         && data.keys().hasOnly(['calories', 'protein', 'carbs', 'fat'])
-        && data.calories is number
-        && data.protein is number
-        && data.carbs is number
-        && data.fat is number;
+        && isNutritionNumber(data.calories)
+        && isNutritionNumber(data.protein)
+        && isNutritionNumber(data.carbs)
+        && isNutritionNumber(data.fat);
     }
 
     // Validate one compact English and Croatian text pair
@@ -199,7 +205,7 @@ service cloud.firestore {
           data.imageStoragePath == null
           || (
             data.imageStoragePath is string
-            && data.imageStoragePath.matches('users/' + userId + '/meal-images/[^/]+')
+            && data.imageStoragePath.matches('users/' + userId + '/meal-images/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.(jpg|png|webp|heic|heif)')
           )
         );
     }
@@ -317,7 +323,7 @@ service cloud.firestore {
         && data.id is string
         && data.id == messageId
         && data.message is string
-        && data.message.size() > 0
+        && data.message.matches('(?s).*\\S.*')
         && data.message.size() <= 50000
         && data.userUid is string
         && data.userUid == request.auth.uid
@@ -327,7 +333,8 @@ service cloud.firestore {
         && data.appVersion.size() <= 200
         && data.platform is string
         && data.platform.size() <= 10000
-        && data.createdAt is timestamp;
+        && data.createdAt is timestamp
+        && data.createdAt <= request.time;
     }
 
     // Allow authenticated submissions and admin-only reads and deletes
@@ -351,13 +358,15 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, delete: if isOwner(userId);
+      // Account cleanup runs through the server and preserves protected fields until then
+      allow read: if isOwner(userId);
+      allow delete: if false;
       allow create: if isOwner(userId)
         && !request.resource.data.keys().hasAny(['isAdmin', 'subscriptionAccess', 'isSubscriptionTester'])
         && isValidUserDocument(request.resource.data);
       allow update: if isOwner(userId)
-        && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscriptionAccess', 'isSubscriptionTester'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isAdmin', 'subscriptionAccess', 'isSubscriptionTester'])
+        && (!(resource.data.get('registeredAt', null) is timestamp) || request.resource.data.registeredAt == resource.data.registeredAt)
         && (isValidUserDocument(request.resource.data) || isBodyMetricsDeletion());
 
       match /meals/{mealId} {
@@ -423,8 +432,8 @@ service cloud.firestore {
       }
 
       match /notificationDispatches/{dispatchId} {
-        allow delete: if isOwner(userId);
-        allow read, create, update: if false;
+        // Only server cleanup may remove a delivery reservation
+        allow read, write: if false;
       }
     }
   }
