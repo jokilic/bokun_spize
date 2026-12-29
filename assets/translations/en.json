@@ -244,8 +244,6 @@
     "paywallFullHistorySubtitle": "See weight & step records beyond the past week",
     "paywallUnlockButton": "Unlock for {} / month",
     "paywallUnlockButtonLoading": "Loading",
-    "paywallUnlockButtonError": "Error loading {}+",
-    "paywallUnlockButtonEmpty": "No {}+ found",
     "paywallRestorePurchasesText": "Already subscribed?",
     "paywallRestorePurchasesButton": "Restore purchases",
     "paywallFeedbackPurchaseInactive": "{}+ isn't unlocked yet",

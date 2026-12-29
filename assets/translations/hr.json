@@ -244,8 +244,6 @@
     "paywallFullHistorySubtitle": "Pregledaj zapise o težini i koracima starije od tjedan dana",
     "paywallUnlockButton": "Otključaj za {} mjesečno",
     "paywallUnlockButtonLoading": "Učitavanje",
-    "paywallUnlockButtonError": "Greška pri učitavanju {}+",
-    "paywallUnlockButtonEmpty": "{}+ nije pronađen",
     "paywallRestorePurchasesText": "Već imaš pretplatu?",
     "paywallRestorePurchasesButton": "Obnovi kupnje",
     "paywallFeedbackPurchaseInactive": "{}+ još nije otključan",

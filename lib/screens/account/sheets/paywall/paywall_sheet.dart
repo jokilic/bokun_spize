@@ -196,18 +196,7 @@ class PaywallSheetState extends State<PaywallSheet> {
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
-
-    final packageMessage = switch (packageStatus) {
-      PaywallPackageStatus.error => 'paywallUnlockButtonError'.tr(
-        args: ['appName'.tr()],
-      ),
-      PaywallPackageStatus.empty => 'paywallUnlockButtonEmpty'.tr(
-        args: ['appName'.tr()],
-      ),
-      PaywallPackageStatus.loading || PaywallPackageStatus.success => null,
-    };
-
-    final canRetry = isFree && packageMessage != null;
+    final canRetry = isFree && (packageStatus == PaywallPackageStatus.error || packageStatus == PaywallPackageStatus.empty);
 
     final buttonColor = getButtonColor(
       context,
@@ -463,18 +452,6 @@ class PaywallSheetState extends State<PaywallSheet> {
                             ),
                           ),
                         ),
-
-                        if (canRetry)
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-                              child: Text(
-                                packageMessage,
-                                style: context.textStyles.infoCardDescription,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
 
                         ///
                         /// SUBSCRIPTION TEXT
