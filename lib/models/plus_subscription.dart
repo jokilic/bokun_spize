@@ -14,15 +14,15 @@ class PlusSubscription {
   }) : expirationDate = expirationDate == null ? null : DateTime.tryParse(expirationDate)?.toLocal();
 
   /// Format the billing date in the user's time zone and selected language
-  String? billingText(String locale, String Function(String key, String date) translate) {
+  String? formattedBillingDate({
+    required String locale,
+  }) {
     final date = expirationDate;
-    if (date == null) {
-      return null;
-    }
-
-    return translate(
-      willRenew ? 'paywallRenewsOn' : 'paywallAccessEndsOn',
-      DateFormat.yMMMMd(locale).format(date),
-    );
+    return date == null
+        ? null
+        : DateFormat(
+            'dd. MMMM yyyy',
+            locale,
+          ).format(date).toLowerCase();
   }
 }

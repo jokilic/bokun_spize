@@ -208,24 +208,27 @@ class PaywallSheetState extends State<PaywallSheet> {
     final isSubscribed = subscriptionStatus == SubscriptionStatus.subscribed;
     final isFree = subscriptionStatus == SubscriptionStatus.free;
 
-    final billingText = subscriptions.value.plus?.billingText(
-      context.locale.languageCode,
-      (key, date) => key.tr(
-        args: [date],
-      ),
+    final plus = subscriptions.value.plus;
+    final billingDate = plus?.formattedBillingDate(
+      locale: context.locale.languageCode,
     );
+    final billingParts = (plus?.willRenew == true ? 'paywallRenewsOn' : 'paywallAccessEndsOn').tr().split('{date}');
+
     final subtitle = switch (subscriptionStatus) {
       SubscriptionStatus.free => 'accountSubscriptionSubtitle'.tr(),
-      SubscriptionStatus.subscribed => [
-        'paywallActive'.tr(),
-        if (billingText != null) billingText,
-      ].join('\n'),
+      SubscriptionStatus.subscribed => 'accountSubscriptionActive'.tr(),
       SubscriptionStatus.unknown => 'paywallUnlockButtonLoading'.tr(),
       SubscriptionStatus.unavailable => 'subscriptionCheckUnavailable'.tr(),
     };
 
     final showDisclosure = isFree && state.package != null;
-    final restoreAnimationStep = showDisclosure ? 8 : 7;
+    final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);
+    final restoreAnimationStep = showSubscriptionText ? 8 : 7;
+    final termsAnimationStep = isFree
+        ? restoreAnimationStep + 2
+        : isSubscribed
+        ? restoreAnimationStep
+        : 6;
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
@@ -484,9 +487,9 @@ class PaywallSheetState extends State<PaywallSheet> {
                         ///
                         /// SUBSCRIPTION TEXT
                         ///
-                        if (showDisclosure) ...[
+                        if (showSubscriptionText) ...[
                           const SliverToBoxAdapter(
-                            child: SizedBox(height: 24),
+                            child: SizedBox(height: 20),
                           ),
                           SliverPadding(
                             padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
@@ -505,49 +508,73 @@ class PaywallSheetState extends State<PaywallSheet> {
                                     curve: Curves.easeOutCubic,
                                   ),
                                 ],
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'paywallSubscriptionText1'.tr(),
-                                      style: context.textStyles.infoCardDescription,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text.rich(
-                                      TextSpan(
-                                        text: cancellationParts.first,
-                                        children: [
-                                          for (final suffix in cancellationParts.skip(1)) ...[
-                                            TextSpan(
-                                              recognizer: subscriptionSettingsRecognizer,
-                                              text: store,
-                                              style: context.textStyles.inlineAction.copyWith(
-                                                color: context.colors.protein,
+                                child: isSubscribed && billingDate != null
+                                    ? Text.rich(
+                                        TextSpan(
+                                          text: billingParts.first,
+                                          children: [
+                                            for (final suffix in billingParts.skip(1)) ...[
+                                              TextSpan(
+                                                text: billingDate,
+                                                style: context.textStyles.inlineAction.copyWith(
+                                                  color: context.colors.protein,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
                                               ),
-                                            ),
-                                            TextSpan(
-                                              text: suffix,
-                                            ),
+                                              TextSpan(
+                                                text: suffix,
+                                              ),
+                                            ],
                                           ],
+                                        ),
+                                        style: context.textStyles.infoCardDescription,
+                                        textAlign: TextAlign.center,
+                                      )
+                                    : Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'paywallSubscriptionText1'.tr(),
+                                            style: context.textStyles.infoCardDescription,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text.rich(
+                                            TextSpan(
+                                              text: cancellationParts.first,
+                                              children: [
+                                                for (final suffix in cancellationParts.skip(1)) ...[
+                                                  TextSpan(
+                                                    recognizer: subscriptionSettingsRecognizer,
+                                                    text: store,
+                                                    style: context.textStyles.inlineAction.copyWith(
+                                                      color: context.colors.protein,
+                                                    ),
+                                                  ),
+                                                  TextSpan(
+                                                    text: suffix,
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                            style: context.textStyles.infoCardDescription,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            'paywallSubscriptionText3'.tr(),
+                                            style: context.textStyles.infoCardDescription,
+                                          ),
                                         ],
                                       ),
-                                      style: context.textStyles.infoCardDescription,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      'paywallSubscriptionText3'.tr(),
-                                      style: context.textStyles.infoCardDescription,
-                                    ),
-                                  ],
-                                ),
                               ),
                             ),
                           ),
                         ],
+                      ],
 
-                        ///
-                        /// RESTORE PURCHASES
-                        ///
+                      ///
+                      /// RESTORE PURCHASES
+                      ///
+                      if (isFree) ...[
                         const SliverToBoxAdapter(
                           child: SizedBox(height: 16),
                         ),
@@ -573,12 +600,11 @@ class PaywallSheetState extends State<PaywallSheet> {
                               ],
                               child: Text.rich(
                                 TextSpan(
-                                  text: isFree ? 'paywallRestorePurchasesText'.tr() : null,
+                                  text: 'paywallRestorePurchasesText'.tr(),
                                   children: [
-                                    if (isFree)
-                                      const WidgetSpan(
-                                        child: SizedBox(width: 4),
-                                      ),
+                                    const WidgetSpan(
+                                      child: SizedBox(width: 4),
+                                    ),
                                     TextSpan(
                                       recognizer: state.isBillingInProgress ? null : restorePurchasesRecognizer,
                                       text: 'paywallRestorePurchasesButton'.tr(),
@@ -604,7 +630,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ),
                       SliverToBoxAdapter(
                         child: Animate(
-                          delay: BokunSpizeDurations.stateTransitionStagger * (isFree || isSubscribed ? restoreAnimationStep + 2 : 6),
+                          delay: BokunSpizeDurations.stateTransitionStagger * termsAnimationStep,
                           effects: const [
                             FadeEffect(
                               duration: BokunSpizeDurations.animation,
