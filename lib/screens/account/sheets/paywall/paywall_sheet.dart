@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../../../constants/constants.dart';
@@ -25,10 +26,13 @@ class PaywallSheet extends WatchingStatefulWidget {
 
 class PaywallSheetState extends State<PaywallSheet> {
   final restorePurchasesRecognizer = TapGestureRecognizer();
+  final subscriptionSettingsRecognizer = TapGestureRecognizer();
 
   @override
   void initState() {
     super.initState();
+
+    subscriptionSettingsRecognizer.onTap = openSubscriptionSettings;
 
     registerIfNotInitialized<PaywallController>(
       () => PaywallController(
@@ -41,9 +45,20 @@ class PaywallSheetState extends State<PaywallSheet> {
   @override
   void dispose() {
     restorePurchasesRecognizer.dispose();
+    subscriptionSettingsRecognizer.dispose();
     unRegisterIfNotDisposed<PaywallController>();
 
     super.dispose();
+  }
+
+  /// Opens subscription management in the platform's store
+  Future<void> openSubscriptionSettings() async {
+    final url = defaultTargetPlatform == TargetPlatform.iOS ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions';
+
+    await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   /// Closes the sheet on activation or shows billing feedback once per action
@@ -450,8 +465,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                             child: SizedBox(width: 4),
                                           ),
                                           TextSpan(
-                                            // TODO: Create proper recognizer which would go to relevant store
-                                            recognizer: TapGestureRecognizer(),
+                                            recognizer: subscriptionSettingsRecognizer,
                                             text: store,
                                             style: context.textStyles.inlineAction.copyWith(
                                               color: context.colors.protein,
