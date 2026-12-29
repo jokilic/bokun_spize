@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,9 +133,7 @@ class PaywallSheetState extends State<PaywallSheet> {
     }
 
     return 'paywallUnlockButton'.tr(
-      args: [
-        storeProduct.priceString,
-      ],
+      args: [storeProduct.priceString],
     );
   }
 
@@ -149,6 +148,14 @@ class PaywallSheetState extends State<PaywallSheet> {
     final controller = getIt.get<PaywallController>();
     final state = watchIt<PaywallController>().value;
 
+    final subscriptionStatus = watchIt<SubscriptionsService>().value.status;
+    final subtitle = switch (subscriptionStatus) {
+      SubscriptionStatus.free => 'accountSubscriptionSubtitle'.tr(),
+      SubscriptionStatus.subscribed => 'accountSubscriptionActive'.tr(),
+      SubscriptionStatus.unknown => 'paywallUnlockButtonLoading'.tr(),
+      SubscriptionStatus.unavailable => 'subscriptionCheckUnavailable'.tr(),
+    };
+
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
@@ -159,6 +166,9 @@ class PaywallSheetState extends State<PaywallSheet> {
       useRed: isPackageUnavailable,
     );
     final purchaseDisabled = packageStatus != PaywallPackageStatus.success || state.isBillingInProgress;
+
+    // TODO: Localize
+    final store = defaultTargetPlatform == TargetPlatform.iOS ? 'App Store' : 'Google Play';
 
     return ScaffoldMessenger(
       child: Builder(
@@ -288,7 +298,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                               ),
                             ],
                             child: Text(
-                              'accountSubscriptionSubtitle'.tr(),
+                              subtitle,
                               style: context.textStyles.sheetSubtitle,
                               textAlign: TextAlign.center,
                             ),
@@ -334,111 +344,193 @@ class PaywallSheetState extends State<PaywallSheet> {
                         title: 'paywallFullHistoryTitle'.tr(),
                         subtitle: 'paywallFullHistorySubtitle'.tr(),
                       ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: 32),
-                      ),
 
                       ///
-                      /// SUBSCRIBE BUTTON
+                      /// BUTTON & TEXT
                       ///
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-                        sliver: SliverToBoxAdapter(
-                          child: Animate(
-                            delay: BokunSpizeDurations.stateTransitionStagger * 6,
-                            effects: const [
-                              FadeEffect(
-                                duration: BokunSpizeDurations.animation,
-                                curve: Curves.easeOut,
-                              ),
-                              MoveEffect(
-                                begin: Offset(0, 14),
-                                end: Offset.zero,
-                                duration: BokunSpizeDurations.animation,
-                                curve: Curves.easeOutCubic,
-                              ),
-                            ],
-                            child: animatePackageLoading(
-                              isLoading: isPackageLoading,
-                              child: ElevatedButton(
-                                onPressed: purchaseDisabled
-                                    ? null
-                                    : () => handleBillingAction(
-                                        context,
-                                        action: controller.purchasePackage,
-                                        getFeedbackMessage: () => controller.value.feedbackMessage,
-                                      ),
-                                style: ElevatedButton.styleFrom(
-                                  elevation: 0,
-                                  shape: const StadiumBorder(),
-                                  textStyle: context.textStyles.mainButton,
-                                  padding: const EdgeInsets.all(20),
-                                  backgroundColor: buttonColor,
-                                  foregroundColor: context.colors.buttonText,
-                                  disabledBackgroundColor: buttonColor.withValues(alpha: 0.25),
-                                  disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
+                      if (subscriptionStatus == SubscriptionStatus.free) ...[
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: 32),
+                        ),
+
+                        ///
+                        /// SUBSCRIBE BUTTON
+                        ///
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                          sliver: SliverToBoxAdapter(
+                            child: Animate(
+                              delay: BokunSpizeDurations.stateTransitionStagger * 6,
+                              effects: const [
+                                FadeEffect(
+                                  duration: BokunSpizeDurations.animation,
+                                  curve: Curves.easeOut,
                                 ),
-                                child: Text(
-                                  getButtonText(
-                                    storeProduct: state.package?.storeProduct,
-                                    packageStatus: packageStatus,
+                                MoveEffect(
+                                  begin: Offset(0, 14),
+                                  end: Offset.zero,
+                                  duration: BokunSpizeDurations.animation,
+                                  curve: Curves.easeOutCubic,
+                                ),
+                              ],
+                              child: animatePackageLoading(
+                                isLoading: isPackageLoading,
+                                child: ElevatedButton(
+                                  onPressed: purchaseDisabled
+                                      ? null
+                                      : () => handleBillingAction(
+                                          context,
+                                          action: controller.purchasePackage,
+                                          getFeedbackMessage: () => controller.value.feedbackMessage,
+                                        ),
+                                  style: ElevatedButton.styleFrom(
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(32),
+                                    ),
+                                    textStyle: context.textStyles.mainButton,
+                                    padding: const EdgeInsets.all(20),
+                                    backgroundColor: buttonColor,
+                                    foregroundColor: context.colors.buttonText,
+                                    disabledBackgroundColor: buttonColor.withValues(alpha: 0.25),
+                                    disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                                   ),
-                                  textAlign: TextAlign.center,
+                                  child: Text(
+                                    getButtonText(
+                                      storeProduct: state.package?.storeProduct,
+                                      packageStatus: packageStatus,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: 24),
-                      ),
 
-                      ///
-                      /// RESTORE PURCHASES
-                      ///
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: marginHorizontal,
-                          vertical: 8,
-                        ),
-                        sliver: SliverToBoxAdapter(
-                          child: Animate(
-                            delay: BokunSpizeDurations.stateTransitionStagger * 7,
-                            effects: const [
-                              FadeEffect(
-                                duration: BokunSpizeDurations.animation,
-                                curve: Curves.easeOut,
-                              ),
-                              MoveEffect(
-                                begin: Offset(0, 14),
-                                end: Offset.zero,
-                                duration: BokunSpizeDurations.animation,
-                                curve: Curves.easeOutCubic,
-                              ),
-                            ],
-                            child: Text.rich(
-                              TextSpan(
-                                text: 'paywallRestorePurchasesText'.tr(),
-                                children: [
-                                  const WidgetSpan(
-                                    child: SizedBox(width: 4),
+                        ///
+                        /// SUBSCRIPTION TEXT
+                        ///
+                        if (state.package != null) ...[
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: 24),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                            sliver: SliverToBoxAdapter(
+                              child: Animate(
+                                delay: BokunSpizeDurations.stateTransitionStagger * 7,
+                                effects: const [
+                                  FadeEffect(
+                                    duration: BokunSpizeDurations.animation,
+                                    curve: Curves.easeOut,
                                   ),
-                                  TextSpan(
-                                    recognizer: state.isBillingInProgress ? null : restorePurchasesRecognizer,
-                                    text: 'paywallRestorePurchasesButton'.tr(),
-                                    style: context.textStyles.inlineAction.copyWith(
-                                      color: context.colors.protein,
-                                    ),
+                                  MoveEffect(
+                                    begin: Offset(0, 14),
+                                    end: Offset.zero,
+                                    duration: BokunSpizeDurations.animation,
+                                    curve: Curves.easeOutCubic,
                                   ),
                                 ],
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      // TODO: Localize
+                                      'The store charges you at purchase. Your subscription renews automatically every month until you cancel.',
+                                      style: context.textStyles.infoCardDescription,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text.rich(
+                                      TextSpan(
+                                        // TODO: Localize
+                                        text: 'To avoid the next charge, cancel before renewal in your',
+                                        children: [
+                                          const WidgetSpan(
+                                            child: SizedBox(width: 4),
+                                          ),
+                                          TextSpan(
+                                            // TODO: Create proper recognizer which would go to relevant store
+                                            recognizer: TapGestureRecognizer(),
+                                            text: store,
+                                            style: context.textStyles.inlineAction.copyWith(
+                                              color: context.colors.protein,
+                                            ),
+                                          ),
+                                          const WidgetSpan(
+                                            child: SizedBox(width: 4),
+                                          ),
+                                          const TextSpan(
+                                            // TODO: Localize
+                                            text: 'subscription settings.',
+                                          ),
+                                        ],
+                                      ),
+                                      style: context.textStyles.infoCardDescription,
+                                    ),
+
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      // TODO: Localize
+                                      'You can keep using free features without subscribing.',
+                                      style: context.textStyles.infoCardDescription,
+                                    ),
+                                  ],
+                                ),
                               ),
-                              style: context.textStyles.sheetSubtitle,
-                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+
+                        ///
+                        /// RESTORE PURCHASES
+                        ///
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: 24),
+                        ),
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: marginHorizontal,
+                            vertical: 8,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: Animate(
+                              delay: BokunSpizeDurations.stateTransitionStagger * (state.package == null ? 7 : 8),
+                              effects: const [
+                                FadeEffect(
+                                  duration: BokunSpizeDurations.animation,
+                                  curve: Curves.easeOut,
+                                ),
+                                MoveEffect(
+                                  begin: Offset(0, 14),
+                                  end: Offset.zero,
+                                  duration: BokunSpizeDurations.animation,
+                                  curve: Curves.easeOutCubic,
+                                ),
+                              ],
+                              child: Text.rich(
+                                TextSpan(
+                                  text: 'paywallRestorePurchasesText'.tr(),
+                                  children: [
+                                    const WidgetSpan(
+                                      child: SizedBox(width: 4),
+                                    ),
+                                    TextSpan(
+                                      recognizer: state.isBillingInProgress ? null : restorePurchasesRecognizer,
+                                      text: 'paywallRestorePurchasesButton'.tr(),
+                                      style: context.textStyles.inlineAction.copyWith(
+                                        color: context.colors.protein,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                style: context.textStyles.sheetSubtitle,
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
 
                       ///
                       /// BOTTOM SPACING

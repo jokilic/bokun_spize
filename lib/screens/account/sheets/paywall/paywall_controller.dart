@@ -34,6 +34,7 @@ class PaywallController extends ValueNotifier<PaywallState> implements Disposabl
          packageStatus: PaywallPackageStatus.empty,
          package: null,
          isBillingInProgress: false,
+         // TODO: Do we need `feedbackMessage`?
          feedbackMessage: null,
        ));
 
