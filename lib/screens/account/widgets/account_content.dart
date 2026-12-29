@@ -390,6 +390,16 @@ class AccountContent extends WatchingWidget {
               ),
 
               ///
+              /// TERMS AND CONDITIONS & PRIVACY POLICY
+              ///
+              // TODO
+
+              ///
+              /// TERMS AND CONDITIONS
+              ///
+              // TODO
+
+              ///
               /// MESSAGES
               ///
               if (showAdminTools)

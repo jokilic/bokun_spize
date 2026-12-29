@@ -13,6 +13,7 @@ import '../../../../constants/durations.dart';
 import '../../../../services/subscriptions_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
+import '../../../../util/document.dart';
 import '../../../../util/snackbars.dart';
 import '../../../../util/spacing.dart';
 import '../../../../util/typedefs.dart';
@@ -171,6 +172,7 @@ class PaywallSheetState extends State<PaywallSheet> {
       SubscriptionStatus.unavailable => 'subscriptionCheckUnavailable'.tr(),
     };
 
+    final restoreAnimationStep = state.package == null ? 7 : 8;
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
@@ -490,7 +492,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                         /// RESTORE PURCHASES
                         ///
                         const SliverToBoxAdapter(
-                          child: SizedBox(height: 24),
+                          child: SizedBox(height: 16),
                         ),
                         SliverPadding(
                           padding: const EdgeInsets.symmetric(
@@ -499,7 +501,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                           ),
                           sliver: SliverToBoxAdapter(
                             child: Animate(
-                              delay: BokunSpizeDurations.stateTransitionStagger * (state.package == null ? 7 : 8),
+                              delay: BokunSpizeDurations.stateTransitionStagger * restoreAnimationStep,
                               effects: const [
                                 FadeEffect(
                                   duration: BokunSpizeDurations.animation,
@@ -535,6 +537,103 @@ class PaywallSheetState extends State<PaywallSheet> {
                           ),
                         ),
                       ],
+
+                      ///
+                      /// TERMS AND CONDITIONS & PRIVACY POLICY
+                      ///
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: 8),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Animate(
+                          delay: BokunSpizeDurations.stateTransitionStagger * (subscriptionStatus == SubscriptionStatus.free ? restoreAnimationStep + 1 : 6),
+                          effects: const [
+                            FadeEffect(
+                              duration: BokunSpizeDurations.animation,
+                              curve: Curves.easeOut,
+                            ),
+                            MoveEffect(
+                              begin: Offset(0, 14),
+                              end: Offset.zero,
+                              duration: BokunSpizeDurations.animation,
+                              curve: Curves.easeOutCubic,
+                            ),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              children: [
+                                ///
+                                /// TERMS & CONDITIONS
+                                ///
+                                TextButton(
+                                  style: TextButton.styleFrom(
+                                    alignment: Alignment.centerRight,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    textStyle: context.textStyles.inlineAction,
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    backgroundColor: Colors.transparent,
+                                    foregroundColor: context.colors.protein,
+                                    disabledBackgroundColor: Colors.transparent,
+                                    disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                                  ),
+                                  onPressed: () => openDocument(
+                                    context,
+                                    file: 'terms_and_conditions.md',
+                                    croatianAnchor: 'uvjeti-korištenja',
+                                  ),
+                                  child: Text(
+                                    'termsAndConditions'.tr(),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+
+                                ///
+                                /// PRIVACY POLICY
+                                ///
+                                TextButton(
+                                  style: TextButton.styleFrom(
+                                    alignment: Alignment.centerRight,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    textStyle: context.textStyles.inlineAction,
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    backgroundColor: Colors.transparent,
+                                    foregroundColor: context.colors.protein,
+                                    disabledBackgroundColor: Colors.transparent,
+                                    disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                                  ),
+                                  onPressed: () => openDocument(
+                                    context,
+                                    file: 'privacy_policy.md',
+                                    croatianAnchor: 'pravila-privatnosti',
+                                  ),
+                                  child: Text(
+                                    'privacyPolicy'.tr(),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
 
                       ///
                       /// BOTTOM SPACING

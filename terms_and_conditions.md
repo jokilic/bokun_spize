@@ -118,7 +118,7 @@ Ako usluga nije dostupna, ne radi ispravno ili bitno odstupa od obećanog, obrat
 
 ## Vaš sadržaj i odgovorno korištenje
 
-Zadržavate prava na svoje unose i fotografije. Nama i našim pružateljima usluga dopuštate njihovu pohranu, obradu i prikaz u opsegu potrebnom za pružanje značajki koje koristite, uključujući analizu umjetnom inteligencijom na vaš zahtjev. Unosite samo sadržaj koji imate pravo koristiti. [Pravila privatnosti](privacy_policy.md) opisuju kako postupamo s osobnim podacima.
+Zadržavate prava na svoje unose i fotografije. Nama i našim pružateljima usluga dopuštate njihovu pohranu, obradu i prikaz u opsegu potrebnom za pružanje značajki koje koristite, uključujući analizu umjetnom inteligencijom na vaš zahtjev. Unosite samo sadržaj koji imate pravo koristiti. [Pravila privatnosti](privacy_policy.md#pravila-privatnosti) opisuju kako postupamo s osobnim podacima.
 
 Dajemo vam osobnu, neisključivu licenciju za korištenje aplikacije. Zabranjeno je neovlašteno pristupati tuđim računima, zaobilaziti ograničenja pretplate ili ometati rad usluge. Pristup možemo ograničiti kada je to potrebno radi sprječavanja zlouporabe ili zaštite korisnika. Kada je moguće, objasnit ćemo razlog. Ako smatrate da je došlo do pogreške, obratite nam se.
 
