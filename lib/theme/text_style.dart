@@ -118,6 +118,14 @@ class BokunSpizeTextStyles {
     letterSpacing: 0.4,
   );
 
+  static const TextStyle priceTitle = TextStyle(
+    fontFamily: epilogueFontFamily,
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+    letterSpacing: 0.6,
+  );
+
   ///
   /// SHEETS AND SCREENS
   ///
@@ -536,6 +544,7 @@ enum BokunSpizeTextStyleToken {
   appBarNutritionUnit(BokunSpizeTextStyles.appBarNutritionUnit),
   expandedAppBarNutritionLabel(BokunSpizeTextStyles.expandedAppBarNutritionLabel),
   expandedAppBarNutritionValue(BokunSpizeTextStyles.expandedAppBarNutritionValue),
+  priceTitle(BokunSpizeTextStyles.priceTitle),
   sheetTitle(BokunSpizeTextStyles.sheetTitle),
   screenTitle(BokunSpizeTextStyles.screenTitle),
   sheetSubtitle(BokunSpizeTextStyles.sheetSubtitle),
@@ -639,6 +648,7 @@ class BokunSpizeTextThemesExtension extends ThemeExtension<BokunSpizeTextThemesE
   TextStyle get appBarNutritionUnit => resolve(BokunSpizeTextStyleToken.appBarNutritionUnit);
   TextStyle get expandedAppBarNutritionLabel => resolve(BokunSpizeTextStyleToken.expandedAppBarNutritionLabel);
   TextStyle get expandedAppBarNutritionValue => resolve(BokunSpizeTextStyleToken.expandedAppBarNutritionValue);
+  TextStyle get priceTitle => resolve(BokunSpizeTextStyleToken.priceTitle);
   TextStyle get sheetTitle => resolve(BokunSpizeTextStyleToken.sheetTitle);
   TextStyle get screenTitle => resolve(BokunSpizeTextStyleToken.screenTitle);
   TextStyle get sheetSubtitle => resolve(BokunSpizeTextStyleToken.sheetSubtitle);

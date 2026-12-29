@@ -127,7 +127,7 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
-  /// Show the package status or monthly price
+  /// Show the package status or unlock action
   String getButtonText({
     required PlusOffer? offer,
     required PaywallPackageStatus packageStatus,
@@ -146,14 +146,31 @@ class PaywallSheetState extends State<PaywallSheet> {
       return 'paywallUnlockButtonLoading'.tr();
     }
 
-    if (offer.discount != null) {
-      return 'paywallDiscountButton'.tr();
-    }
-
     return 'paywallUnlockButton'.tr(
-      args: [offer.package.storeProduct.priceString],
+      args: ['appName'.tr()],
     );
   }
+
+  /// Display the store price and its billing period above the unlock button
+  Widget priceDetails(
+    BuildContext context, {
+    required String price,
+    required String duration,
+  }) => Column(
+    children: [
+      Text(
+        price,
+        style: context.textStyles.priceTitle,
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 6),
+      Text(
+        duration,
+        style: context.textStyles.infoCardDescription,
+        textAlign: TextAlign.center,
+      ),
+    ],
+  );
 
   /// Show the introductory payment and renewal terms together before checkout
   Widget discountDetails(
@@ -189,7 +206,7 @@ class PaywallSheetState extends State<PaywallSheet> {
               softWrap: false,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
         ],
 
         ///
@@ -203,7 +220,7 @@ class PaywallSheetState extends State<PaywallSheet> {
             ),
             textAlign: TextAlign.center,
           ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
         ///
         /// REGULAR PRICE
@@ -220,22 +237,12 @@ class PaywallSheetState extends State<PaywallSheet> {
         ///
         /// DISCOUNTED PRICE
         ///
-        Text(
-          discount.discountedPrice,
-          style: context.textStyles.sheetTitle,
-          textAlign: TextAlign.center,
+        priceDetails(
+          context,
+          price: discount.discountedPrice,
+          duration: duration,
         ),
-        const SizedBox(height: 2),
-
-        ///
-        /// DURATION
-        ///
-        Text(
-          duration,
-          style: context.textStyles.infoCardDescription,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
 
         ///
         /// DISCOUNT RENEWAL
@@ -278,8 +285,9 @@ class PaywallSheetState extends State<PaywallSheet> {
       SubscriptionStatus.unavailable => 'subscriptionCheckUnavailable'.tr(),
     };
 
-    final discount = isFree ? state.offer?.discount : null;
-    final showDisclosure = isFree && state.offer != null;
+    final offer = isFree ? state.offer : null;
+    final discount = offer?.discount;
+    final showDisclosure = offer != null;
     final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);
 
     final restoreAnimationStep = showSubscriptionText ? 8 : 7;
@@ -476,23 +484,31 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ),
 
                       ///
-                      /// DISCOUNT, MAIN BUTTON & TEXT
+                      /// PRICE, MAIN BUTTON & TEXT
                       ///
                       if (isFree || isSubscribed) ...[
                         ///
-                        /// DISCOUNT
+                        /// PRICE
                         ///
-                        if (discount != null) ...[
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: 4),
+                        if (offer != null) ...[
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: discount != null ? 4 : 20,
+                            ),
                           ),
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-                              child: discountDetails(
-                                context,
-                                discount: discount,
-                              ),
+                              child: discount != null
+                                  ? discountDetails(
+                                      context,
+                                      discount: discount,
+                                    )
+                                  : priceDetails(
+                                      context,
+                                      price: offer.package.storeProduct.priceString,
+                                      duration: 'paywallPerMonth'.tr(),
+                                    ),
                             ),
                           ),
                         ],
@@ -501,7 +517,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                         /// MAIN BUTTON
                         ///
                         const SliverToBoxAdapter(
-                          child: SizedBox(height: 32),
+                          child: SizedBox(height: 20),
                         ),
                         SliverPadding(
                           padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
