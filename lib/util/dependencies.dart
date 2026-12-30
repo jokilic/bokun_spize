@@ -8,6 +8,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/services.dart';
@@ -21,6 +22,7 @@ import '../services/cache_service.dart';
 import '../services/crashlytics_service.dart';
 import '../services/firebase_service.dart';
 import '../services/notification_service.dart';
+import '../services/remote_config_service.dart';
 import '../services/screen_service.dart';
 import '../services/speech_to_text_service.dart';
 import '../services/storage_service.dart';
@@ -143,6 +145,18 @@ Future<void> registerServices() async {
         storage: FirebaseStorage.instance,
         imageCacheManager: CachedNetworkImageProvider.defaultCacheManager,
       ),
+    );
+  }
+
+  ///
+  /// REMOTE CONFIG
+  ///
+  if (!getIt.isRegistered<RemoteConfigService>()) {
+    getIt.registerLazySingleton(
+      () => RemoteConfigService(
+        config: FirebaseRemoteConfig.instance,
+      ),
+      onCreated: (service) => service.init(),
     );
   }
 

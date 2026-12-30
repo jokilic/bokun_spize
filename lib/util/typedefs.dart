@@ -193,3 +193,22 @@ typedef MealMetadata = ({
   String? model,
   DateTime? lastEditedAt,
 });
+
+/// Immutable settings shared by widgets and services
+typedef RemoteConfigState = ({
+  int aiMealFreeWeeklyLimit,
+  int maxFreeCalendarDays,
+  bool showImageMealListTile,
+  int mealImageWebpQuality,
+  int minimumSearchLength,
+  Duration searchDelay,
+  int latestEntriesLimit,
+  Duration stepsRefreshInterval,
+  Duration speechListenFor,
+  Duration speechPauseFor,
+  Duration speechPhrasePause,
+  Duration firebaseTimeout,
+  bool aiMealsEnabled,
+  bool aiDailySummaryEnabled,
+  String? minimumSupportedVersion,
+});

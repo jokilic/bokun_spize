@@ -8,6 +8,7 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../constants/constants.dart';
 import 'crashlytics.dart';
 import 'tracking.dart';
 
@@ -90,7 +91,7 @@ Future<File?> pickMealImage({
     final webpBytes = img.encodeWebP(
       preparedImage,
       lossless: false,
-      quality: 50,
+      quality: mealImageWebpQuality,
     );
 
     stage = 'save';

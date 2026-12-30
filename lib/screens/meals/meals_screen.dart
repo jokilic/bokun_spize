@@ -9,6 +9,7 @@ import 'package:watch_it/watch_it.dart';
 import '../../constants/durations.dart';
 import '../../models/user_metrics/user_metrics.dart';
 import '../../services/firebase_service.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
@@ -56,6 +57,7 @@ class _MealsScreenState extends State<MealsScreen> {
     final mealsController = getIt.get<MealsController>();
 
     final state = watchIt<MealsController>().value;
+    final aiMealsEnabled = watchIt<RemoteConfigService>().value.aiMealsEnabled;
     final subscriptions = watchIt<SubscriptionsService>();
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
@@ -234,81 +236,82 @@ class _MealsScreenState extends State<MealsScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: fabGap),
+                    if (aiMealsEnabled) const SizedBox(height: fabGap),
 
                     ///
                     /// ADD AI MEAL
                     ///
-                    SizedBox(
-                      height: fabSize,
-                      width: fabSize,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          ///
-                          /// BUTTON
-                          ///
-                          Positioned.fill(
-                            child: FloatingActionButton(
-                              heroTag: const ValueKey('meals-add-meal-fab'),
-                              elevation: 0,
-                              backgroundColor: context.colors.protein,
-                              foregroundColor: context.colors.listTileBackground,
-                              splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
-                              hoverColor: Colors.transparent,
-                              focusColor: Colors.transparent,
-                              shape: const CircleBorder(),
-                              onPressed: () {
-                                withLightImpact();
-                                mealsController.onAddAIMealPressed(
-                                  context,
-                                  languageCode: context.locale.languageCode,
-                                );
-                              },
-                              child: PhosphorIcon(
-                                PhosphorIconsBold.sparkle,
-                                color: context.colors.buttonText,
-                                size: 32,
-                              ),
-                            ),
-                          ),
-
-                          ///
-                          /// FREE AI CALLS
-                          ///
-                          Positioned(
-                            top: -2,
-                            right: 0,
-                            child: IgnorePointer(
-                              child: AnimatedOpacity(
-                                opacity: showAllowanceBadge ? 1 : 0,
-                                duration: BokunSpizeDurations.animation,
-                                curve: Curves.easeIn,
-                                child: Badge(
-                                  alignment: Alignment.center,
-                                  padding: const EdgeInsets.all(4),
-                                  backgroundColor: useRedAllowanceBadge ? context.colors.delete : context.colors.protein,
-                                  label: isPlus
-                                      ? PhosphorIcon(
-                                          PhosphorIconsBold.infinity,
-                                          color: context.colors.buttonText,
-                                          size: 16,
-                                        )
-                                      : AnimatedDigitWidget(
-                                          value: remainingFreeAICalls ?? 0,
-                                          loop: false,
-                                          curve: Curves.easeIn,
-                                          textStyle: context.textStyles.fabText.copyWith(
-                                            color: context.colors.buttonText,
-                                          ),
-                                        ),
+                    if (aiMealsEnabled)
+                      SizedBox(
+                        height: fabSize,
+                        width: fabSize,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            ///
+                            /// BUTTON
+                            ///
+                            Positioned.fill(
+                              child: FloatingActionButton(
+                                heroTag: const ValueKey('meals-add-meal-fab'),
+                                elevation: 0,
+                                backgroundColor: context.colors.protein,
+                                foregroundColor: context.colors.listTileBackground,
+                                splashColor: context.colors.listTileBackground.withValues(alpha: 0.5),
+                                hoverColor: Colors.transparent,
+                                focusColor: Colors.transparent,
+                                shape: const CircleBorder(),
+                                onPressed: () {
+                                  withLightImpact();
+                                  mealsController.onAddAIMealPressed(
+                                    context,
+                                    languageCode: context.locale.languageCode,
+                                  );
+                                },
+                                child: PhosphorIcon(
+                                  PhosphorIconsBold.sparkle,
+                                  color: context.colors.buttonText,
+                                  size: 32,
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+
+                            ///
+                            /// FREE AI CALLS
+                            ///
+                            Positioned(
+                              top: -2,
+                              right: 0,
+                              child: IgnorePointer(
+                                child: AnimatedOpacity(
+                                  opacity: showAllowanceBadge ? 1 : 0,
+                                  duration: BokunSpizeDurations.animation,
+                                  curve: Curves.easeIn,
+                                  child: Badge(
+                                    alignment: Alignment.center,
+                                    padding: const EdgeInsets.all(4),
+                                    backgroundColor: useRedAllowanceBadge ? context.colors.delete : context.colors.protein,
+                                    label: isPlus
+                                        ? PhosphorIcon(
+                                            PhosphorIconsBold.infinity,
+                                            color: context.colors.buttonText,
+                                            size: 16,
+                                          )
+                                        : AnimatedDigitWidget(
+                                            value: remainingFreeAICalls ?? 0,
+                                            loop: false,
+                                            curve: Curves.easeIn,
+                                            textStyle: context.textStyles.fabText.copyWith(
+                                              color: context.colors.buttonText,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -564,7 +567,13 @@ class _MealsScreenState extends State<MealsScreen> {
                   child: SizedBox(
                     height: getBottomSpacingWithFab(
                       context,
-                      fabHeight: isLoading || meals.isEmpty ? 0 : (error != null ? fabSize : stackedFabHeight),
+                      fabHeight: isLoading || meals.isEmpty
+                          ? 0
+                          : (error != null
+                                ? fabSize
+                                : aiMealsEnabled
+                                ? stackedFabHeight
+                                : smallFabSize),
                     ),
                   ),
                 ),

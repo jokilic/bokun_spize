@@ -16,6 +16,9 @@ const modalBackdropBlurSigma = 8.0;
 /// Base height in logical pixels of the nutrition bars in meal views
 const nutritionValuesHeight = 7.0;
 
+/// WebP compression quality for uploaded meal photos
+const mealImageWebpQuality = 50;
+
 /// Whether to show available meal photos in the meal list and search results
 const showImageMealListTile = false;
 
