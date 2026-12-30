@@ -16,6 +16,7 @@ import {
   hasFreeAIMealAttempt,
   isPendingAIMeal,
   MAX_AI_MEAL_DESCRIPTION_LENGTH,
+  MEAL_TYPES,
   MealResponseError,
   NoFoodInImageError,
   NoFoodInTextError,
@@ -31,7 +32,7 @@ const nutrition = {
 };
 
 describe("localized AI meals", () => {
-  it.each(["highProtein", null])("parses bilingual meal text with meal type %s", (mealType) => {
+  it.each([...MEAL_TYPES, null])("parses bilingual meal text with meal type %s", (mealType) => {
     const meal = parseGeneratedMeal(JSON.stringify({
       status: "meal",
       meal: {

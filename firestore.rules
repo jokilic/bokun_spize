@@ -107,18 +107,24 @@ service cloud.firestore {
         && ('mealType' in data)
         && (data.mealType == null || data.mealType in [
           'balanced',
+          'mixed',
           'highProtein',
-          'sugary',
+          'highCarbs',
+          'highUnsaturatedFat',
+          'highFiber',
+          'lowFiber',
+          'fruitRich',
+          'vegetableRich',
+          'highSugar',
           'highSodium',
           'highSaturatedFat',
-          'lowFiber',
-          'mixed',
+          'calorieDense',
           'alcoholicDrink',
-          'unsweetenedDrink',
-          'highFiber',
-          'sweetenedDrink',
-          'fruitJuice',
           'caffeinatedDrink',
+          'unsweetenedDrink',
+          'sweetenedDrink',
+          'sugarFreeDrink',
+          'fruitJuice',
         ]);
     }
 

@@ -13,18 +13,24 @@ import 'nutrition.dart';
 
 enum MealType {
   balanced,
+  mixed,
   highProtein,
-  sugary,
+  highCarbs,
+  highUnsaturatedFat,
+  highFiber,
+  lowFiber,
+  fruitRich,
+  vegetableRich,
+  highSugar,
   highSodium,
   highSaturatedFat,
-  lowFiber,
-  mixed,
+  calorieDense,
   alcoholicDrink,
-  unsweetenedDrink,
-  highFiber,
-  sweetenedDrink,
-  fruitJuice,
   caffeinatedDrink,
+  unsweetenedDrink,
+  sweetenedDrink,
+  sugarFreeDrink,
+  fruitJuice,
 }
 
 /// Keeps the original translations and color alongside the displayed meal

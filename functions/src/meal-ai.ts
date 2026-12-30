@@ -58,18 +58,24 @@ export interface GeneratedFood {
 /** Shared category values for generated meal summaries */
 export const MEAL_TYPES = [
   "balanced",
+  "mixed",
   "highProtein",
-  "sugary",
+  "highCarbs",
+  "highUnsaturatedFat",
+  "highFiber",
+  "lowFiber",
+  "fruitRich",
+  "vegetableRich",
+  "highSugar",
   "highSodium",
   "highSaturatedFat",
-  "lowFiber",
-  "mixed",
+  "calorieDense",
   "alcoholicDrink",
-  "unsweetenedDrink",
-  "highFiber",
-  "sweetenedDrink",
-  "fruitJuice",
   "caffeinatedDrink",
+  "unsweetenedDrink",
+  "sweetenedDrink",
+  "sugarFreeDrink",
+  "fruitJuice",
 ] as const;
 
 export type MealType = typeof MEAL_TYPES[number];
@@ -241,21 +247,30 @@ Write equivalent English and Croatian assessments in mealSummary, each with 1-3 
 
 Assess the whole meal using its foods, portions, and estimated nutrition. Give nutritional advice if you think it is necessary. Otherwise, offer simple praise or a similar brief acknowledgment. Keep standard unit symbols such as g and ml.
 
-Set mealType to the most distinctive category the whole entry supports. Use null when there is too little information and mixed when there is enough information but no category stands out.
-- balanced: varied meal with protein, fiber-rich foods, and other nutrients
-- highProtein: protein stands out, including protein shakes even if another category fits
-- highFiber: portions of fiber-rich foods make fiber stand out
-- lowFiber: few fiber sources are the standout trait
-- sugary: sugar stands out and the entry includes food
-- highSodium: ingredients and portions make sodium the standout concern
-- highSaturatedFat: ingredients and portions make saturated fat the standout concern. Total fat alone is insufficient
+Choose one mealType for the whole entry based on ingredients, portions, and estimated nutrition. Use null for insufficient information and mixed when enough is known but nothing stands out.
 
-For entries consisting only of drinks, also consider these categories:
-- alcoholicDrink: only alcoholic beverages. Prefer this for sweet alcoholic cocktails
-- fruitJuice: prefer this when 100% fruit juice dominates
-- caffeinatedDrink: caffeine stands out. Prefer this for espresso and energy drinks, including sweetened ones
-- sweetenedDrink: sweetening stands out, including in coffee or tea
-- unsweetenedDrink: only plain, unsweetened drinks with no standout caffeine trait, such as water or herbal tea
+When food is present, consider accompanying drinks as part of the meal but never use a drink category. Prefer balanced for well-rounded meals. Otherwise choose the most distinctive supported trait:
+- balanced: varied meal with protein, fiber-rich foods, and other nutrients
+- highProtein: protein stands out, such as eggs or cottage cheese
+- highCarbs: starches such as pasta, rice, or bread dominate and no more specific trait stands out
+- highUnsaturatedFat: unsaturated fats stand out, such as in almonds, avocado, or olive oil
+- highFiber: fiber stands out from substantial portions of foods such as beans or whole grains
+- lowFiber: a substantial meal is notably short on fiber sources. Do not penalize individual foods for naturally lacking fiber
+- fruitRich: whole fruit dominates, even a single banana. Prefer this over highSugar or highCarbs for whole fruit
+- vegetableRich: vegetables dominate, such as grilled vegetables or a mixed green salad
+- highSugar: sugar stands out, such as in a glazed doughnut
+- highSodium: ingredients and portions indicate notably high sodium, such as cured ham
+- highSaturatedFat: saturated fat stands out. Total fat alone cannot establish either fat category
+- calorieDense: unusually high calories for the weight of the food, such as a rich pastry. A large portion alone is insufficient
+
+For drink-only entries choose the first applicable type below. If none applies, consider the nutritional traits above, such as fruitRich for a whole-fruit smoothie:
+- alcoholicDrink: alcohol defines the entry, including sweet cocktails
+- highProtein: protein stands out, including protein shakes
+- caffeinatedDrink: caffeine defines the drink, such as coffee, caffeinated tea, or energy drinks, even when sweetened. Incidental caffeine in cola does not qualify
+- fruitJuice: 100% fruit juice dominates
+- sugarFreeDrink: sweetened without sugar, such as zero-sugar cola
+- sweetenedDrink: sweetened with sugar, such as regular cola or sweetened lemonade
+- unsweetenedDrink: plain, unsweetened drinks such as water, sparkling water, or herbal tea
 `.trim();
 
 /** Reusable schema for one English and Croatian text pair */
