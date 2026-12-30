@@ -37,6 +37,12 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
   /// METHODS
   ///
 
+  /// Expose the microphone controls independently of the recognition engine
+  ({bool available, bool isListening}) get microphoneState => (
+    available: value.available,
+    isListening: value.isListening,
+  );
+
   /// Loads speech to text used throughout the app
   Future<void> loadSpeechToText() async {
     try {

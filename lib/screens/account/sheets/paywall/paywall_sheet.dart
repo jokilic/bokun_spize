@@ -339,15 +339,18 @@ class PaywallSheetState extends State<PaywallSheet> {
   @override
   Widget build(BuildContext context) {
     final state = watch(controller).value;
-    final subscriptions = watchIt<SubscriptionsService>();
-
-    final accountRevision = subscriptions.accountRevision;
-    final subscriptionStatus = subscriptions.currentStatus;
+    final (:accountRevision, :subscriptionStatus, :plus, :currentOffer) = watchPropertyValue(
+      (service) => (
+        accountRevision: service.accountRevision,
+        subscriptionStatus: service.currentStatus,
+        plus: service.value.plus,
+        currentOffer: service.currentOffer,
+      ),
+      target: controller.subscriptions,
+    );
 
     final isSubscribed = subscriptionStatus == SubscriptionStatus.subscribed;
     final isFree = subscriptionStatus == SubscriptionStatus.free;
-
-    final plus = subscriptions.value.plus;
 
     final billingDate = plus?.formattedBillingDate(
       locale: context.locale.languageCode,
@@ -366,7 +369,7 @@ class PaywallSheetState extends State<PaywallSheet> {
     final canRetry = isFree && (packageStatus == PaywallPackageStatus.error || packageStatus == PaywallPackageStatus.empty);
 
     /// Hide unconfirmed pricing when the refresh fails
-    final offer = canRetry ? null : subscriptions.currentOffer;
+    final offer = canRetry ? null : currentOffer;
     final discount = offer?.discount;
     final showDisclosure = offer != null;
     final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);

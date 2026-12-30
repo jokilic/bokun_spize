@@ -56,31 +56,49 @@ class _MealsScreenState extends State<MealsScreen> {
   Widget build(BuildContext context) {
     final mealsController = getIt.get<MealsController>();
 
-    final state = watchIt<MealsController>().value;
-    final remoteConfig = watchIt<RemoteConfigService>().value;
-    final subscriptions = watchIt<SubscriptionsService>();
+    final (:requestedDate, :currentlyVisibleDate, :error, :isLoading, :meals) = watchPropertyValue(
+      (controller) {
+        final state = controller.value;
 
-    final aiMealsEnabled = remoteConfig.aiMealsEnabled;
-    final showImages = remoteConfig.showImageMealListTile;
-
-    final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
+        return (
+          requestedDate: state.requestedDate,
+          currentlyVisibleDate: state.currentlyVisibleDate ?? state.requestedDate,
+          error: state.error,
+          isLoading: state.isLoading && state.currentlyVisibleDate == null,
+          meals: state.meals,
+        );
+      },
+      target: mealsController,
+    );
+    final (:aiMealsEnabled, :showImages) = watchPropertyValue(
+      (service) => (
+        aiMealsEnabled: service.value.aiMealsEnabled,
+        showImages: service.value.showImageMealListTile,
+      ),
+      target: getIt.get<RemoteConfigService>(),
+    );
+    final (:isPlus, :remainingFreeAICalls, :offer, :hasDiscount) = watchPropertyValue(
+      (service) => (
+        isPlus: service.value.status == SubscriptionStatus.subscribed,
+        remainingFreeAICalls: service.value.remainingFreeAICalls,
+        offer: service.currentOffer,
+        hasDiscount: service.hasDiscount,
+      ),
+      target: getIt.get<SubscriptionsService>(),
+    );
 
     /// Show infinity for Plus and the remaining weekly allowance for free accounts
-    final remainingFreeAICalls = subscriptions.value.remainingFreeAICalls;
     final showAllowanceBadge = isPlus || remainingFreeAICalls != null;
     final useRedAllowanceBadge = !isPlus && remainingFreeAICalls == 0;
 
     // TODO: Remove after testing
     /// Offer
-    final offer = subscriptions.currentOffer;
-
     final metadata = offer?.metadata;
     final emoji = offer?.campaignEmoji;
     final title = offer?.campaignLabel(
       context.locale.languageCode,
     );
 
-    final hasDiscount = subscriptions.hasDiscount;
     final discount = offer?.discount;
 
     log('metadata -> $metadata');
@@ -88,14 +106,6 @@ class _MealsScreenState extends State<MealsScreen> {
     log('title -> $title');
     log('hasDiscount -> $hasDiscount');
     log('discount -> $discount');
-
-    ///
-
-    final requestedDate = state.requestedDate;
-    final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
-    final error = state.error;
-    final isLoading = state.isLoading && state.currentlyVisibleDate == null;
-    final meals = state.meals;
 
     /// Localized `date` values
     final shortDayString = getDateString(

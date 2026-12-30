@@ -96,22 +96,27 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
       instanceName: widget.mealId,
     );
 
-    /// References to `state`
-    final state = watchIt<AIAddMealController>(
-      instanceName: widget.mealId,
-    ).value;
-    final speechToTextState = watchIt<SpeechToTextService>().value;
-    final subscriptions = watchIt<SubscriptionsService>();
+    final (:imageFile, :mealDate, :mealTime, :validation) = watchPropertyValue(
+      (controller) {
+        final state = controller.value;
 
-    final aiMealAccess = subscriptions.aiMealAccess;
-
-    final available = speechToTextState.available;
-    final isListening = speechToTextState.isListening;
-
-    final imageFile = state.imageFile;
-    final mealDate = state.mealDate;
-    final mealTime = state.mealTime;
-    final validation = state.validation;
+        return (
+          imageFile: state.imageFile,
+          mealDate: state.mealDate,
+          mealTime: state.mealTime,
+          validation: state.validation,
+        );
+      },
+      target: mealController,
+    );
+    final (:available, :isListening) = watchPropertyValue(
+      (service) => service.microphoneState,
+      target: mealController.speechToText,
+    );
+    final aiMealAccess = watchPropertyValue<SubscriptionsService, bool?>(
+      (service) => service.aiMealAccess,
+      target: billing,
+    );
 
     final date = getDateString(
       date: mealDate,
@@ -929,7 +934,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                         /// User doesn't have access to AI meals, open `PaywallSheet`
                         false => () => handleOnPressed(
                           onPressed: () {
-                            if (subscriptions.aiMealAccess != false || ModalRoute.of(context)?.isCurrent != true) {
+                            if (billing.aiMealAccess != false || ModalRoute.of(context)?.isCurrent != true) {
                               return;
                             }
 
@@ -950,7 +955,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                         /// User has access to AI meals & validation has passed, finish adding `meal`
                         true when validation => () => handleOnPressed(
                           onPressed: () {
-                            if (!mealController.value.validation || subscriptions.aiMealAccess != true) {
+                            if (!mealController.value.validation || billing.aiMealAccess != true) {
                               return;
                             }
 

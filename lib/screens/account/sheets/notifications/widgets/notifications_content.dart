@@ -13,22 +13,32 @@ class NotificationsContent extends WatchingWidget {
   @override
   Widget build(BuildContext context) {
     final controller = getIt.get<NotificationsController>();
-    final state = watchIt<NotificationsController>().value;
+    final (:settings, :permissionStatus, :isUpdatingPermission, :isLoading, :hasError) = watchPropertyValue(
+      (controller) {
+        final state = controller.value;
+
+        return (
+          settings: state.settings,
+          permissionStatus: state.permissionStatus,
+          isUpdatingPermission: state.isUpdatingPermission,
+          isLoading: state.isLoading,
+          hasError: state.error != null,
+        );
+      },
+      target: controller,
+    );
     final showSummary = watchPropertyValue<RemoteConfigService, bool>(
       (service) => service.value.aiDailySummaryEnabled,
     );
 
-    final settings = state.settings;
-    final hasLoadedData = settings != null && state.permissionStatus != null;
-
     ///
     /// SUCCESS
     ///
-    if (hasLoadedData) {
+    if (settings != null && permissionStatus != null) {
       return NotificationsSuccess(
         showSummary: showSummary,
         settings: settings,
-        isUpdatingPermission: state.isUpdatingPermission,
+        isUpdatingPermission: isUpdatingPermission,
         permissionGranted: controller.permissionGranted,
         permissionStatusText: controller.permissionStatusText,
         weighReminderTime: controller.getWeighReminderTime(context),
@@ -43,14 +53,14 @@ class NotificationsContent extends WatchingWidget {
     ///
     /// LOADING
     ///
-    if (state.isLoading) {
+    if (isLoading) {
       return NotificationsLoading();
     }
 
     ///
     /// ERROR
     ///
-    if (state.error != null) {
+    if (hasError) {
       return NotificationsError();
     }
 

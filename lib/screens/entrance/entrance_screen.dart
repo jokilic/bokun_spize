@@ -137,14 +137,21 @@ class _EntranceScreenState extends State<EntranceScreen> {
   Widget build(BuildContext context) {
     final entranceController = getIt.get<EntranceController>();
 
-    final state = watchIt<EntranceController>().value;
+    final (:loginValidated, :loginEmailValid, :registerValidated, :emailIsLoading, :googleIsLoading, :appleIsLoading) = watchPropertyValue(
+      (controller) {
+        final state = controller.value;
 
-    final loginValidated = state.loginEmailValid && state.loginPasswordValid;
-    final registerValidated = state.registerEmailValid && state.registerPasswordValid && state.registerNameValid;
-
-    final emailIsLoading = state.emailIsLoading;
-    final googleIsLoading = state.googleIsLoading;
-    final appleIsLoading = state.appleIsLoading;
+        return (
+          loginValidated: state.loginEmailValid && state.loginPasswordValid,
+          loginEmailValid: state.loginEmailValid,
+          registerValidated: state.registerEmailValid && state.registerPasswordValid && state.registerNameValid,
+          emailIsLoading: state.emailIsLoading,
+          googleIsLoading: state.googleIsLoading,
+          appleIsLoading: state.appleIsLoading,
+        );
+      },
+      target: entranceController,
+    );
 
     return ColoredBox(
       color: context.colors.scaffoldBackground,
@@ -353,7 +360,7 @@ class _EntranceScreenState extends State<EntranceScreen> {
                                   passwordTextEditingController: entranceController.loginPasswordTextEditingController,
                                   passwordFocusNode: entranceController.loginPasswordFocusNode,
                                   validated: loginValidated,
-                                  emailValidated: state.loginEmailValid,
+                                  emailValidated: loginEmailValid,
                                   emailIsLoading: emailIsLoading,
                                   onLoginPressed: () => handleOnPressed(
                                     context: context,

@@ -1,7 +1,6 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
 - [ ] Proper app screenshots
-- [ ] Check all `watchIt` throughout the app and replace with more specific `watchPropertyValue` if it's possible
 
 # Bite 🥗
 

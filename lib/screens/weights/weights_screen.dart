@@ -74,10 +74,14 @@ class _WeightsScreenState extends State<WeightsScreen> {
     final maxFreeCalendarDays = watchPropertyValue<RemoteConfigService, int>(
       (service) => service.value.maxFreeCalendarDays,
     );
-    final savedCalendarDays = watchIt<StorageService>().value.calendarDays.weightsCalendarDays;
-    final subscriptions = watchIt<SubscriptionsService>();
-
-    final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
+    final savedCalendarDays = watchPropertyValue<StorageService, int>(
+      (service) => service.value.calendarDays.weightsCalendarDays,
+    );
+    final subscriptions = getIt.get<SubscriptionsService>();
+    final isPlus = watchPropertyValue<SubscriptionsService, bool>(
+      (service) => service.value.status == SubscriptionStatus.subscribed,
+      target: subscriptions,
+    );
     final calendarDays = effectiveCalendarDays(
       freeLimit: maxFreeCalendarDays,
       savedDays: savedCalendarDays,

@@ -70,19 +70,25 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final searchController = getIt.get<SearchController>();
 
-    /// Reference to `state`
-    final state = watchIt<SearchController>().value;
-    final speechToTextState = watchIt<SpeechToTextService>().value;
+    final (:error, :isLoading, :meals) = watchPropertyValue(
+      (controller) {
+        final state = controller.value;
+
+        return (
+          error: state.error,
+          isLoading: state.isLoading,
+          meals: state.meals,
+        );
+      },
+      target: searchController,
+    );
+    final (:available, :isListening) = watchPropertyValue(
+      (service) => service.microphoneState,
+      target: searchController.speechToText,
+    );
     final showImages = watchPropertyValue<RemoteConfigService, bool>(
       (service) => service.value.showImageMealListTile,
     );
-
-    final available = speechToTextState.available;
-    final isListening = speechToTextState.isListening;
-
-    final error = state.error;
-    final isLoading = state.isLoading;
-    final meals = state.meals;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(listTileRadius),

@@ -39,13 +39,16 @@ class AccountContent extends WatchingWidget {
     final firebaseService = getIt.get<FirebaseService>();
     final accountController = getIt.get<AccountController>();
 
-    final subscriptionStatus = watchIt<SubscriptionsService>().currentStatus;
+    final subscriptionStatus = watchPropertyValue<SubscriptionsService, SubscriptionStatus>(
+      (service) => service.currentStatus,
+    );
 
     final isPlus = subscriptionStatus == SubscriptionStatus.subscribed;
     final showSubscription = isPlus || subscriptionStatus == SubscriptionStatus.free;
 
-    final state = watchIt<AccountController>().value;
-    final theme = state.theme;
+    final theme = watchPropertyValue<AccountController, ThemeEnum>(
+      (controller) => controller.value.theme,
+    );
 
     /// Listens to any changes in `userMetrics` from [Firebase]
     final userMetrics = watchStream<FirebaseService, UserMetrics?>(

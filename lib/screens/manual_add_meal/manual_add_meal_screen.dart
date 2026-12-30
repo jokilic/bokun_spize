@@ -92,10 +92,10 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
     final state = watchIt<ManualAddMealController>(
       instanceName: widget.mealId,
     ).value;
-    final speechToTextState = watchIt<SpeechToTextService>().value;
-
-    final available = speechToTextState.available;
-    final isListening = speechToTextState.isListening;
+    final (:available, :isListening) = watchPropertyValue(
+      (service) => service.microphoneState,
+      target: mealController.speechToText,
+    );
 
     final imageFile = state.imageFile;
     final imageStoragePath = state.imageStoragePath;
