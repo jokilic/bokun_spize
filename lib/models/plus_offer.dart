@@ -5,13 +5,30 @@ import 'localized_value.dart';
 /// Keep the store checkout selection and its displayed terms together
 class PlusOffer {
   final Package package;
+  final Map<String, Object> metadata;
   final MonthlyDiscount? discount;
 
   /// Use the package's default Play option for both pricing and checkout
   const PlusOffer({
     required this.package,
+    required this.metadata,
     required this.discount,
   });
+
+  /// Read the optional campaign emoji from the offering metadata
+  String get campaignEmoji {
+    final emoji = metadata['promotionEmoji'];
+    return emoji is String ? emoji.trim() : '';
+  }
+
+  /// Accept a shared campaign title or translations in the offering metadata
+  String campaignLabel(String languageCode) {
+    final title = metadata['promotionTitle'];
+
+    final text = title is String ? title : parseLocalizedText(title)?.forLanguage(languageCode);
+
+    return text?.trim() ?? '';
+  }
 
   /// Return the displayed first payment in currency units, including a monthly discount
   double get checkoutPrice {
@@ -45,6 +62,7 @@ class PlusOffer {
     final product = package.storeProduct;
     final option = product.defaultOption;
     final intro = product.introductoryPrice;
+    MonthlyDiscount? discount;
 
     if (option != null && option.pricingPhases.length == 2) {
       final phase = option.pricingPhases.first;
@@ -54,35 +72,28 @@ class PlusOffer {
           phase.billingPeriod?.iso8601 == 'P1M' &&
           renewal.billingPeriod?.iso8601 == 'P1M' &&
           phase.price.currencyCode == renewal.price.currencyCode) {
-        return PlusOffer(
-          package: package,
-          discount: MonthlyDiscount.fromPrices(
-            regular: renewal.price.amountMicros,
-            regularText: renewal.price.formatted,
-            reduced: phase.price.amountMicros,
-            reducedText: phase.price.formatted,
-            months: phase.recurrenceMode == RecurrenceMode.nonRecurring ? 1 : phase.billingCycleCount,
-            metadata: offering.metadata,
-          ),
+        discount = MonthlyDiscount.fromPrices(
+          regular: renewal.price.amountMicros,
+          regularText: renewal.price.formatted,
+          reduced: phase.price.amountMicros,
+          reducedText: phase.price.formatted,
+          months: phase.recurrenceMode == RecurrenceMode.nonRecurring ? 1 : phase.billingCycleCount,
         );
       }
     } else if (appleEligible && intro != null && intro.periodUnit == PeriodUnit.month && intro.periodNumberOfUnits == 1) {
-      return PlusOffer(
-        package: package,
-        discount: MonthlyDiscount.fromPrices(
-          regular: product.price,
-          regularText: product.priceString,
-          reduced: intro.price,
-          reducedText: intro.priceString,
-          months: intro.cycles,
-          metadata: offering.metadata,
-        ),
+      discount = MonthlyDiscount.fromPrices(
+        regular: product.price,
+        regularText: product.priceString,
+        reduced: intro.price,
+        reducedText: intro.priceString,
+        months: intro.cycles,
       );
     }
 
     return PlusOffer(
       package: package,
-      discount: null,
+      metadata: offering.metadata,
+      discount: discount,
     );
   }
 }
@@ -92,14 +103,12 @@ class MonthlyDiscount {
   final String regularPrice;
   final String discountedPrice;
   final int months;
-  final Map<String, Object> metadata;
 
   /// Preserve the original currency formatting from the store
   const MonthlyDiscount({
     required this.regularPrice,
     required this.discountedPrice,
     required this.months,
-    required this.metadata,
   });
 
   /// Ignore incomplete terms, free trials and prices without a saving
@@ -109,7 +118,6 @@ class MonthlyDiscount {
     required num reduced,
     required String reducedText,
     required int? months,
-    required Map<String, Object> metadata,
   }) {
     if (months == null || months < 1 || reduced <= 0 || reduced >= regular || regularText.isEmpty || reducedText.isEmpty) {
       return null;
@@ -119,22 +127,6 @@ class MonthlyDiscount {
       regularPrice: regularText,
       discountedPrice: reducedText,
       months: months,
-      metadata: metadata,
     );
-  }
-
-  /// Read the optional campaign emoji from the offering metadata
-  String get campaignEmoji {
-    final emoji = metadata['promotionEmoji'];
-    return emoji is String ? emoji.trim() : '';
-  }
-
-  /// Accept a shared campaign title or translations in the offering metadata
-  String campaignLabel(String languageCode) {
-    final title = metadata['promotionTitle'];
-
-    final text = title is String ? title : parseLocalizedText(title)?.forLanguage(languageCode);
-
-    return text?.trim() ?? '';
   }
 }

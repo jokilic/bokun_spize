@@ -178,10 +178,11 @@ class PaywallSheetState extends State<PaywallSheet> {
   /// Show the introductory payment and renewal terms together before checkout
   Widget discountDetails(
     BuildContext context, {
+    required PlusOffer offer,
     required MonthlyDiscount discount,
   }) {
-    final emoji = discount.campaignEmoji;
-    final label = discount.campaignLabel(
+    final emoji = offer.campaignEmoji;
+    final label = offer.campaignLabel(
       context.locale.languageCode,
     );
 
@@ -513,6 +514,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 child: discount != null
                                     ? discountDetails(
                                         context,
+                                        offer: offer,
                                         discount: discount,
                                       )
                                     : priceDetails(
