@@ -26,7 +26,7 @@ import { DateTime } from "luxon";
 import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 
-import { AI_ALLOWANCE_PATH, AI_SETTINGS_PATH, type AISettings, DEFAULT_AI_SETTINGS, parseAISettings } from "./ai-remote-config.ts";
+import { type AISettings, DEFAULT_AI_SETTINGS, getMealSettings } from "./ai-remote-config.ts";
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
 import { getBackendErrorMessage } from "./error-messages.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
@@ -158,7 +158,7 @@ export interface AIMealCallableInput {
 
 /** Transaction result used to coordinate requests and enforce the user quota */
 export type AIMealGenerationClaim =
-  | { status: "claimed"; text: string | null; settings: AISettings }
+  | { status: "claimed"; text: string | null }
   | { status: "busy" }
   | { status: "not-ready" }
   | { status: "invalid-input" }
@@ -782,24 +782,21 @@ export function getAIMealQuota(
 }
 
 /** Reads the user's remaining free slots from completed successes */
-export async function getRemainingFreeAIMeals(firestore: Firestore, userId: string): Promise<number> {
-
-  const [successful, deletion, allowance] = await firestore.getAll(
+export async function getRemainingFreeAIMeals(firestore: Firestore, userId: string, weeklyLimit: number): Promise<number> {
+  const [successful, deletion] = await firestore.getAll(
     firestore.collection("users").doc(userId)
       .collection(WEEKLY_AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID),
     firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId),
-    firestore.doc(AI_ALLOWANCE_PATH),
   );
   if (!successful || !deletion || deletion.exists) {
     return 0;
   }
-  const settings = parseAISettings(allowance?.data() ?? {});
-  return getRemainingAIMealSlots(successful.data()?.done ?? [], successful.readTime.toMillis(), settings.ai_meal_free_weekly_limit);
+  return getRemainingAIMealSlots(successful.data()?.done ?? [], successful.readTime.toMillis(), weeklyLimit);
 }
 
 /** Checks the free allowance without consuming an attempt */
-export async function hasFreeAIMealAttempt(firestore: Firestore, userId: string): Promise<boolean> {
-  return (await getRemainingFreeAIMeals(firestore, userId)) > 0;
+export async function hasFreeAIMealAttempt(firestore: Firestore, userId: string, weeklyLimit: number): Promise<boolean> {
+  return (await getRemainingFreeAIMeals(firestore, userId, weeklyLimit)) > 0;
 }
 
 /** Claims one meal and reserves capacity until its outcome is known */
@@ -808,6 +805,7 @@ export async function claimPendingAIMeal(
   leaseId: string,
   hasImage: boolean,
   subscriptionAccess: AIMealSubscriptionAccess,
+  settings: AISettings,
 ): Promise<AIMealGenerationClaim> {
   const claimReference = getAIMealGenerationClaimReference(mealReference);
   const userReference = claimReference.parent.parent!;
@@ -846,21 +844,17 @@ export async function claimPendingAIMeal(
       return { status: "invalid-input" };
     }
 
-    // Read the active release inside the claim transaction so concurrent changes retry
-    const [successful, failed, pending, allowance, server] = await Promise.all([
-      transaction.get(successfulReference),
-      transaction.get(failedReference),
-      transaction.get(pendingReference),
-      transaction.get(mealReference.firestore.doc(AI_ALLOWANCE_PATH)),
-      transaction.get(mealReference.firestore.doc(AI_SETTINGS_PATH)),
-    ]);
-    const settings = parseAISettings({ ...server.data(), ...allowance.data() });
     if (text.length > settings.ai_meal_max_description_length) {
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
       rejectPendingAIMeal(transaction, mealReference, "DESCRIPTION_LIMIT");
       return { status: "invalid-input" };
     }
 
+    const [successful, failed, pending] = await Promise.all([
+      transaction.get(successfulReference),
+      transaction.get(failedReference),
+      transaction.get(pendingReference),
+    ]);
     const claimedAt = pending.readTime;
     const nowMillis = claimedAt.toMillis();
     const reservations: AIMealReservation[] = pending.data()?.reservations ?? [];
@@ -929,7 +923,6 @@ export async function claimPendingAIMeal(
     return {
       status: "claimed",
       text: text || null,
-      settings,
     };
   });
 }
@@ -1086,6 +1079,7 @@ export async function processCallableAIMeal(
 ): Promise<AIMealCallableResult> {
   const backendStartedAt = performance.now();
   const input = parseAIMealCallableInput(value);
+  const settings = await getMealSettings();
   const mealReference = getFirestore()
     .collection("users")
     .doc(userId)
@@ -1097,6 +1091,7 @@ export async function processCallableAIMeal(
     leaseId,
     input.image !== null,
     "unchecked",
+    settings,
   );
 
   if (claim.status === "subscription-required") {
@@ -1106,6 +1101,7 @@ export async function processCallableAIMeal(
       leaseId,
       input.image !== null,
       subscriptionAccess,
+      settings,
     );
   }
 
@@ -1148,7 +1144,7 @@ export async function processCallableAIMeal(
     text: claim.text,
     imageBase64: input.image?.base64 ?? null,
     imageContentType: input.image?.contentType ?? null,
-  }, undefined, claim.settings).finally(() => {
+  }, undefined, settings).finally(() => {
     durationMilliseconds = Math.round(performance.now() - generationStartedAt);
   });
   const imageUploadPromise = input.image === null ?

@@ -1,14 +1,12 @@
-import {type Firestore} from "firebase-admin/firestore";
-import {getRemoteConfig} from "firebase-admin/remote-config";
-import {isDeepStrictEqual} from "node:util";
+import {getRemoteConfig, type RemoteConfigTemplate} from "firebase-admin/remote-config";
+import * as logger from "firebase-functions/logger";
 
 import {AI_MODEL_NAMES, type AIModelName} from "./ai-config.ts";
 
-/** Only the allowance document can be read by signed-in clients */
-export const AI_ALLOWANCE_PATH = "appConfig/aiMealAllowance";
-export const AI_SETTINGS_PATH = "serverConfig/ai";
+/** Only the client template publishes the global weekly allowance */
+export const WEEKLY_LIMIT_KEY = "ai_meal_free_weekly_limit";
 
-/** Defaults for missing server template parameters and initial provisioning */
+/** Local defaults used before the first successful fetch */
 export const DEFAULT_AI_SETTINGS = {
   ai_meal_free_weekly_limit: 5,
   ai_meal_minute_limit: 3,
@@ -49,32 +47,59 @@ export function parseAISettings(values: Record<string, unknown>): AISettings {
   };
 }
 
-/** Publish a consistent snapshot without waking client listeners on unchanged polls */
-export async function publishAISettings(firestore: Firestore, settings: AISettings, initializeOnly = false): Promise<void> {
-  const {ai_meal_free_weekly_limit, ...server} = settings;
-  const allowance = {ai_meal_free_weekly_limit};
-  const publicRef = firestore.doc(AI_ALLOWANCE_PATH);
-  const serverRef = firestore.doc(AI_SETTINGS_PATH);
-  await firestore.runTransaction(async (transaction) => {
-    const [currentAllowance, currentServer] = await transaction.getAll(publicRef, serverRef);
-    if (!currentAllowance?.exists || (!initializeOnly && !isDeepStrictEqual(currentAllowance.data(), allowance))) {
-      transaction.set(publicRef, allowance);
-    }
-    if (!currentServer?.exists || (!initializeOnly && !isDeepStrictEqual(currentServer.data(), server))) {
-      transaction.set(serverRef, server);
-    }
-  });
+/** Find the global value whether or not the parameter belongs to a console group */
+export function readWeeklyLimit(template: RemoteConfigTemplate): number {
+  const parameter = template.parameters[WEEKLY_LIMIT_KEY] ??
+    Object.values(template.parameterGroups).map((group) => group.parameters[WEEKLY_LIMIT_KEY]).find(Boolean);
+  const value = parameter?.defaultValue;
+  return parseAISettings({
+    [WEEKLY_LIMIT_KEY]: value && "value" in value ? value.value : undefined,
+  }).ai_meal_free_weekly_limit;
 }
 
-/** Evaluate one global server template and retain the last good release on failure */
-export async function syncAISettings(firestore: Firestore, remote = getRemoteConfig()): Promise<void> {
-  try {
-    const template = await remote.getServerTemplate({defaultConfig: DEFAULT_AI_SETTINGS});
-    const config = template.evaluate();
-    const values = Object.fromEntries(Object.keys(DEFAULT_AI_SETTINGS).map((key) => [key, config.getString(key)]));
-    await publishAISettings(firestore, parseAISettings(values));
-  } catch (error) {
-    await publishAISettings(firestore, DEFAULT_AI_SETTINGS, true);
-    throw error;
-  }
+/** Keep server-only settings independent of the client template */
+export async function fetchServerSettings(remote = getRemoteConfig()) {
+  const {ai_meal_free_weekly_limit, ...defaults} = DEFAULT_AI_SETTINGS;
+  const template = await remote.getServerTemplate({defaultConfig: defaults});
+  const config = template.evaluate();
+  const values = Object.fromEntries(Object.keys(defaults).map((key) => [key, config.getString(key)]));
+  return parseAISettings(values);
+}
+
+/** Coalesce concurrent reads per function instance and retain the last valid result on failure */
+export function cachedConfig<T>(name: string, fallback: T, fetchValue: () => Promise<T>): () => Promise<T> {
+  let value = fallback;
+  let expiresAt = 0;
+  let pending: Promise<T> | undefined;
+
+  /** Refresh on demand at most once per minute */
+  return async () => {
+    if (Date.now() < expiresAt) {
+      return value;
+    }
+    pending ??= Promise.resolve().then(fetchValue).then((result) => {
+      value = result;
+      return value;
+    }).catch((error) => {
+      logger.warn("Remote Config refresh failed", {name, message: error instanceof Error ? error.message : "unknown"});
+      return value;
+    }).finally(() => {
+      expiresAt = Date.now() + 60_000;
+      pending = undefined;
+    });
+    return pending;
+  };
+}
+
+/** Resolve the same global client parameter that Flutter uses without trusting caller input */
+export const getWeeklyLimit = cachedConfig(WEEKLY_LIMIT_KEY, DEFAULT_AI_SETTINGS.ai_meal_free_weekly_limit,
+  async () => readWeeklyLimit(await getRemoteConfig().getTemplate()));
+
+/** Daily summaries need only the server template */
+export const getServerSettings = cachedConfig("server", DEFAULT_AI_SETTINGS, fetchServerSettings);
+
+/** Capture one settings snapshot for every stage of a meal request */
+export async function getMealSettings(): Promise<AISettings> {
+  const [settings, limit] = await Promise.all([getServerSettings(), getWeeklyLimit()]);
+  return {...settings, ai_meal_free_weekly_limit: limit};
 }

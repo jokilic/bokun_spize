@@ -9,7 +9,7 @@ import {
 } from "firebase-admin/firestore";
 import { DateTime } from "luxon";
 
-import { AI_SETTINGS_PATH, parseAISettings } from "./ai-remote-config";
+import { getServerSettings } from "./ai-remote-config";
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion";
 import {
   DAILY_SUMMARY_MAX_FOODS_PER_MEAL,
@@ -213,8 +213,7 @@ export async function buildAndStoreDailySummary(
     return meal === undefined ? [] : [meal];
   });
   // Empty summaries use a local template and never invoke a model
-  const settings = meals.length === 0 ? undefined :
-    parseAISettings((await userReference.firestore.doc(AI_SETTINGS_PATH).get()).data() ?? {});
+  const settings = meals.length === 0 ? undefined : await getServerSettings();
   const generatedSummary = await generateDailySummaryBodies(meals, settings);
   const notification = buildDailySummaryNotification(
     generatedSummary.bodies,

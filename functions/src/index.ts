@@ -22,7 +22,7 @@ import {
   hasRecentAuthentication,
   processAccountDeletion,
 } from "./account-deletion";
-import {syncAISettings} from "./ai-remote-config";
+import {getWeeklyLimit} from "./ai-remote-config";
 import {publishBilingualAnnouncement} from "./announcements";
 import {dispatchDueNotifications} from "./dispatcher";
 import {getBackendErrorMessage} from "./error-messages";
@@ -193,12 +193,6 @@ export const syncRevenueCatSubscription = onRequest(
   },
 );
 
-/** Activate server settings for both quota enforcement and the app */
-export const syncAIRemoteConfig = onSchedule(
-  {schedule: "every 5 minutes", region: "europe-west8", maxInstances: 1, concurrency: 1, timeoutSeconds: 60},
-  async () => syncAISettings(getFirestore()),
-);
-
 /** Checks subscription access after the free weekly allowance is exhausted */
 export async function verifyAIMealSubscriptionAccess(userId: string): Promise<"subscribed" | "free" | "unavailable"> {
   try {
@@ -222,7 +216,7 @@ export const checkAIMealAccess = onCall(
       throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
     }
 
-    if (await hasFreeAIMealAttempt(getFirestore(), userId)) {
+    if (await hasFreeAIMealAttempt(getFirestore(), userId, await getWeeklyLimit())) {
       return true;
     }
 

@@ -2031,7 +2031,6 @@ class FirebaseService {
 
     final updates = StreamController<int?>();
     AIMealWeeklyUsage? usage;
-    int? weeklyLimit;
     Timer? weekReset;
 
     /// Marks usage as unknown until the next successful snapshot
@@ -2046,27 +2045,14 @@ class FirebaseService {
       );
     }
 
-    /// Keep usage intact while the shared allowance is unavailable
-    void handleLimitError(Object error, StackTrace stackTrace) {
-      weekReset?.cancel();
-      weeklyLimit = null;
-      updates.add(null);
-
-      reportHandledError(
-        error: error,
-        stackTrace: stackTrace,
-        reason: 'listen_ai_meal_allowance_limit',
-      );
-    }
-
-    /// Recalculate after either snapshot or at the next Monday in Zagreb
+    /// Recalculate when usage or the Remote Config limit changes and at the Zagreb week boundary
     void updateAllowance() {
       weekReset?.cancel();
       try {
         final attempts = usage?.completed;
 
-        final limit = weeklyLimit;
-        if (attempts == null || limit == null) {
+        final limit = remoteConfig.value.aiMealFreeWeeklyLimit;
+        if (attempts == null) {
           updates.add(null);
           return;
         }
@@ -2097,16 +2083,8 @@ class FirebaseService {
 
     AppLifecycleListener? lifecycleListener;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? usageSubscription;
-    StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? limitSubscription;
     try {
-      limitSubscription = firestore.doc('appConfig/aiMealAllowance').snapshots().listen(
-        (snapshot) {
-          final limit = snapshot.data()?['ai_meal_free_weekly_limit'];
-          weeklyLimit = limit is int && limit > 0 ? limit : null;
-          updateAllowance();
-        },
-        onError: handleLimitError,
-      );
+      remoteConfig.addListener(updateAllowance);
       lifecycleListener = AppLifecycleListener(
         onResume: updateAllowance,
       );
@@ -2133,13 +2111,11 @@ class FirebaseService {
       );
       yield null;
     } finally {
+      remoteConfig.removeListener(updateAllowance);
       lifecycleListener?.dispose();
       weekReset?.cancel();
       try {
-        await Future.wait([
-          if (usageSubscription != null) usageSubscription.cancel(),
-          if (limitSubscription != null) limitSubscription.cancel(),
-        ]);
+        await usageSubscription?.cancel();
       } catch (error, stackTrace) {
         reportHandledError(
           error: error,

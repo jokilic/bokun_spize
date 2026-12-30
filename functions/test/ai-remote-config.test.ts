@@ -1,13 +1,13 @@
 import {deleteApp, initializeApp} from "firebase-admin/app";
-import {getFirestore, Timestamp} from "firebase-admin/firestore";
-import {getRemoteConfig} from "firebase-admin/remote-config";
+import {Timestamp} from "firebase-admin/firestore";
+import {getRemoteConfig, type RemoteConfigTemplate} from "firebase-admin/remote-config";
 import {afterAll, describe, expect, it, vi} from "vitest";
 
 import {AI_MODEL_NAMES, generateWithAIModelFallback} from "../src/ai-config";
 import {
-  AI_ALLOWANCE_PATH, AI_SETTINGS_PATH, DEFAULT_AI_SETTINGS, parseAISettings, syncAISettings,
+  cachedConfig, DEFAULT_AI_SETTINGS, fetchServerSettings, parseAISettings, readWeeklyLimit,
 } from "../src/ai-remote-config";
-import {buildMealContentParts, getAIMealQuota, getRemainingFreeAIMeals} from "../src/meal-ai";
+import {buildMealContentParts, getAIMealQuota} from "../src/meal-ai";
 
 describe("AI server parameters", () => {
   /** Invalid parameters must not silently relax the limits */
@@ -52,44 +52,63 @@ describe("AI server parameters", () => {
   });
 });
 
-describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)("AI settings activation", () => {
+describe("direct Remote Config reads", () => {
   const app = initializeApp({projectId: "demo-ai-config"}, "ai-settings-tests");
-  const firestore = getFirestore(app);
 
-  /** Release the emulator client */
+  /** Release the local Admin SDK app */
   afterAll(async () => {
-    await firestore.terminate();
     await deleteApp(app);
   });
 
-  /** Use the real Admin SDK evaluator with a local server template */
-  it("shares the allowance, avoids redundant writes and retains the last valid release", async () => {
+  /** Read the same value before and after grouping parameters in the console */
+  it("uses the global client allowance", () => {
+    const parameters = {ai_meal_free_weekly_limit: {defaultValue: {value: "9"}}};
+    const template: RemoteConfigTemplate = {etag: "test", conditions: [], parameters, parameterGroups: {}};
+    expect(readWeeklyLimit(template)).toBe(9);
+    expect(readWeeklyLimit({...template, parameters: {}, parameterGroups: {meals: {parameters}}})).toBe(9);
+    expect(readWeeklyLimit({...template, parameters: {}})).toBe(DEFAULT_AI_SETTINGS.ai_meal_free_weekly_limit);
+  });
+
+  /** Ignore an unrelated weekly key in the server template */
+  it("evaluates only server-specific keys from the server template", async () => {
     const remote = getRemoteConfig(app);
     const template = remote.initServerTemplate({defaultConfig: DEFAULT_AI_SETTINGS});
     template.set({etag: "test", conditions: [], parameters: {
-      ai_meal_free_weekly_limit: {defaultValue: {value: "9"}},
+      ai_meal_free_weekly_limit: {defaultValue: {value: "999"}},
       ai_meal_minute_limit: {defaultValue: {value: "2"}},
       ai_meal_max_output_tokens: {defaultValue: {value: "2048"}},
       ai_daily_summary_max_output_tokens: {defaultValue: {value: "1024"}},
     }});
     const load = vi.spyOn(remote, "getServerTemplate").mockResolvedValue(template);
     try {
-      await syncAISettings(firestore, remote);
-      const allowance = await firestore.doc(AI_ALLOWANCE_PATH).get();
-      expect(allowance.data()).toEqual({ai_meal_free_weekly_limit: 9});
-      expect(await getRemainingFreeAIMeals(firestore, "test")).toBe(9);
-      const server = await firestore.doc(AI_SETTINGS_PATH).get();
-      expect(server.data()).not.toHaveProperty("ai_meal_free_weekly_limit");
-      expect(server.get("ai_meal_minute_limit")).toBe(2);
-      expect(server.get("ai_meal_max_output_tokens")).toBe(2048);
-      expect(server.get("ai_daily_summary_max_output_tokens")).toBe(1024);
-      await syncAISettings(firestore, remote);
-      expect((await firestore.doc(AI_ALLOWANCE_PATH).get()).updateTime).toEqual(allowance.updateTime);
-      load.mockRejectedValue(new Error("unavailable"));
-      await expect(syncAISettings(firestore, remote)).rejects.toThrow("unavailable");
-      expect(await getRemainingFreeAIMeals(firestore, "test")).toBe(9);
+      expect(await fetchServerSettings(remote)).toEqual({
+        ...DEFAULT_AI_SETTINGS,
+        ai_meal_minute_limit: 2,
+        ai_meal_max_output_tokens: 2048,
+        ai_daily_summary_max_output_tokens: 1024,
+      });
+      expect(load.mock.calls[0]?.[0]?.defaultConfig).not.toHaveProperty("ai_meal_free_weekly_limit");
     } finally {
       load.mockRestore();
+    }
+  });
+
+  /** Reuse one fetch and recover after an outage without database writes */
+  it("shares concurrent requests and retains the last valid value", async () => {
+    vi.useFakeTimers();
+    try {
+      const load = vi.fn().mockResolvedValueOnce(9).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(7);
+      const read = cachedConfig("test", 5, load);
+      expect(await Promise.all([read(), read()])).toEqual([9, 9]);
+      expect(await read()).toBe(9);
+      expect(load).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(60000);
+      expect(await read()).toBe(9);
+      vi.advanceTimersByTime(60000);
+      expect(await read()).toBe(7);
+      expect(load).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

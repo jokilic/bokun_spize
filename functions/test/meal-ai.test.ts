@@ -5,7 +5,7 @@ import {type DocumentReference, getFirestore, Timestamp, type Transaction} from 
 import {afterAll, describe, expect, it, vi} from "vitest";
 
 import {AI_MODEL_NAMES} from "../src/ai-config";
-import {DEFAULT_AI_SETTINGS, parseAISettings, publishAISettings} from "../src/ai-remote-config";
+import {DEFAULT_AI_SETTINGS, parseAISettings} from "../src/ai-remote-config";
 import {
   buildMealContentParts,
   claimPendingAIMeal,
@@ -128,7 +128,7 @@ describe("localized AI meals", () => {
       },
     } as unknown as DocumentReference;
 
-    await expect(claimPendingAIMeal(meal, "empty-lease", false, "unchecked"))
+    await expect(claimPendingAIMeal(meal, "empty-lease", false, "unchecked", DEFAULT_AI_SETTINGS))
       .resolves.toEqual({status: "invalid-input"});
     expect(transaction.get).toHaveBeenCalledTimes(3);
     expect(transaction.set).not.toHaveBeenCalled();
@@ -156,18 +156,18 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
     const meal = user.collection("meals").doc(randomUUID());
     const pending = {isLoading: true, metadata: {methodOfCreation: "ai"}, originalText: "Rice"};
     await meal.set(pending);
-    expect((await claimPendingAIMeal(meal, "old", false, "unchecked")).status).toBe("claimed");
+    expect((await claimPendingAIMeal(meal, "old", false, "unchecked", DEFAULT_AI_SETTINGS)).status).toBe("claimed");
     await meal.delete();
     await meal.set(pending);
     expect(await finalizePendingAIMeal(meal, "old", {isLoading: false}, "successful")).toBe(false);
     expect((await meal.get()).data()).toEqual(pending);
     await firestore.doc(`accountDeletionJobs/${user.id}`).set({requestedAt: Timestamp.now()});
-    expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(false);
+    expect(await hasFreeAIMealAttempt(firestore, user.id, DEFAULT_AI_SETTINGS.ai_meal_free_weekly_limit)).toBe(false);
   });
 
   /** Stores each outcome once and leaves failed attempts out of the weekly allowance */
   it("moves a reserved attempt to the matching outcome document", async () => {
-    await publishAISettings(firestore, parseAISettings({ai_meal_free_weekly_limit: 1}));
+    const settings = parseAISettings({ai_meal_free_weekly_limit: 1});
     const user = firestore.collection("users").doc(randomUUID());
     const triggers = user.collection("weeklyAIMealTriggers");
     const failedMeal = user.collection("meals").doc(randomUUID());
@@ -176,29 +176,28 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
 
     try {
       await Promise.all([failedMeal.set(loadingMeal), successfulMeal.set(loadingMeal)]);
-      expect((await claimPendingAIMeal(failedMeal, "failed-lease", false, "unchecked")).status).toBe("claimed");
+      expect((await claimPendingAIMeal(failedMeal, "failed-lease", false, "unchecked", settings)).status).toBe("claimed");
       expect((await triggers.doc("successful").get()).exists).toBe(false);
       expect((await triggers.doc("failed").get()).exists).toBe(false);
       expect((await triggers.doc("pending").get()).get("reservations")).toEqual([
         {mealId: failedMeal.id, claimedAt: expect.any(Timestamp)},
       ]);
-      expect((await claimPendingAIMeal(successfulMeal, "success-lease", false, "unchecked")).status).toBe("subscription-required");
-      expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(true);
+      expect((await claimPendingAIMeal(successfulMeal, "success-lease", false, "unchecked", settings)).status).toBe("subscription-required");
+      expect(await hasFreeAIMealAttempt(firestore, user.id, settings.ai_meal_free_weekly_limit)).toBe(true);
 
       expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toBe(true);
       expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toBe(false);
       expect((await triggers.doc("failed").get()).data()).toEqual({done: [expect.any(Timestamp)]});
       expect((await triggers.doc("pending").get()).get("reservations")).toEqual([]);
-      expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(true);
+      expect(await hasFreeAIMealAttempt(firestore, user.id, settings.ai_meal_free_weekly_limit)).toBe(true);
 
-      expect((await claimPendingAIMeal(successfulMeal, "success-lease", false, "unchecked")).status).toBe("claimed");
+      expect((await claimPendingAIMeal(successfulMeal, "success-lease", false, "unchecked", settings)).status).toBe("claimed");
       expect(await finalizePendingAIMeal(successfulMeal, "success-lease", {isLoading: false}, "successful")).toBe(true);
       const successful = await triggers.doc("successful").get();
       expect(successful.data()).toEqual({done: [expect.any(Timestamp)]});
       expect((await triggers.doc("pending").get()).get("reservations")).toEqual([]);
-      expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(false);
+      expect(await hasFreeAIMealAttempt(firestore, user.id, settings.ai_meal_free_weekly_limit)).toBe(false);
     } finally {
-      await publishAISettings(firestore, DEFAULT_AI_SETTINGS);
       await firestore.recursiveDelete(user);
     }
   });
@@ -214,7 +213,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
         metadata: {methodOfCreation: "ai"},
         originalText: "Chicken salad",
       });
-      expect((await claimPendingAIMeal(meal, "abandoned-lease", false, "unchecked")).status).toBe("claimed");
+      expect((await claimPendingAIMeal(meal, "abandoned-lease", false, "unchecked", DEFAULT_AI_SETTINGS)).status).toBe("claimed");
       const claim = getAIMealGenerationClaimReference(meal);
       await meal.delete();
       expect(await finalizePendingAIMeal(meal, "abandoned-lease", {isLoading: false}, "successful")).toBe(false);
@@ -229,7 +228,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
 
   /** Stores the error code when the description exceeds the configured limit */
   it("persists only the code for a validation error", async () => {
-    await publishAISettings(firestore, parseAISettings({ai_meal_max_description_length: 3}));
+    const settings = parseAISettings({ai_meal_max_description_length: 3});
     const user = firestore.collection("users").doc(randomUUID());
     const meal = user.collection("meals").doc(randomUUID());
 
@@ -240,13 +239,12 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
         originalText: "Chicken salad",
       });
 
-      expect(await claimPendingAIMeal(meal, "invalid-lease", false, "unchecked"))
+      expect(await claimPendingAIMeal(meal, "invalid-lease", false, "unchecked", settings))
         .toEqual({status: "invalid-input"});
       const savedMeal = await meal.get();
       expect(savedMeal.get("isLoading")).toBe(false);
       expect(savedMeal.get("errors")).toEqual([{code: "DESCRIPTION_LIMIT"}]);
     } finally {
-      await publishAISettings(firestore, DEFAULT_AI_SETTINGS);
       await firestore.recursiveDelete(user);
     }
   });
