@@ -140,12 +140,15 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     }
   }
 
-  /// Recheck subscription access when the app returns to the foreground, including after going to the store
+  /// Bypass the customer info cache only on the first resume after opening subscription management
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && activeUid != null) {
+      final forceRefresh = refreshAfterManagement;
+      refreshAfterManagement = false;
+
       refreshStatus(
-        forceRefresh: true,
+        forceRefresh: forceRefresh,
       );
     }
   }
@@ -194,6 +197,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Invalidates work across sign-out and sign-in, including a return to the same UID
   var accountRevision = 0;
 
+  /// Keep the pending store return independent of the paywall's lifetime
+  var refreshAfterManagement = false;
+
   /// Recheck access at the end of the current billing period
   Timer? expirationTimer;
 
@@ -240,6 +246,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     /// Get new user UID
     final uid = user?.uid;
     activeUid = uid;
+    refreshAfterManagement = false;
 
     /// Increment account revision
     final revision = ++accountRevision;

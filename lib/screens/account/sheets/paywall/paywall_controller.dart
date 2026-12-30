@@ -237,10 +237,12 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
   /// Report one outcome for the entire management action, including any store fallback
   Future<bool> launchManagement(Set<String> links, {int? revision}) async {
+    final launchRevision = revision ?? subscriptions.accountRevision;
+
     Object? failure;
     StackTrace? trace;
     for (final link in links) {
-      if (isDisposed || revision != null && !isCurrentSubscriber(revision)) {
+      if (isDisposed || launchRevision != subscriptions.accountRevision || revision != null && !isCurrentSubscriber(revision)) {
         return false;
       }
       final url = Uri.tryParse(link);
@@ -250,6 +252,10 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
       try {
         if (await launchUrl(url, mode: LaunchMode.externalApplication)) {
+          if (launchRevision == subscriptions.accountRevision) {
+            subscriptions.refreshAfterManagement = true;
+          }
+
           track(
             AnalyticsEvent.subscriptionManagementOpened,
             parameters: {
