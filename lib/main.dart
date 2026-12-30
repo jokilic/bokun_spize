@@ -13,7 +13,6 @@ import 'services/theme_service.dart';
 import 'theme/extensions.dart';
 import 'theme/theme.dart';
 import 'util/dependencies.dart';
-import 'widgets/minimum_version_gate.dart';
 
 /// Initializes app dependencies and starts the app
 Future<void> main() async {
@@ -74,9 +73,7 @@ class BokunSpizeApp extends WatchingWidget {
     builder: (context, child) {
       final overlayStyle = Theme.brightnessOf(context) == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
 
-      final appWidget = MinimumVersionGate(
-        child: child ?? const SizedBox.shrink(),
-      );
+      final appWidget = child ?? const SizedBox.shrink();
 
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlayStyle.copyWith(

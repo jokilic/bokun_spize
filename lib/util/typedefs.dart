@@ -210,5 +210,4 @@ typedef RemoteConfigState = ({
   Duration firebaseTimeout,
   bool aiMealsEnabled,
   bool aiDailySummaryEnabled,
-  String? minimumSupportedVersion,
 });

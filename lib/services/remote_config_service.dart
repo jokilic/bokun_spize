@@ -5,7 +5,6 @@ import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
-import '../util/app_version.dart';
 import '../util/typedefs.dart';
 
 class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Disposable {
@@ -21,7 +20,7 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
     mealImageWebpQuality: 50,
     minimumSearchLength: 3,
     searchDelay: Duration(milliseconds: 350),
-    latestEntriesLimit: 100,
+    latestEntriesLimit: 20,
     stepsRefreshInterval: Duration(seconds: 2),
     speechListenFor: Duration(minutes: 5),
     speechPauseFor: Duration(seconds: 30),
@@ -29,7 +28,6 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
     firebaseTimeout: Duration(seconds: 5),
     aiMealsEnabled: true,
     aiDailySummaryEnabled: true,
-    minimumSupportedVersion: null,
   );
 
   final FirebaseRemoteConfig config;
@@ -46,8 +44,6 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
 
   /// Restore the local cache before the first frame and refresh in the background
   Future<void> init() async {
-    final version = getAppVersion();
-
     try {
       await config.ensureInitialized();
       publishSettings();
@@ -58,8 +54,6 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
         stackTrace: stackTrace,
       );
     }
-
-    installedVersion = await version;
 
     if (!isDisposed) {
       unawaited(
@@ -84,7 +78,6 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
   /// VARIABLES
   ///
 
-  String? installedVersion;
   var isDisposed = false;
   StreamSubscription<RemoteConfigUpdate>? updates;
 
@@ -116,8 +109,6 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
           caseSensitive: false,
         ) ??
         fallback;
-
-    final version = settings['minimum_supported_version']?.trim();
 
     return (
       aiMealFreeWeeklyLimit: integer(
@@ -201,7 +192,6 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
         'ai_daily_summary_enabled',
         defaults.aiDailySummaryEnabled,
       ),
-      minimumSupportedVersion: version != null && RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version) ? version : defaults.minimumSupportedVersion,
     );
   }
 

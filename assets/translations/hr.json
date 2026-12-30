@@ -1,10 +1,6 @@
 {
     "appName": "Bokun",
     "appTitle": "Bokun: AI prehrana i zdravlje",
-    "updateRequiredTitle": "Ažuriraj {}",
-    "updateRequiredBody": "Instaliraj verziju {} ili noviju da nastaviš koristiti {}.",
-    "openGooglePlay": "Otvori Google Play",
-    "openAppStore": "Otvori App Store",
     "mealTypes": {
         "balanced": "Uravnotežen obrok",
         "mixed": "Mješoviti obrok",
