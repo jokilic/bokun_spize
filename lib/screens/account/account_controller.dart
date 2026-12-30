@@ -367,16 +367,6 @@ class AccountController extends ValueNotifier<SettingsValues> {
     );
   }
 
-  // TODO: What is this? Do we really need it?
-  /// Restart sheet queries only when their Firestore limit changes
-  Widget buildLimitedSheet(Widget sheet) => ValueListenableBuilder(
-    valueListenable: firebase.remoteConfig,
-    builder: (context, settings, child) => KeyedSubtree(
-      key: ValueKey(settings.latestEntriesLimit),
-      child: sheet,
-    ),
-  );
-
   /// Publishes after both announcement sheets close and reports the result
   Future<void> openAnnouncementsSheet(BuildContext context) async {
     /// Open `AnnouncementsSheet`
@@ -384,7 +374,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
       sheet: SheetName.announcements,
       context: context,
       sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
-      builder: (sheetContext) => buildLimitedSheet(AnnouncementsSheet()),
+      builder: (sheetContext) => AnnouncementsSheet(),
     );
 
     /// No submission returned, don't do anything
@@ -431,7 +421,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
       sheet: SheetName.messages,
       context: context,
       sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
-      builder: (sheetContext) => buildLimitedSheet(MessagesSheet()),
+      builder: (sheetContext) => MessagesSheet(),
     );
 
     if (draft == null) {
@@ -467,7 +457,7 @@ class AccountController extends ValueNotifier<SettingsValues> {
       sheet: SheetName.notificationHistory,
       context: context,
       sheetHeight: MediaQuery.sizeOf(context).height * 0.75,
-      builder: (sheetContext) => buildLimitedSheet(NotificationHistorySheet()),
+      builder: (sheetContext) => NotificationHistorySheet(),
     );
   }
 
