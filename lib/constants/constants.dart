@@ -20,7 +20,7 @@ const nutritionValuesHeight = 7.0;
 const showImageMealListTile = false;
 
 /// Free AI meals per week shown in the app, kept in sync with `AI_MEAL_FREE_WEEKLY_LIMIT` on the server
-const aiMealFreeWeeklyLimit = 3;
+const aiMealFreeWeeklyLimit = 5;
 
 /// Minimum number of characters required to start a meal search
 const minimumSearchLength = 3;

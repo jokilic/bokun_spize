@@ -451,18 +451,20 @@ describe("AI meal quota", () => {
   });
 
   /** Resets the free allowance Monday at midnight and counts Sunday attempts only for the rolling limit */
-  it("enforces three free attempts across different days of the same Zagreb week", () => {
+  it("enforces five free attempts across different days of the same Zagreb week", () => {
     const nextMonday = Date.UTC(2026, 0, 11, 23);
     const attempts = [
       Date.UTC(2026, 0, 5),
+      Date.UTC(2026, 0, 6),
+      Date.UTC(2026, 0, 7),
       Date.UTC(2026, 0, 8),
       nextMonday - 10_000,
     ].map((time) => Timestamp.fromMillis(time));
 
-    expect(getAIMealQuota(attempts.slice(0, 2), nextMonday - 1).weeklyLimitReached).toBe(false);
+    expect(getAIMealQuota(attempts.slice(0, 4), nextMonday - 1).weeklyLimitReached).toBe(false);
     expect(getAIMealQuota(attempts, nextMonday - 1).weeklyLimitReached).toBe(true);
     expect(getAIMealQuota(attempts, nextMonday)).toEqual({
-      retainedAttempts: [attempts[2]],
+      retainedAttempts: [attempts[4]],
       retryAtMillis: null,
       weeklyLimitReached: false,
     });

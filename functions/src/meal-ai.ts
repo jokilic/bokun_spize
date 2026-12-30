@@ -225,7 +225,7 @@ export const AI_MEAL_GENERATION_LEASE_DURATION_MS = 10 * 60 * 1000;
 /** Per-user AI meal generation limits */
 export const AI_MEAL_MINUTE_LIMIT = 3;
 export const AI_MEAL_DAILY_LIMIT = 25;
-export const AI_MEAL_FREE_WEEKLY_LIMIT = 3;
+export const AI_MEAL_FREE_WEEKLY_LIMIT = 5;
 export const AI_MEAL_ROLLING_WINDOW_MS = 60 * 1000;
 
 /** Server-only collection containing claims, pending reservations, and completed outcomes */
