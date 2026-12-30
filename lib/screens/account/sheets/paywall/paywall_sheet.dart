@@ -291,12 +291,6 @@ class PaywallSheetState extends State<PaywallSheet> {
     final showDisclosure = offer != null;
     final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);
 
-    final restoreAnimationStep = showSubscriptionText ? 8 : 7;
-    final termsAnimationStep = isFree
-        ? restoreAnimationStep + 2
-        : isSubscribed
-        ? restoreAnimationStep
-        : 6;
     final packageStatus = state.packageStatus;
 
     final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
@@ -317,6 +311,8 @@ class PaywallSheetState extends State<PaywallSheet> {
             context,
             action: controller.restorePurchases,
           );
+
+          var animationStep = 6;
 
           return Stack(
             children: [
@@ -497,19 +493,34 @@ class PaywallSheetState extends State<PaywallSheet> {
                               height: discount != null ? 4 : 20,
                             ),
                           ),
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-                              child: discount != null
-                                  ? discountDetails(
-                                      context,
-                                      discount: discount,
-                                    )
-                                  : priceDetails(
-                                      context,
-                                      price: offer.package.storeProduct.priceString,
-                                      duration: 'paywallPerMonth'.tr(),
-                                    ),
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
+                            sliver: SliverToBoxAdapter(
+                              child: Animate(
+                                delay: BokunSpizeDurations.stateTransitionStagger * animationStep++,
+                                effects: const [
+                                  FadeEffect(
+                                    duration: BokunSpizeDurations.animation,
+                                    curve: Curves.easeOut,
+                                  ),
+                                  MoveEffect(
+                                    begin: Offset(0, 14),
+                                    end: Offset.zero,
+                                    duration: BokunSpizeDurations.animation,
+                                    curve: Curves.easeOutCubic,
+                                  ),
+                                ],
+                                child: discount != null
+                                    ? discountDetails(
+                                        context,
+                                        discount: discount,
+                                      )
+                                    : priceDetails(
+                                        context,
+                                        price: offer.package.storeProduct.priceString,
+                                        duration: 'paywallPerMonth'.tr(),
+                                      ),
+                              ),
                             ),
                           ),
                         ],
@@ -524,7 +535,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                           padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
                           sliver: SliverToBoxAdapter(
                             child: Animate(
-                              delay: BokunSpizeDurations.stateTransitionStagger * 6,
+                              delay: BokunSpizeDurations.stateTransitionStagger * animationStep++,
                               effects: const [
                                 FadeEffect(
                                   duration: BokunSpizeDurations.animation,
@@ -590,7 +601,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                             padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
                             sliver: SliverToBoxAdapter(
                               child: Animate(
-                                delay: BokunSpizeDurations.stateTransitionStagger * 7,
+                                delay: BokunSpizeDurations.stateTransitionStagger * animationStep++,
                                 effects: const [
                                   FadeEffect(
                                     duration: BokunSpizeDurations.animation,
@@ -681,7 +692,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                           ),
                           sliver: SliverToBoxAdapter(
                             child: Animate(
-                              delay: BokunSpizeDurations.stateTransitionStagger * restoreAnimationStep,
+                              delay: BokunSpizeDurations.stateTransitionStagger * animationStep++,
                               effects: const [
                                 FadeEffect(
                                   duration: BokunSpizeDurations.animation,
@@ -735,7 +746,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                         ),
                         sliver: SliverToBoxAdapter(
                           child: Animate(
-                            delay: BokunSpizeDurations.stateTransitionStagger * termsAnimationStep,
+                            delay: BokunSpizeDurations.stateTransitionStagger * animationStep,
                             effects: const [
                               FadeEffect(
                                 duration: BokunSpizeDurations.animation,
