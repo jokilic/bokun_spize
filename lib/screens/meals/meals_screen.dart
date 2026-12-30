@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +64,25 @@ class _MealsScreenState extends State<MealsScreen> {
     final remainingFreeAICalls = subscriptions.value.remainingFreeAICalls;
     final showAllowanceBadge = isPlus || remainingFreeAICalls != null;
     final useRedAllowanceBadge = !isPlus && remainingFreeAICalls == 0;
+
+    // TODO: Remove after testing
+    /// Offer
+    final offer = subscriptions.currentOffer;
+
+    final metadata = offer?.metadata;
+    final emoji = offer?.campaignEmoji;
+    final title = offer?.campaignLabel(context.locale.languageCode);
+
+    final hasDiscount = subscriptions.hasDiscount;
+    final discount = offer?.discount;
+
+    log('metadata -> $metadata');
+    log('emoji -> $emoji');
+    log('title -> $title');
+    log('hasDiscount -> $hasDiscount');
+    log('discount -> $discount');
+
+    ///
 
     final requestedDate = state.requestedDate;
     final currentlyVisibleDate = state.currentlyVisibleDate ?? requestedDate;
