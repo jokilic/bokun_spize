@@ -92,7 +92,6 @@ class MonthlyDiscount {
   final String regularPrice;
   final String discountedPrice;
   final int months;
-  final int percent;
   final Map<String, Object> metadata;
 
   /// Preserve the original currency formatting from the store
@@ -100,7 +99,6 @@ class MonthlyDiscount {
     required this.regularPrice,
     required this.discountedPrice,
     required this.months,
-    required this.percent,
     required this.metadata,
   });
 
@@ -121,7 +119,6 @@ class MonthlyDiscount {
       regularPrice: regularText,
       discountedPrice: reducedText,
       months: months,
-      percent: (100 * (regular - reduced) / regular).round().clamp(0, 99),
       metadata: metadata,
     );
   }
@@ -138,9 +135,6 @@ class MonthlyDiscount {
 
     final text = title is String ? title : parseLocalizedText(title)?.forLanguage(languageCode);
 
-    return [
-      if (text != null && text.trim().isNotEmpty) text.trim(),
-      if (percent > 0) '−$percent%',
-    ].join(' ');
+    return text?.trim() ?? '';
   }
 }

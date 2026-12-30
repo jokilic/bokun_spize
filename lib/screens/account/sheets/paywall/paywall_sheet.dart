@@ -209,7 +209,7 @@ class PaywallSheetState extends State<PaywallSheet> {
               softWrap: false,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
         ],
 
         ///
@@ -490,7 +490,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                         if (offer != null) ...[
                           SliverToBoxAdapter(
                             child: SizedBox(
-                              height: discount != null ? 4 : 20,
+                              height: discount != null ? 8 : 20,
                             ),
                           ),
                           SliverPadding(
