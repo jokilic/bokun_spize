@@ -1,3 +1,4 @@
+import 'dart:developer';
 import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -39,6 +40,8 @@ class ViewMealScreen extends WatchingWidget {
 
   @override
   Widget build(BuildContext context) {
+    log('Meal -> $passedMeal');
+
     final mealName = passedMeal.name ?? passedMeal.originalText ?? '--';
     final mealDateTime = passedMeal.mealDateTime;
 
@@ -52,18 +55,37 @@ class ViewMealScreen extends WatchingWidget {
 
     final originalText = passedMeal.originalText;
 
-    final foodsStaggerStep = mealSummary == null ? 6 : 8;
-    final originalTextStaggerStep = foodsStaggerStep + (hasFoods ? 1 + foods.length : 0);
-
+    final calories = nutrition?.calories.round() ?? 0;
     final protein = nutrition?.protein ?? 0.0;
     final carbs = nutrition?.carbs ?? 0.0;
     final fat = nutrition?.fat ?? 0.0;
 
-    final proteinBarWeight = protein.round() > 0 ? protein.round() : 1;
-    final carbsBarWeight = carbs.round() > 0 ? carbs.round() : 1;
-    final fatBarWeight = fat.round() > 0 ? fat.round() : 1;
+    // Use the same visible macros for the bar segments and their labels
+    final macros = [
+      if (protein > 0)
+        (
+          label: 'protein',
+          value: protein,
+          color: context.colors.protein,
+        ),
+      if (carbs > 0)
+        (
+          label: 'carbs',
+          value: carbs,
+          color: context.colors.carbs,
+        ),
+      if (fat > 0)
+        (
+          label: 'fats',
+          value: fat,
+          color: context.colors.fat,
+        ),
+    ];
+    final hasNutrition = calories > 0 || macros.isNotEmpty;
 
-    final totalBarWeight = proteinBarWeight + carbsBarWeight + fatBarWeight;
+    final summaryStaggerStep = hasNutrition ? 6 : 4;
+    final foodsStaggerStep = summaryStaggerStep + (mealSummary == null ? 0 : 2);
+    final originalTextStaggerStep = foodsStaggerStep + (hasFoods ? 1 + foods.length : 0);
 
     final hasError = passedMeal.errors?.isNotEmpty ?? false;
 
@@ -445,312 +467,173 @@ class ViewMealScreen extends WatchingWidget {
               child: SizedBox(height: 10),
             ),
 
-            ///
-            /// NUTRITION TITLE
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 4,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
+            if (hasNutrition) ...[
+              ///
+              /// NUTRITION TITLE
+              ///
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: marginHorizontal,
+                  vertical: 8,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Animate(
+                    delay: BokunSpizeDurations.stateTransitionStagger * 4,
+                    effects: const [
+                      FadeEffect(
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOut,
+                      ),
+                      MoveEffect(
+                        begin: Offset(0, 8),
+                        end: Offset.zero,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ],
+                    child: Text(
+                      'nutritionalValues'.tr(),
+                      style: context.textStyles.sectionTitle,
                     ),
-                    MoveEffect(
-                      begin: Offset(0, 8),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: Text(
-                    'nutritionalValues'.tr(),
-                    style: context.textStyles.sectionTitle,
                   ),
                 ),
               ),
-            ),
 
-            ///
-            /// CALORIES & NUTRITION
-            ///
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: marginHorizontal,
-                vertical: 8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * 5,
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 12),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(listTileRadius),
-                      color: context.colors.listTileBackground.withValues(alpha: 0.5),
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ///
-                        /// CALORIES
-                        ///
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 4,
-                          children: [
-                            ///
-                            /// VALUE
-                            ///
-                            AnimatedDigitWidget(
-                              value: nutrition?.calories != null ? nutrition?.calories.round() : 0,
-                              loop: false,
-                              curve: Curves.easeIn,
-                              textStyle: context.textStyles.expandedAppBarPrimaryValue.copyWith(
-                                color: context.colors.protein,
-                              ),
-                            ),
-
-                            ///
-                            /// UNIT
-                            ///
-                            Transform.translate(
-                              offset: const Offset(0, 8),
-                              child: Text(
-                                'caloriesUnit'.tr(),
-                                style: context.textStyles.expandedAppBarValueUnit,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-
-                        ///
-                        /// NUTRITION VALUES
-                        ///
-                        SizedBox(
-                          height: nutritionValuesHeight * 1.5,
-                          child: LayoutBuilder(
-                            builder: (context, constraints) {
-                              const spacing = 12.0 * 1.5;
-                              final availableWidth = (constraints.maxWidth - (spacing * 2)).clamp(0.0, constraints.maxWidth).toDouble();
-
-                              return Row(
-                                spacing: spacing,
-                                children: [
-                                  ///
-                                  /// PROTEIN
-                                  ///
-                                  AnimatedNutritionBar(
-                                    height: nutritionValuesHeight * 1.5,
-                                    width: availableWidth * proteinBarWeight / totalBarWeight,
-                                    progress: protein > 0 ? 1.0 : 0.0,
+              ///
+              /// CALORIES & NUTRITION
+              ///
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: marginHorizontal,
+                  vertical: 8,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Animate(
+                    delay: BokunSpizeDurations.stateTransitionStagger * 5,
+                    effects: const [
+                      FadeEffect(
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOut,
+                      ),
+                      MoveEffect(
+                        begin: Offset(0, 12),
+                        end: Offset.zero,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ],
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(listTileRadius),
+                        color: context.colors.listTileBackground.withValues(alpha: 0.5),
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ///
+                          /// CALORIES
+                          ///
+                          if (calories > 0)
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 4,
+                              children: [
+                                ///
+                                /// VALUE
+                                ///
+                                AnimatedDigitWidget(
+                                  value: calories,
+                                  loop: false,
+                                  curve: Curves.easeIn,
+                                  textStyle: context.textStyles.expandedAppBarPrimaryValue.copyWith(
                                     color: context.colors.protein,
-                                    backgroundColor: context.colors.scaffoldBackground,
                                   ),
+                                ),
 
-                                  ///
-                                  /// CARBS
-                                  ///
-                                  AnimatedNutritionBar(
-                                    height: nutritionValuesHeight * 1.5,
-                                    width: availableWidth * carbsBarWeight / totalBarWeight,
-                                    progress: carbs > 0 ? 1.0 : 0.0,
-                                    color: context.colors.carbs,
-                                    backgroundColor: context.colors.scaffoldBackground,
+                                ///
+                                /// UNIT
+                                ///
+                                Transform.translate(
+                                  offset: const Offset(0, 8),
+                                  child: Text(
+                                    'caloriesUnit'.tr(),
+                                    style: context.textStyles.expandedAppBarValueUnit,
                                   ),
-
-                                  ///
-                                  /// FATS
-                                  ///
-                                  AnimatedNutritionBar(
-                                    height: nutritionValuesHeight * 1.5,
-                                    width: availableWidth * fatBarWeight / totalBarWeight,
-                                    progress: fat > 0 ? 1.0 : 0.0,
-                                    color: context.colors.fat,
-                                    backgroundColor: context.colors.scaffoldBackground,
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 6 * 1.5),
-
-                        ///
-                        /// NUTRITION TEXT
-                        ///
-                        Row(
-                          children: [
-                            ///
-                            /// PROTEIN
-                            ///
-                            Expanded(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    height: 7 * 1.5,
-                                    width: 7 * 1.5,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: context.colors.protein,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4 * 1.5),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      ///
-                                      /// TITLE
-                                      ///
-                                      Text(
-                                        'protein'.tr().toUpperCase(),
-                                        style: context.textStyles.expandedAppBarNutritionLabel,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-
-                                      ///
-                                      /// VALUE
-                                      ///
-                                      AnimatedOpacity(
-                                        opacity: protein == 0 ? 0 : 1,
-                                        duration: BokunSpizeDurations.animation,
-                                        curve: Curves.easeIn,
-                                        child: buildNutritionValue(
-                                          context,
-                                          value: protein,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
+                          if (macros.isNotEmpty) ...[
+                            if (calories > 0) const SizedBox(height: 4),
 
-                            ///
-                            /// CARBS
-                            ///
-                            Expanded(
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    height: 7 * 1.5,
-                                    width: 7 * 1.5,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: context.colors.carbs,
+                            /// Divide the available width between the visible macros by weight
+                            Row(
+                              spacing: 18,
+                              children: [
+                                for (final macro in macros)
+                                  Expanded(
+                                    flex: macro.value.round() > 0 ? macro.value.round() : 1,
+                                    child: LayoutBuilder(
+                                      builder: (context, constraints) => AnimatedNutritionBar(
+                                        height: nutritionValuesHeight * 1.5,
+                                        width: constraints.maxWidth,
+                                        progress: 1,
+                                        color: macro.color,
+                                        backgroundColor: context.colors.scaffoldBackground,
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(width: 4 * 1.5),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      ///
-                                      /// TITLE
-                                      ///
-                                      Text(
-                                        'carbs'.tr().toUpperCase(),
-                                        style: context.textStyles.expandedAppBarNutritionLabel,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-
-                                      ///
-                                      /// VALUE
-                                      ///
-                                      AnimatedOpacity(
-                                        opacity: carbs == 0 ? 0 : 1,
-                                        duration: BokunSpizeDurations.animation,
-                                        curve: Curves.easeIn,
-                                        child: buildNutritionValue(
-                                          context,
-                                          value: carbs,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                              ],
                             ),
+                            const SizedBox(height: 9),
 
-                            ///
-                            /// FATS
-                            ///
-                            Expanded(
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    height: 7 * 1.5,
-                                    width: 7 * 1.5,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: context.colors.fat,
+                            // Keep the labels in the same order as the bars
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                for (final macro in macros)
+                                  Flexible(
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          height: 10.5,
+                                          width: 10.5,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: macro.color,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                macro.label.tr().toUpperCase(),
+                                                style: context.textStyles.expandedAppBarNutritionLabel,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              const SizedBox(height: 2),
+                                              buildNutritionValue(context, value: macro.value),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(width: 4 * 1.5),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      ///
-                                      /// TITLE
-                                      ///
-                                      Text(
-                                        'fats'.tr().toUpperCase(),
-                                        style: context.textStyles.expandedAppBarNutritionLabel,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-
-                                      ///
-                                      /// VALUE
-                                      ///
-                                      AnimatedOpacity(
-                                        opacity: fat == 0 ? 0 : 1,
-                                        duration: BokunSpizeDurations.animation,
-                                        curve: Curves.easeIn,
-                                        child: buildNutritionValue(
-                                          context,
-                                          value: fat,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                              ],
                             ),
                           ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
 
             if (mealSummary != null) ...[
               const SliverToBoxAdapter(
@@ -767,7 +650,7 @@ class ViewMealScreen extends WatchingWidget {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * 6,
+                    delay: BokunSpizeDurations.stateTransitionStagger * summaryStaggerStep,
                     effects: const [
                       FadeEffect(
                         duration: BokunSpizeDurations.animation,
@@ -798,7 +681,7 @@ class ViewMealScreen extends WatchingWidget {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * 7,
+                    delay: BokunSpizeDurations.stateTransitionStagger * (summaryStaggerStep + 1),
                     effects: const [
                       FadeEffect(
                         duration: BokunSpizeDurations.animation,
@@ -960,6 +843,7 @@ class ViewMealScreen extends WatchingWidget {
     );
   }
 
+  // Preserve fractional grams when animating a macro value
   Widget buildNutritionValue(
     BuildContext context, {
     required double value,
