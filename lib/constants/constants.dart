@@ -16,20 +16,6 @@ const modalBackdropBlurSigma = 8.0;
 /// Base height in logical pixels of the nutrition bars in meal views
 const nutritionValuesHeight = 7.0;
 
-/// WebP compression quality for uploaded meal photos
-const mealImageWebpQuality = 50;
-
-/// Whether to show available meal photos in the meal list and search results
-const showImageMealListTile = false;
-
-/// Minimum number of characters required to start a meal search
-const minimumSearchLength = 3;
-
-/// Maximum number of recent entries fetched per Firestore query for contact
-/// messages, announcements, daily summaries, and support replies
-/// Also caps the combined notification history shown to the user
-const latestEntriesLimit = 100;
-
 /// Links for subscriptions
 const appleSubscriptionsUrl = 'https://apps.apple.com/account/subscriptions';
 const googleSubscriptionsUrl = 'https://play.google.com/store/account/subscriptions';

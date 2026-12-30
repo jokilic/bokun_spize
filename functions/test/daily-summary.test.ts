@@ -1,6 +1,8 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
+import {deleteApp, initializeApp} from "firebase-admin/app";
 import {Timestamp} from "firebase-admin/firestore";
 
+import {parseAISettings} from "../src/ai-remote-config";
 import {
   buildDailySummaryNotification,
   getDailySummaryPeriod,
@@ -20,6 +22,15 @@ import {
   generateDailySummaryBodies,
   parseDailySummaryResponse,
 } from "../src/daily-summary-ai";
+
+/** Capture model requests locally without invoking Vertex AI */
+const generateContent = vi.hoisted(() => vi.fn());
+vi.mock(import("@google/genai"), async (importOriginal) => ({
+  ...await importOriginal(),
+  GoogleGenAI: class {
+    models = {generateContent};
+  } as unknown as typeof import("@google/genai").GoogleGenAI,
+}));
 
 /** Reads the JSON payload separately from the fixed data label */
 function readPromptData(prompt: string) {
@@ -155,6 +166,19 @@ describe("daily meal summary", () => {
       en: name.slice(0, DAILY_SUMMARY_MAX_NAME_LENGTH),
       hr: name.slice(0, DAILY_SUMMARY_MAX_NAME_LENGTH),
     });
+  });
+
+  /** Keep summary budgets independent of the meal generator */
+  it("uses the configured daily summary output budget", async () => {
+    const app = initializeApp({projectId: "demo-summary-budget"});
+    try {
+      generateContent.mockResolvedValueOnce({text: JSON.stringify({en: "Rice", hr: "Riža"})});
+      const settings = parseAISettings({ai_meal_max_output_tokens: 2048, ai_daily_summary_max_output_tokens: 1024});
+      await generateDailySummaryBodies([{name: "Rice", foods: []}], settings);
+      expect(generateContent.mock.calls[0]?.[0].config.maxOutputTokens).toBe(1024);
+    } finally {
+      await deleteApp(app);
+    }
   });
 
   it("returns localized empty-day copy without initializing Firebase or Gemini", async () => {

@@ -309,8 +309,12 @@ describe("AI meal generation cost controls", () => {
         .mockResolvedValueOnce({text: '{"status":"no_food_in_image"}'});
     }
 
-    await expect(generateMeal(input, {generateContent}))
+    const settings = parseAISettings({ai_meal_max_output_tokens: 2048, ai_daily_summary_max_output_tokens: 1024});
+    await expect(generateMeal(input, {generateContent}, settings))
       .resolves.toMatchObject({modelName: AI_MODEL_NAMES[failedAttempts]});
+    for (const [request] of generateContent.mock.calls) {
+      expect(request.config.maxOutputTokens).toBe(2048);
+    }
     expect(generateContent.mock.calls.map(([request]) => request.model))
       .toEqual(AI_MODEL_NAMES.slice(0, failedAttempts + 1));
   });

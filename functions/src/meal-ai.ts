@@ -30,7 +30,7 @@ import { AI_ALLOWANCE_PATH, AI_SETTINGS_PATH, type AISettings, DEFAULT_AI_SETTIN
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
 import { getBackendErrorMessage } from "./error-messages.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
-import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config.ts";
+import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback } from "./ai-config.ts";
 
 /** Localized text with a value for each supported app language */
 export interface GeneratedLocalizedText {
@@ -204,9 +204,6 @@ export const APP_STORAGE_BUCKET = "bokun-spize-eu";
 
 /** Global Vertex AI location supports the broadest Gemini model selection */
 export const MEAL_AI_LOCATION = "global";
-
-/** Leave room for a complete bilingual response */
-export const AI_MEAL_MAX_OUTPUT_TOKENS = 4096;
 
 /** Inline images are already compressed to WebP by the Flutter app */
 export const MEAL_IMAGE_CONTENT_TYPE = "image/webp";
@@ -564,11 +561,10 @@ export async function generateMealWithModel(
   models: Pick<GoogleGenAI["models"], "generateContent">,
   model: AIModelName,
   input: MealGenerationInput,
-  descriptionLimit = DEFAULT_AI_SETTINGS.ai_meal_max_description_length,
+  settings: AISettings = DEFAULT_AI_SETTINGS,
 ): Promise<GeneratedMealResult> {
-  const parts = buildMealContentParts(input, descriptionLimit);
+  const parts = buildMealContentParts(input, settings.ai_meal_max_description_length);
   const hasImage = parts.some((part) => part.inlineData !== undefined);
-  const maxOutputTokens = getAIIntegerSetting("AI_MEAL_MAX_OUTPUT_TOKENS", AI_MEAL_MAX_OUTPUT_TOKENS);
   const start = Date.now();
   let response: GenerateContentResponse | undefined;
   let outcome = "success";
@@ -585,7 +581,7 @@ export async function generateMealWithModel(
         responseJsonSchema: getMealGenerationResponseSchema(hasImage),
         mediaResolution: MediaResolution.MEDIA_RESOLUTION_MEDIUM,
         thinkingConfig: { thinkingLevel: AI_THINKING_LEVEL },
-        maxOutputTokens,
+        maxOutputTokens: settings.ai_meal_max_output_tokens,
       },
     });
 
@@ -624,7 +620,7 @@ export async function generateMeal(
   settings: AISettings = DEFAULT_AI_SETTINGS,
 ): Promise<GeneratedMealResult> {
   return generateWithAIModelFallback(
-    (model) => generateMealWithModel(models, model, input, settings.ai_meal_max_description_length),
+    (model) => generateMealWithModel(models, model, input, settings),
     undefined,
     settings.ai_model,
   );

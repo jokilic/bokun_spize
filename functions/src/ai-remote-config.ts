@@ -14,6 +14,8 @@ export const DEFAULT_AI_SETTINGS = {
   ai_meal_minute_limit: 3,
   ai_meal_daily_limit: 25,
   ai_meal_max_description_length: 2000,
+  ai_meal_max_output_tokens: 4096,
+  ai_daily_summary_max_output_tokens: 4096,
   ai_model: AI_MODEL_NAMES[0] as AIModelName,
 };
 
@@ -41,6 +43,8 @@ export function parseAISettings(values: Record<string, unknown>): AISettings {
     ai_meal_minute_limit: integer("ai_meal_minute_limit", 10000),
     ai_meal_daily_limit: integer("ai_meal_daily_limit", 10000),
     ai_meal_max_description_length: integer("ai_meal_max_description_length", 50000),
+    ai_meal_max_output_tokens: integer("ai_meal_max_output_tokens", 65536),
+    ai_daily_summary_max_output_tokens: integer("ai_daily_summary_max_output_tokens", 65536),
     ai_model: model,
   };
 }

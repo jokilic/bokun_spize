@@ -5,10 +5,7 @@ import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
-import '../constants/constants.dart';
-import '../constants/durations.dart';
 import '../util/app_version.dart';
-import '../util/date_time.dart';
 import '../util/typedefs.dart';
 
 class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Disposable {
@@ -16,12 +13,30 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
   /// CONSTRUCTOR
   ///
 
+  /// Use the same defaults before initialization and for missing or invalid values
+  static const RemoteConfigState defaults = (
+    maxFreeCalendarDays: 7,
+    showImageMealListTile: false,
+    mealImageWebpQuality: 50,
+    minimumSearchLength: 3,
+    searchDelay: Duration(milliseconds: 350),
+    latestEntriesLimit: 100,
+    stepsRefreshInterval: Duration(seconds: 2),
+    speechListenFor: Duration(minutes: 5),
+    speechPauseFor: Duration(seconds: 30),
+    speechPhrasePause: Duration(milliseconds: 1500),
+    firebaseTimeout: Duration(seconds: 5),
+    aiMealsEnabled: true,
+    aiDailySummaryEnabled: true,
+    minimumSupportedVersion: null,
+  );
+
   final FirebaseRemoteConfig config;
 
   RemoteConfigService({
     required this.config,
   }) : super(
-         parseSettings(const {}),
+         defaults,
        );
 
   ///
@@ -106,81 +121,81 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
     return (
       maxFreeCalendarDays: integer(
         'max_free_calendar_days',
-        maxFreeCalendarDays,
+        defaults.maxFreeCalendarDays,
         max: 3650,
       ),
       showImageMealListTile: flag(
         'show_image_meal_list_tile',
-        showImageMealListTile,
+        defaults.showImageMealListTile,
       ),
       mealImageWebpQuality: integer(
         'meal_image_webp_quality',
-        mealImageWebpQuality,
+        defaults.mealImageWebpQuality,
         min: 0,
         max: 100,
       ),
       minimumSearchLength: integer(
         'minimum_search_length',
-        minimumSearchLength,
+        defaults.minimumSearchLength,
         max: 100,
       ),
       searchDelay: Duration(
         milliseconds: integer(
           'search_delay_ms',
-          BokunSpizeDurations.searchDelay.inMilliseconds,
+          defaults.searchDelay.inMilliseconds,
           min: 0,
           max: 5000,
         ),
       ),
       latestEntriesLimit: integer(
         'latest_entries_limit',
-        latestEntriesLimit,
+        defaults.latestEntriesLimit,
         max: 1000,
       ),
       stepsRefreshInterval: Duration(
         seconds: integer(
           'steps_refresh_interval_seconds',
-          BokunSpizeDurations.stepsRefreshInterval.inSeconds,
+          defaults.stepsRefreshInterval.inSeconds,
           max: 3600,
         ),
       ),
       speechListenFor: Duration(
         seconds: integer(
           'speech_listen_seconds',
-          BokunSpizeDurations.speechListenFor.inSeconds,
+          defaults.speechListenFor.inSeconds,
           max: 3600,
         ),
       ),
       speechPauseFor: Duration(
         seconds: integer(
           'speech_pause_seconds',
-          BokunSpizeDurations.speechPauseFor.inSeconds,
+          defaults.speechPauseFor.inSeconds,
           max: 3600,
         ),
       ),
       speechPhrasePause: Duration(
         milliseconds: integer(
           'speech_phrase_pause_ms',
-          BokunSpizeDurations.speechPhrasePause.inMilliseconds,
+          defaults.speechPhrasePause.inMilliseconds,
           max: 60000,
         ),
       ),
       firebaseTimeout: Duration(
         seconds: integer(
           'firebase_timeout_seconds',
-          BokunSpizeDurations.firebaseTimeout.inSeconds,
+          defaults.firebaseTimeout.inSeconds,
           max: 300,
         ),
       ),
       aiMealsEnabled: flag(
         'ai_meals_enabled',
-        true,
+        defaults.aiMealsEnabled,
       ),
       aiDailySummaryEnabled: flag(
         'ai_daily_summary_enabled',
-        true,
+        defaults.aiDailySummaryEnabled,
       ),
-      minimumSupportedVersion: version != null && RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version) ? version : null,
+      minimumSupportedVersion: version != null && RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version) ? version : defaults.minimumSupportedVersion,
     );
   }
 

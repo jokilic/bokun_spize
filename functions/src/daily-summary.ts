@@ -213,9 +213,9 @@ export async function buildAndStoreDailySummary(
     return meal === undefined ? [] : [meal];
   });
   // Empty summaries use a local template and never invoke a model
-  const preferredModel = meals.length === 0 ? undefined :
-    parseAISettings((await userReference.firestore.doc(AI_SETTINGS_PATH).get()).data() ?? {}).ai_model;
-  const generatedSummary = await generateDailySummaryBodies(meals, preferredModel);
+  const settings = meals.length === 0 ? undefined :
+    parseAISettings((await userReference.firestore.doc(AI_SETTINGS_PATH).get()).data() ?? {});
+  const generatedSummary = await generateDailySummaryBodies(meals, settings);
   const notification = buildDailySummaryNotification(
     generatedSummary.bodies,
   );

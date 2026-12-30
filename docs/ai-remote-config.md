@@ -8,6 +8,8 @@ Change these global parameters in the Firebase Remote Config **Server** template
 | `ai_meal_minute_limit` | Number | Attempts in a rolling 60 seconds, 1–10,000 |
 | `ai_meal_daily_limit` | Number | Attempts per Zagreb calendar day, 1–10,000 |
 | `ai_meal_max_description_length` | Number | Trimmed description length, 1–50,000 UTF-16 code units |
+| `ai_meal_max_output_tokens` | Number | Output token budget per meal model attempt, 1–65,536 |
+| `ai_daily_summary_max_output_tokens` | Number | Output token budget per daily summary model attempt, 1–65,536 |
 | `ai_model` | String | Preferred model for meals and daily summaries, selected from [AI_MODEL_NAMES](../functions/src/ai-config.ts) |
 
 Use whole numbers and unconditional values. The model runs first, followed by the remaining supported models in their existing order. The client flags for the AI meal button and daily summary controls only change visibility.

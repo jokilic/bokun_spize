@@ -4,15 +4,8 @@ class BokunSpizeDurations {
   static const stateTransitionStagger = Duration(milliseconds: 40);
   static const shimmer = Duration(milliseconds: 1500);
   static const speechToTextShimmer = Duration(milliseconds: 1250);
-  static const stepsRefreshInterval = Duration(seconds: 2);
-  static const searchDelay = Duration(milliseconds: 350);
-  static const firebaseTimeout = Duration(seconds: 5);
   static const loadingSpinnerAnimation = Duration(seconds: 5);
   static const loadingMealsCutoff = Duration(minutes: 5);
-  static const week = Duration(days: 7);
-  static const speechListenFor = Duration(minutes: 5);
-  static const speechPauseFor = Duration(seconds: 30);
-  static const speechPhrasePause = Duration(milliseconds: 1500);
 
   static const notificationRegistrationRetryDelays = [
     Duration(seconds: 15),

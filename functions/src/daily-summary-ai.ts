@@ -6,9 +6,8 @@ import { ApiError, GoogleGenAI } from "@google/genai";
 import { getApp } from "firebase-admin/app";
 import * as logger from "firebase-functions/logger";
 
-import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config";
-
-export { AI_MODEL_NAMES } from "./ai-config";
+import { AI_THINKING_LEVEL, generateWithAIModelFallback } from "./ai-config";
+import { type AISettings, DEFAULT_AI_SETTINGS } from "./ai-remote-config";
 
 /** Bounded label from a manual meal or a localized AI meal */
 export type DailySummaryLabel = string | { en?: string; hr?: string };
@@ -52,9 +51,6 @@ export const DAILY_SUMMARY_AI_LOCATION = "global";
 
 /** Maximum length kept comfortably inside notification payload limits */
 export const DAILY_SUMMARY_BODY_MAX_LENGTH = 400;
-
-/** Output budget leaves room for model reasoning and two complete localized bodies */
-export const DAILY_SUMMARY_MAX_OUTPUT_TOKENS = 4096;
 
 /** Maximum number of detailed meal records and UTF-8 bytes of input text per request */
 export const DAILY_SUMMARY_MAX_MEALS = 24;
@@ -199,7 +195,7 @@ export function getDailySummaryProjectId(): string | undefined {
 /** Generates localized notification bodies and reports the successful fallback model */
 export async function generateDailySummaryBodies(
   meals: DailySummaryMeal[],
-  preferredModel?: AIModelName,
+  settings: AISettings = DEFAULT_AI_SETTINGS,
 ): Promise<GeneratedDailySummaryResult> {
   if (meals.length === 0) {
     return {
@@ -230,7 +226,6 @@ export async function generateDailySummaryBodies(
     project,
     location: DAILY_SUMMARY_AI_LOCATION,
   });
-  const maxOutputTokens = getAIIntegerSetting("AI_DAILY_SUMMARY_MAX_OUTPUT_TOKENS", DAILY_SUMMARY_MAX_OUTPUT_TOKENS);
   const failures: string[] = [];
   let stage = "request";
 
@@ -248,7 +243,7 @@ export async function generateDailySummaryBodies(
             responseJsonSchema: DAILY_SUMMARY_RESPONSE_SCHEMA,
             thinkingConfig: { thinkingLevel: AI_THINKING_LEVEL },
             temperature: 0.4,
-            maxOutputTokens,
+            maxOutputTokens: settings.ai_daily_summary_max_output_tokens,
           },
         });
 
@@ -269,7 +264,7 @@ export async function generateDailySummaryBodies(
           httpStatus,
         });
       },
-      preferredModel,
+      settings.ai_model,
     );
   } catch {
     throw new Error(`Generating the daily summary failed: ${failures.join(" | ").slice(0, 900)}`);

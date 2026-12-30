@@ -16,6 +16,8 @@ describe("AI server parameters", () => {
     {ai_meal_daily_limit: "-1"},
     {ai_meal_minute_limit: "1.5"},
     {ai_meal_max_description_length: "50001"},
+    {ai_meal_max_output_tokens: "0"},
+    {ai_daily_summary_max_output_tokens: "65537"},
     {ai_model: "unsupported"},
   ])("rejects invalid parameters %o", (values) => {
     expect(() => parseAISettings(values)).toThrow();
@@ -67,6 +69,8 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)("AI settings activation", 
     template.set({etag: "test", conditions: [], parameters: {
       ai_meal_free_weekly_limit: {defaultValue: {value: "9"}},
       ai_meal_minute_limit: {defaultValue: {value: "2"}},
+      ai_meal_max_output_tokens: {defaultValue: {value: "2048"}},
+      ai_daily_summary_max_output_tokens: {defaultValue: {value: "1024"}},
     }});
     const load = vi.spyOn(remote, "getServerTemplate").mockResolvedValue(template);
     try {
@@ -77,6 +81,8 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)("AI settings activation", 
       const server = await firestore.doc(AI_SETTINGS_PATH).get();
       expect(server.data()).not.toHaveProperty("ai_meal_free_weekly_limit");
       expect(server.get("ai_meal_minute_limit")).toBe(2);
+      expect(server.get("ai_meal_max_output_tokens")).toBe(2048);
+      expect(server.get("ai_daily_summary_max_output_tokens")).toBe(1024);
       await syncAISettings(firestore, remote);
       expect((await firestore.doc(AI_ALLOWANCE_PATH).get()).updateTime).toEqual(allowance.updateTime);
       load.mockRejectedValue(new Error("unavailable"));

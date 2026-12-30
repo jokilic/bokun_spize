@@ -32,9 +32,6 @@ String getComparisonLabel({
   );
 }
 
-/// Caps the history range available to free users
-const maxFreeCalendarDays = 7;
-
 /// Allows fixed history ranges up to the free limit
 bool isFreeCalendarRange({
   required int days,
