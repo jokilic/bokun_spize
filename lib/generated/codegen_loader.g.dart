@@ -16,6 +16,7 @@ class CodegenLoader extends AssetLoader{
 
   static const Map<String,dynamic> _en = {
   "appName": "Bite",
+  "appTitle": "Bite: AI Nutrition & Health",
   "mealTypes": {
     "balanced": "Balanced meal",
     "highProtein": "High in protein",
@@ -432,6 +433,7 @@ class CodegenLoader extends AssetLoader{
 };
 static const Map<String,dynamic> _hr = {
   "appName": "Bokun",
+  "appTitle": "Bokun: AI prehrana i zdravlje",
   "mealTypes": {
     "balanced": "Uravnotežen obrok",
     "highProtein": "Visok udio proteina",

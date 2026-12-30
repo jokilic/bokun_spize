@@ -64,7 +64,7 @@ class BokunSpizeApp extends WatchingWidget {
     ],
     supportedLocales: context.supportedLocales,
     locale: context.locale,
-    onGenerateTitle: (_) => 'appName'.tr(),
+    onGenerateTitle: (_) => 'appTitle'.tr(),
     themeMode: watchIt<ThemeService>().value,
     theme: BokunSpizeTheme.light(),
     darkTheme: BokunSpizeTheme.dark(),

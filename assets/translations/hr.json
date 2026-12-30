@@ -1,5 +1,6 @@
 {
     "appName": "Bokun",
+    "appTitle": "Bokun: AI prehrana i zdravlje",
     "mealTypes": {
         "balanced": "Uravnotežen obrok",
         "highProtein": "Visok udio proteina",

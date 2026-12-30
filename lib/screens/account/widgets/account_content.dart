@@ -618,44 +618,18 @@ class AccountContent extends WatchingWidget {
                           ///
                           /// APP NAME & VERSION
                           ///
-                          return Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              ///
-                              /// APP NAME
-                              ///
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    'appName'.tr(),
-                                    style: context.textStyles.appVersion,
-                                    textAlign: TextAlign.right,
-                                  ),
-                                ),
+                              Text(
+                                'appTitle'.tr(),
+                                style: context.textStyles.appVersion,
+                                textAlign: TextAlign.center,
                               ),
-
-                              ///
-                              /// ICON
-                              ///
-                              PhosphorIcon(
-                                PhosphorIconsBold.dotOutline,
-                                size: 16,
-                                color: context.colors.text.withValues(alpha: 0.7),
-                              ),
-
-                              ///
-                              /// VERSION
-                              ///
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    'v$version',
-                                    style: context.textStyles.appVersion,
-                                    textAlign: TextAlign.left,
-                                  ),
-                                ),
+                              Text(
+                                'v$version',
+                                style: context.textStyles.appVersion,
+                                textAlign: TextAlign.center,
                               ),
                             ],
                           );

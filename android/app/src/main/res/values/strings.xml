@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Bite</string>
+    <string name="app_name">Bite: AI Nutrition &amp; Health</string>
+    <string name="launcher_name">Bite</string>
 </resources>

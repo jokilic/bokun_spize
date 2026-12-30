@@ -1,5 +1,6 @@
 {
     "appName": "Bite",
+    "appTitle": "Bite: AI Nutrition & Health",
     "mealTypes": {
         "balanced": "Balanced meal",
         "highProtein": "High in protein",
