@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -67,11 +68,15 @@ Future<void> unRegisterIfNotDisposed<T extends Object>({
 Future<void> initializeBeforeAppStart() async {
   await initializeFirebase();
 
-  /// Register crash reporting before initializing the remaining dependencies
-  if (!getIt.isRegistered<CrashlyticsService>()) {
+  /// Apply the current build mode because Crashlytics persists this setting across launches
+  final crashlytics = FirebaseCrashlytics.instance;
+  await crashlytics.setCrashlyticsCollectionEnabled(kReleaseMode);
+
+  /// Keep Flutter's default error handlers in debug and profile builds
+  if (kReleaseMode && !getIt.isRegistered<CrashlyticsService>()) {
     getIt.registerSingleton(
       CrashlyticsService(
-        crashlytics: FirebaseCrashlytics.instance,
+        crashlytics: crashlytics,
       )..registerErrorHandlers(),
     );
   }
