@@ -71,7 +71,9 @@ class _MealsScreenState extends State<MealsScreen> {
 
     final metadata = offer?.metadata;
     final emoji = offer?.campaignEmoji;
-    final title = offer?.campaignLabel(context.locale.languageCode);
+    final title = offer?.campaignLabel(
+      context.locale.languageCode,
+    );
 
     final hasDiscount = subscriptions.hasDiscount;
     final discount = offer?.discount;

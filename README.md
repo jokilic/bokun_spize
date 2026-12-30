@@ -1,6 +1,8 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
 - [ ] Proper app screenshots
+- [ ] Bolded months in PaywallSheet
+- [ ] Show metadata (emoji & title) in PaywallSheet if it exists, regardless of discount existing
 
 # Bite 🥗
 

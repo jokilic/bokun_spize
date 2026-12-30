@@ -147,11 +147,34 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
+  /// Bold the value inserted at each {} in the localized discount text
+  TextSpan discountText(String template, String value) {
+    final parts = template.split('{}');
+
+    return TextSpan(
+      text: parts.first,
+      children: [
+        for (final suffix in parts.skip(1)) ...[
+          TextSpan(
+            text: value,
+            style: context.textStyles.infoCardDescription.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          TextSpan(
+            text: suffix,
+          ),
+        ],
+      ],
+      style: context.textStyles.infoCardDescription,
+    );
+  }
+
   /// Display the store price and its billing period above the unlock button
   Widget priceDetails(
     BuildContext context, {
     required String price,
-    required String duration,
+    required TextSpan duration,
   }) => Column(
     children: [
       ///
@@ -167,13 +190,38 @@ class PaywallSheetState extends State<PaywallSheet> {
       ///
       /// DURATION
       ///
-      Text(
+      Text.rich(
         duration,
         style: context.textStyles.infoCardDescription,
         textAlign: TextAlign.center,
       ),
     ],
   );
+
+  /// Keep the single-month offer wording separate from numeric forms such as 21 months
+  TextSpan discountDuration(int months, String languageCode) {
+    if (months == 1) {
+      return discountText(
+        'paywallFirstMonth'.tr(),
+        'paywallFirstMonthPhrase'.tr(),
+      );
+    }
+
+    final key = Intl.pluralLogic(
+      months,
+      locale: languageCode,
+      one: 'paywallFirstMonthsOne',
+      few: 'paywallFirstMonthsFew',
+      other: 'paywallFirstMonths',
+    );
+
+    return discountText(
+      key.tr(),
+      '${key}Phrase'.tr(
+        args: [months.toString()],
+      ),
+    );
+  }
 
   /// Show the introductory payment and renewal terms together before checkout
   Widget discountDetails(
@@ -186,11 +234,10 @@ class PaywallSheetState extends State<PaywallSheet> {
       context.locale.languageCode,
     );
 
-    final duration = discount.months == 1
-        ? 'paywallFirstMonth'.tr()
-        : 'paywallFirstMonths'.tr(
-            args: ['${discount.months}'],
-          );
+    final duration = discountDuration(
+      discount.months,
+      context.locale.languageCode,
+    );
 
     return Column(
       children: [
@@ -251,9 +298,12 @@ class PaywallSheetState extends State<PaywallSheet> {
         ///
         /// DISCOUNT RENEWAL
         ///
-        Text(
-          'paywallDiscountRenewal'.tr(
-            args: [discount.regularPrice],
+        Text.rich(
+          discountText(
+            'paywallDiscountRenewal'.tr(),
+            'paywallDiscountRenewalPhrase'.tr(
+              args: [discount.regularPrice],
+            ),
           ),
           style: context.textStyles.infoCardDescription,
           textAlign: TextAlign.center,
@@ -520,7 +570,9 @@ class PaywallSheetState extends State<PaywallSheet> {
                                     : priceDetails(
                                         context,
                                         price: offer.package.storeProduct.priceString,
-                                        duration: 'paywallPerMonth'.tr(),
+                                        duration: TextSpan(
+                                          text: 'paywallPerMonth'.tr(),
+                                        ),
                                       ),
                               ),
                             ),
