@@ -468,12 +468,122 @@ class AccountContent extends WatchingWidget {
               ),
 
               ///
-              /// APP NAME & VERSION
+              /// TERMS AND CONDITIONS & PRIVACY POLICY
               ///
               SliverPadding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: marginHorizontal,
                   vertical: 8,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Animate(
+                    delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 3),
+                    effects: const [
+                      FadeEffect(
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOut,
+                      ),
+                      MoveEffect(
+                        begin: Offset(0, 14),
+                        end: Offset.zero,
+                        duration: BokunSpizeDurations.animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ],
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ///
+                        /// TERMS & CONDITIONS
+                        ///
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                alignment: Alignment.centerRight,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                textStyle: context.textStyles.appVersion,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: const EdgeInsets.all(4),
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: context.colors.text.withValues(alpha: 0.7),
+                                disabledBackgroundColor: Colors.transparent,
+                                disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                              ),
+                              onPressed: () => openDocument(
+                                context,
+                                file: 'terms_and_conditions.md',
+                                croatianAnchor: 'uvjeti-korištenja',
+                              ),
+                              child: Text(
+                                'termsAndConditions'.tr(),
+                                textAlign: TextAlign.right,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        ///
+                        /// ICON
+                        ///
+                        PhosphorIcon(
+                          PhosphorIconsBold.dotOutline,
+                          size: 16,
+                          color: context.colors.text.withValues(alpha: 0.7),
+                        ),
+
+                        ///
+                        /// PRIVACY POLICY
+                        ///
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                alignment: Alignment.centerLeft,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                textStyle: context.textStyles.appVersion,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: const EdgeInsets.all(4),
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: context.colors.text.withValues(alpha: 0.7),
+                                disabledBackgroundColor: Colors.transparent,
+                                disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                              ),
+                              onPressed: () => openDocument(
+                                context,
+                                file: 'privacy_policy.md',
+                                croatianAnchor: 'pravila-privatnosti',
+                              ),
+                              child: Text(
+                                'privacyPolicy'.tr(),
+                                textAlign: TextAlign.left,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              ///
+              /// APP NAME & VERSION
+              ///
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: marginHorizontal,
+                  vertical: 4,
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
@@ -506,177 +616,54 @@ class AccountContent extends WatchingWidget {
                           /// App version
                           final version = packageInfo.version;
 
-                          /// Install time
-                          String? installDate;
-                          String? installTime;
-
-                          if (packageInfo.updateTime != null) {
-                            installDate = getDateString(
-                              date: packageInfo.updateTime!,
-                              dateFormat: 'dd MMM',
-                              languageCode: context.locale.languageCode,
-                              includeYearIfNotCurrentYear: true,
-                            );
-
-                            installTime = getDateString(
-                              date: packageInfo.updateTime!,
-                              dateFormat: 'HH:mm',
-                              useTodayYesterdayTomorrow: false,
-                              languageCode: context.locale.languageCode,
-                            );
-                          }
-
-                          return Column(
+                          ///
+                          /// APP NAME & VERSION
+                          ///
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               ///
-                              /// APP NAME & VERSION
+                              /// APP NAME
                               ///
-                              Text.rich(
-                                TextSpan(
-                                  text: 'appName'.tr(),
-                                  children: [
-                                    WidgetSpan(
-                                      child: PhosphorIcon(
-                                        PhosphorIconsBold.dotOutline,
-                                        size: 16,
-                                        color: context.colors.text.withValues(alpha: 0.7),
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: 'v$version',
-                                    ),
-                                  ],
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    'appName'.tr(),
+                                    style: context.textStyles.appVersion,
+                                    textAlign: TextAlign.right,
+                                  ),
                                 ),
-                                style: context.textStyles.appVersion.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                textAlign: TextAlign.center,
                               ),
 
                               ///
-                              /// INSTALL TIME
+                              /// ICON
                               ///
-                              if (installDate != null && installTime != null) ...[
-                                const SizedBox(height: 2),
-                                Text.rich(
-                                  TextSpan(
-                                    text: installTime,
-                                    children: [
-                                      WidgetSpan(
-                                        child: PhosphorIcon(
-                                          PhosphorIconsBold.dotOutline,
-                                          size: 16,
-                                          color: context.colors.text.withValues(alpha: 0.7),
-                                        ),
-                                      ),
-                                      TextSpan(
-                                        text: installDate,
-                                      ),
-                                    ],
+                              PhosphorIcon(
+                                PhosphorIconsBold.dotOutline,
+                                size: 16,
+                                color: context.colors.text.withValues(alpha: 0.7),
+                              ),
+
+                              ///
+                              /// VERSION
+                              ///
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'v$version',
+                                    style: context.textStyles.appVersion,
+                                    textAlign: TextAlign.left,
                                   ),
-                                  style: context.textStyles.appVersion,
-                                  textAlign: TextAlign.center,
                                 ),
-                              ],
+                              ),
                             ],
                           );
                         }
+
                         return const SizedBox.shrink();
                       },
-                    ),
-                  ),
-                ),
-              ),
-
-              ///
-              /// TERMS AND CONDITIONS & PRIVACY POLICY
-              ///
-              SliverToBoxAdapter(
-                child: Animate(
-                  delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 3),
-                  effects: const [
-                    FadeEffect(
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOut,
-                    ),
-                    MoveEffect(
-                      begin: Offset(0, 14),
-                      end: Offset.zero,
-                      duration: BokunSpizeDurations.animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ],
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      children: [
-                        ///
-                        /// TERMS & CONDITIONS
-                        ///
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            alignment: Alignment.centerRight,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            textStyle: context.textStyles.inlineAction,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            backgroundColor: Colors.transparent,
-                            foregroundColor: context.colors.text,
-                            disabledBackgroundColor: Colors.transparent,
-                            disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
-                          ),
-                          onPressed: () => openDocument(
-                            context,
-                            file: 'terms_and_conditions.md',
-                            croatianAnchor: 'uvjeti-korištenja',
-                          ),
-                          child: Text(
-                            'termsAndConditions'.tr(),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-
-                        ///
-                        /// PRIVACY POLICY
-                        ///
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            alignment: Alignment.centerRight,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            textStyle: context.textStyles.inlineAction,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            backgroundColor: Colors.transparent,
-                            foregroundColor: context.colors.text,
-                            disabledBackgroundColor: Colors.transparent,
-                            disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
-                          ),
-                          onPressed: () => openDocument(
-                            context,
-                            file: 'privacy_policy.md',
-                            croatianAnchor: 'pravila-privatnosti',
-                          ),
-                          child: Text(
-                            'privacyPolicy'.tr(),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ),
