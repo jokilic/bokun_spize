@@ -51,6 +51,16 @@
   "functions": {
     "source": "functions",
     "runtime": "nodejs22",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "test",
+      "scripts",
+      "vitest.config.ts",
+      "*.log",
+      "**/*.js.map",
+      "**/.DS_Store"
+    ],
     "predeploy": [
       "npm --prefix \"$RESOURCE_DIR\" run build"
     ]
