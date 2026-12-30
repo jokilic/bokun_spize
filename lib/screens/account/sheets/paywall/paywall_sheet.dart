@@ -154,12 +154,19 @@ class PaywallSheetState extends State<PaywallSheet> {
     required String duration,
   }) => Column(
     children: [
+      ///
+      /// PRICE
+      ///
       Text(
         price,
         style: context.textStyles.priceTitle,
         textAlign: TextAlign.center,
       ),
       const SizedBox(height: 6),
+
+      ///
+      /// DURATION
+      ///
       Text(
         duration,
         style: context.textStyles.infoCardDescription,
@@ -604,9 +611,9 @@ class PaywallSheetState extends State<PaywallSheet> {
                                             for (final suffix in billingParts.skip(1)) ...[
                                               TextSpan(
                                                 text: billingDate,
-                                                style: context.textStyles.inlineAction.copyWith(
+                                                style: context.textStyles.appVersion.copyWith(
                                                   color: context.colors.protein,
-                                                  fontWeight: FontWeight.bold,
+                                                  fontWeight: FontWeight.w700,
                                                 ),
                                               ),
                                               TextSpan(
@@ -615,7 +622,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                             ],
                                           ],
                                         ),
-                                        style: context.textStyles.infoCardDescription,
+                                        style: context.textStyles.appVersion,
                                         textAlign: TextAlign.center,
                                       )
                                     : Column(
@@ -623,7 +630,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                         children: [
                                           Text(
                                             'paywallSubscriptionText1'.tr(),
-                                            style: context.textStyles.infoCardDescription,
+                                            style: context.textStyles.appVersion,
                                           ),
                                           const SizedBox(height: 8),
                                           Text.rich(
@@ -634,8 +641,9 @@ class PaywallSheetState extends State<PaywallSheet> {
                                                   TextSpan(
                                                     recognizer: subscriptionSettingsRecognizer,
                                                     text: store,
-                                                    style: context.textStyles.inlineAction.copyWith(
+                                                    style: context.textStyles.appVersion.copyWith(
                                                       color: context.colors.protein,
+                                                      fontWeight: FontWeight.w700,
                                                     ),
                                                   ),
                                                   TextSpan(
@@ -644,12 +652,12 @@ class PaywallSheetState extends State<PaywallSheet> {
                                                 ],
                                               ],
                                             ),
-                                            style: context.textStyles.infoCardDescription,
+                                            style: context.textStyles.appVersion,
                                           ),
                                           const SizedBox(height: 8),
                                           Text(
                                             'paywallSubscriptionText3'.tr(),
-                                            style: context.textStyles.infoCardDescription,
+                                            style: context.textStyles.appVersion,
                                           ),
                                         ],
                                       ),
@@ -702,7 +710,9 @@ class PaywallSheetState extends State<PaywallSheet> {
                                     ),
                                   ],
                                 ),
-                                style: context.textStyles.sheetSubtitle,
+                                style: context.textStyles.sheetSubtitle.copyWith(
+                                  color: context.colors.text.withValues(alpha: 0.7),
+                                ),
                                 textAlign: TextAlign.center,
                               ),
                             ),

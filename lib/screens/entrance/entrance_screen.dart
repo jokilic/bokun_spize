@@ -587,7 +587,9 @@ class _EntranceScreenState extends State<EntranceScreen> {
                                 ),
                               ],
                             ),
-                            style: context.textStyles.sheetSubtitle,
+                            style: context.textStyles.sheetSubtitle.copyWith(
+                              color: context.colors.text.withValues(alpha: 0.7),
+                            ),
                             textAlign: TextAlign.center,
                           ),
                         ),
