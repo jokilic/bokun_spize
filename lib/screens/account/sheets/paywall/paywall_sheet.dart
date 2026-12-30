@@ -286,7 +286,7 @@ class PaywallSheetState extends State<PaywallSheet> {
       SubscriptionStatus.unavailable => 'subscriptionCheckUnavailable'.tr(),
     };
 
-    final offer = isFree ? state.offer : null;
+    final offer = subscriptions.currentOffer;
     final discount = offer?.discount;
     final showDisclosure = offer != null;
     final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);
@@ -579,7 +579,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                     isSubscribed
                                         ? 'paywallManage'.tr()
                                         : getButtonText(
-                                            offer: state.offer,
+                                            offer: offer,
                                             packageStatus: packageStatus,
                                           ),
                                     textAlign: TextAlign.center,

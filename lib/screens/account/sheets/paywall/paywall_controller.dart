@@ -7,7 +7,6 @@ import '../../../../constants/constants.dart';
 import '../../../../models/plus_offer.dart';
 import '../../../../services/subscriptions_service.dart';
 import '../../../../util/crashlytics.dart';
-import '../../../../util/null_state.dart';
 import '../../../../util/tracking.dart';
 import '../../../../util/typedefs.dart';
 
@@ -43,7 +42,6 @@ class PaywallController extends ValueNotifier<PaywallState> {
     required this.subscriptions,
   }) : super((
          packageStatus: PaywallPackageStatus.empty,
-         offer: null,
          isBillingInProgress: false,
        ));
 
@@ -51,7 +49,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
   /// INIT
   ///
 
-  /// Load `RevenueCat` when the sheet opens
+  /// Observe the shared offer when the sheet opens
   void init() {
     duration.start();
     track(
@@ -131,7 +129,6 @@ class PaywallController extends ValueNotifier<PaywallState> {
       packageRevision = null;
       updateState(
         packageStatus: PaywallPackageStatus.empty,
-        offer: null,
       );
       return;
     }
@@ -142,7 +139,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
     }
   }
 
-  /// Load `RevenueCat` package and update `state`
+  /// Reuse the shared offer or retry an unsuccessful preload
   Future<void> loadPackage({bool retry = false}) async {
     /// Already loading or working, return
     if (isDisposed || value.isBillingInProgress || value.packageStatus == PaywallPackageStatus.loading) {
@@ -162,7 +159,6 @@ class PaywallController extends ValueNotifier<PaywallState> {
     /// Update `state` to loading
     updateState(
       packageStatus: PaywallPackageStatus.loading,
-      offer: null,
     );
 
     try {
@@ -203,7 +199,6 @@ class PaywallController extends ValueNotifier<PaywallState> {
       }
       updateState(
         packageStatus: offer == null ? PaywallPackageStatus.empty : PaywallPackageStatus.success,
-        offer: offer,
       );
     }
     /// Error happened, update `state`
@@ -331,10 +326,10 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
   /// Purchases `Bite+` and reports whether access is active
   Future<PaywallBillingResult> purchasePackage() async {
-    final offer = value.offer;
+    final offer = subscriptions.currentOffer;
 
     /// No package, return
-    if (offer == null || subscriptions.currentStatus != SubscriptionStatus.free || packageRevision != subscriptions.accountRevision) {
+    if (offer == null || packageRevision != subscriptions.accountRevision) {
       return (isActive: false, feedback: null);
     }
 
@@ -467,7 +462,6 @@ class PaywallController extends ValueNotifier<PaywallState> {
   /// Updates `state`
   void updateState({
     PaywallPackageStatus? packageStatus,
-    Object? offer = nullStateNoChange,
     bool? isBillingInProgress,
   }) {
     if (isDisposed) {
@@ -476,7 +470,6 @@ class PaywallController extends ValueNotifier<PaywallState> {
 
     value = (
       packageStatus: packageStatus ?? value.packageStatus,
-      offer: identical(offer, nullStateNoChange) ? value.offer : offer as PlusOffer?,
       isBillingInProgress: isBillingInProgress ?? value.isBillingInProgress,
     );
   }

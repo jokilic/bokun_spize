@@ -60,6 +60,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   }) : super((
          status: SubscriptionStatus.unavailable,
          plus: null,
+         offer: null,
          remainingFreeAICalls: null,
        ));
 
@@ -200,6 +201,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Keep the pending store return independent of the paywall's lifetime
   var refreshAfterManagement = false;
 
+  /// Share a pending store lookup between startup and any open paywall
+  Future<PlusOffer?>? offerRequest;
+
   /// Recheck access at the end of the current billing period
   Timer? expirationTimer;
 
@@ -219,6 +223,12 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
 
   /// Hide stale billing details while Firebase account changes are being delivered
   SubscriptionStatus get currentStatus => !isDisposed && activeUid != null && activeUid == auth.currentUser?.uid ? value.status : SubscriptionStatus.unavailable;
+
+  /// Expose the offer only while it belongs to the current free account
+  PlusOffer? get currentOffer => currentStatus == SubscriptionStatus.free ? value.offer : null;
+
+  /// Show discount promotions only after the store confirms eligibility
+  bool get hasDiscount => currentOffer?.discount != null;
 
   /// Return `bool` depending on user having AI meal access
   bool? get aiMealAccess {
@@ -399,8 +409,41 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     return plus != null;
   }
 
+  /// Reuse a successful offer and allow another attempt after an empty or failed lookup
+  Future<PlusOffer?> getAvailableOffer() async {
+    if (currentStatus != SubscriptionStatus.free || value.offer != null) {
+      return currentOffer;
+    }
+
+    final pending = offerRequest;
+    if (pending != null) {
+      return pending;
+    }
+
+    final request = fetchAvailableOffer();
+    offerRequest = request;
+
+    try {
+      final offer = await request;
+      if (request != offerRequest || currentStatus != SubscriptionStatus.free) {
+        return null;
+      }
+
+      if (offer != null) {
+        updateState(
+          offer: offer,
+        );
+      }
+      return offer;
+    } finally {
+      if (request == offerRequest) {
+        offerRequest = null;
+      }
+    }
+  }
+
   /// Keep the offering and eligibility check within the same account session
-  Future<PlusOffer?> getAvailableOffer() => forCurrentAccount(
+  Future<PlusOffer?> fetchAvailableOffer() => forCurrentAccount(
     () async {
       final offering = (await Purchases.getOfferings()).current;
 
@@ -546,6 +589,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   void updateState({
     SubscriptionStatus? status,
     PlusSubscription? plus,
+    PlusOffer? offer,
     Object? remainingFreeAICalls = nullStateNoChange,
   }) {
     if (isDisposed) {
@@ -579,10 +623,22 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       }
     }
 
+    final nextStatus = status ?? value.status;
+    final enteredFree = nextStatus == SubscriptionStatus.free && value.status != SubscriptionStatus.free;
+    if (nextStatus != SubscriptionStatus.free) {
+      offerRequest = null;
+    }
+
     value = (
+      offer: nextStatus == SubscriptionStatus.free ? offer ?? value.offer : null,
       plus: status == null ? value.plus : plus,
-      status: status ?? value.status,
+      status: nextStatus,
       remainingFreeAICalls: identical(remainingFreeAICalls, nullStateNoChange) ? value.remainingFreeAICalls : remainingFreeAICalls as int?,
     );
+
+    /// Preload without blocking startup or billing access, the paywall retries and reports failures
+    if (enteredFree) {
+      getAvailableOffer().ignore();
+    }
   }
 }

@@ -148,10 +148,11 @@ typedef AIMealGenerationMetrics = ({
   int foodCount,
 });
 
-/// Combines subscription status with the AI meal allowance when available
+/// Shares subscription access, the current free account offer and the AI meal allowance
 typedef SubscriptionsState = ({
   SubscriptionStatus status,
   PlusSubscription? plus,
+  PlusOffer? offer,
   int? remainingFreeAICalls,
 });
 
@@ -161,10 +162,9 @@ typedef PaywallBillingResult = ({
   PaywallFeedback? feedback,
 });
 
-/// Tracks the Bite+ package, loading status and billing activity
+/// Tracks paywall loading status and billing activity
 typedef PaywallState = ({
   PaywallPackageStatus packageStatus,
-  PlusOffer? offer,
   bool isBillingInProgress,
 });
 
