@@ -19,10 +19,12 @@ export type AIModelName = typeof AI_MODEL_NAMES[number];
 export async function generateWithAIModelFallback<Result>(
   attempt: (model: AIModelName) => Promise<Result>,
   onFailure?: (model: AIModelName, error: unknown) => void,
+  preferredModel: AIModelName = AI_MODEL_NAMES[0],
 ): Promise<Result> {
   let lastError: unknown;
 
-  for (const model of AI_MODEL_NAMES) {
+  const models = [preferredModel, ...AI_MODEL_NAMES.filter((model) => model !== preferredModel)];
+  for (const model of models) {
     try {
       return await attempt(model);
     } catch (error) {

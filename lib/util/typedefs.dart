@@ -196,7 +196,6 @@ typedef MealMetadata = ({
 
 /// Immutable settings shared by widgets and services
 typedef RemoteConfigState = ({
-  int aiMealFreeWeeklyLimit,
   int maxFreeCalendarDays,
   bool showImageMealListTile,
   int mealImageWebpQuality,

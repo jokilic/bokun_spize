@@ -6,7 +6,7 @@ import { ApiError, GoogleGenAI } from "@google/genai";
 import { getApp } from "firebase-admin/app";
 import * as logger from "firebase-functions/logger";
 
-import { AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config";
+import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback, getAIIntegerSetting } from "./ai-config";
 
 export { AI_MODEL_NAMES } from "./ai-config";
 
@@ -199,6 +199,7 @@ export function getDailySummaryProjectId(): string | undefined {
 /** Generates localized notification bodies and reports the successful fallback model */
 export async function generateDailySummaryBodies(
   meals: DailySummaryMeal[],
+  preferredModel?: AIModelName,
 ): Promise<GeneratedDailySummaryResult> {
   if (meals.length === 0) {
     return {
@@ -268,6 +269,7 @@ export async function generateDailySummaryBodies(
           httpStatus,
         });
       },
+      preferredModel,
     );
   } catch {
     throw new Error(`Generating the daily summary failed: ${failures.join(" | ").slice(0, 900)}`);

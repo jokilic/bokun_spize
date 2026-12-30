@@ -26,6 +26,7 @@ import { DateTime } from "luxon";
 import * as logger from "firebase-functions/logger";
 import { HttpsError } from "firebase-functions/v2/https";
 
+import { AI_ALLOWANCE_PATH, AI_SETTINGS_PATH, type AISettings, DEFAULT_AI_SETTINGS, parseAISettings } from "./ai-remote-config.ts";
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
 import { getBackendErrorMessage } from "./error-messages.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
@@ -157,7 +158,7 @@ export interface AIMealCallableInput {
 
 /** Transaction result used to coordinate requests and enforce the user quota */
 export type AIMealGenerationClaim =
-  | { status: "claimed"; text: string | null }
+  | { status: "claimed"; text: string | null; settings: AISettings }
   | { status: "busy" }
   | { status: "not-ready" }
   | { status: "invalid-input" }
@@ -204,14 +205,8 @@ export const APP_STORAGE_BUCKET = "bokun-spize-eu";
 /** Global Vertex AI location supports the broadest Gemini model selection */
 export const MEAL_AI_LOCATION = "global";
 
-/** Bounds input length and leaves room for a complete bilingual response */
-export const MAX_AI_MEAL_DESCRIPTION_LENGTH = 2000;
+/** Leave room for a complete bilingual response */
 export const AI_MEAL_MAX_OUTPUT_TOKENS = 4096;
-
-/** Returns the backend description limit shared by request validation and prompt assembly */
-export function getAIMealDescriptionLimit(): number {
-  return getAIIntegerSetting("AI_MEAL_MAX_DESCRIPTION_LENGTH", MAX_AI_MEAL_DESCRIPTION_LENGTH);
-}
 
 /** Inline images are already compressed to WebP by the Flutter app */
 export const MEAL_IMAGE_CONTENT_TYPE = "image/webp";
@@ -223,9 +218,6 @@ export const MAX_INLINE_MEAL_IMAGE_BYTES = 5 * 1024 * 1024;
 export const AI_MEAL_GENERATION_LEASE_DURATION_MS = 10 * 60 * 1000;
 
 /** Per-user AI meal generation limits */
-export const AI_MEAL_MINUTE_LIMIT = 3;
-export const AI_MEAL_DAILY_LIMIT = 25;
-export const AI_MEAL_FREE_WEEKLY_LIMIT = 5;
 export const AI_MEAL_ROLLING_WINDOW_MS = 60 * 1000;
 
 /** Server-only collection containing claims, pending reservations, and completed outcomes */
@@ -525,11 +517,11 @@ export function getMealAIProjectId(): string | undefined {
 }
 
 /** Builds multimodal Gemini content from text and optional inline WebP data */
-export function buildMealContentParts(input: MealGenerationInput): Part[] {
+export function buildMealContentParts(input: MealGenerationInput, descriptionLimit = DEFAULT_AI_SETTINGS.ai_meal_max_description_length): Part[] {
   const parts: Part[] = [];
 
   if (input.text !== null && input.text.length > 0) {
-    if (input.text.length > getAIMealDescriptionLimit()) {
+    if (input.text.length > descriptionLimit) {
       throw new Error("AI meal description exceeds the maximum length");
     }
 
@@ -572,8 +564,9 @@ export async function generateMealWithModel(
   models: Pick<GoogleGenAI["models"], "generateContent">,
   model: AIModelName,
   input: MealGenerationInput,
+  descriptionLimit = DEFAULT_AI_SETTINGS.ai_meal_max_description_length,
 ): Promise<GeneratedMealResult> {
-  const parts = buildMealContentParts(input);
+  const parts = buildMealContentParts(input, descriptionLimit);
   const hasImage = parts.some((part) => part.inlineData !== undefined);
   const maxOutputTokens = getAIIntegerSetting("AI_MEAL_MAX_OUTPUT_TOKENS", AI_MEAL_MAX_OUTPUT_TOKENS);
   const start = Date.now();
@@ -628,8 +621,13 @@ export async function generateMealWithModel(
 export async function generateMeal(
   input: MealGenerationInput,
   models: Pick<GoogleGenAI["models"], "generateContent"> = createMealAIClient().models,
+  settings: AISettings = DEFAULT_AI_SETTINGS,
 ): Promise<GeneratedMealResult> {
-  return generateWithAIModelFallback((model) => generateMealWithModel(models, model, input));
+  return generateWithAIModelFallback(
+    (model) => generateMealWithModel(models, model, input, settings.ai_meal_max_description_length),
+    undefined,
+    settings.ai_model,
+  );
 }
 
 /** Confirms the decoded bytes contain the WebP file signature */
@@ -729,12 +727,7 @@ export function isPendingAIMeal(data: DocumentData | undefined): data is Documen
   return data?.isLoading === true && data.metadata?.methodOfCreation === "ai";
 }
 
-/** Returns the weekly allowance for free accounts */
-export function getAIMealWeeklyLimit(): number {
-  return getAIIntegerSetting("AI_MEAL_FREE_WEEKLY_LIMIT", AI_MEAL_FREE_WEEKLY_LIMIT);
-}
-
-/** Finds the Monday at midnight in Europe/Zagreb for an attempt */
+/** Start of the current Zagreb week */
 export function getAIMealWeekStart(nowMillis: number): number {
   return DateTime.fromMillis(nowMillis, { zone: DEFAULT_TIMEZONE }).startOf("week").toMillis();
 }
@@ -747,20 +740,24 @@ export function retainAIMealAttempts(attempts: Timestamp[], nowMillis: number): 
 }
 
 /** Returns the remaining weekly slots for free accounts */
-export function getRemainingAIMealSlots(attempts: Timestamp[], nowMillis: number): number {
-  const weeklyLimit = getAIMealWeeklyLimit();
+export function getRemainingAIMealSlots(attempts: Timestamp[], nowMillis: number, weeklyLimit: number): number {
   const weekStart = getAIMealWeekStart(nowMillis);
   const usedSlots = attempts.filter((attempt) => attempt.toMillis() >= weekStart).length;
   return Math.max(0, weeklyLimit - usedSlots);
 }
 
 /** Checks completed successes or temporarily reserved slots against the weekly allowance */
-export function isAIMealWeeklyLimitReached(attempts: Timestamp[], nowMillis: number): boolean {
-  return getRemainingAIMealSlots(attempts, nowMillis) === 0;
+export function isAIMealWeeklyLimitReached(attempts: Timestamp[], nowMillis: number, weeklyLimit: number): boolean {
+  return getRemainingAIMealSlots(attempts, nowMillis, weeklyLimit) === 0;
 }
 
 /** Uses successes for the weekly allowance and all submitted attempts for rate limits */
-export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAttempts: Timestamp[] = []): {
+export function getAIMealQuota(
+  attempts: Timestamp[],
+  nowMillis: number,
+  otherAttempts: Timestamp[] = [],
+  settings: AISettings = DEFAULT_AI_SETTINGS,
+): {
   retainedAttempts: Timestamp[];
   retryAtMillis: number | null;
   weeklyLimitReached: boolean;
@@ -776,8 +773,7 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAt
     .filter((attempt) => attempt > minuteCutoff)
     .sort((first, second) => first - second);
 
-  const dailyLimit = getAIIntegerSetting("AI_MEAL_DAILY_LIMIT", AI_MEAL_DAILY_LIMIT);
-  const minuteLimit = getAIIntegerSetting("AI_MEAL_MINUTE_LIMIT", AI_MEAL_MINUTE_LIMIT);
+  const { ai_meal_daily_limit: dailyLimit, ai_meal_minute_limit: minuteLimit } = settings;
   const dailyRetry = dailyCount >= dailyLimit ? localDay.plus({ days: 1 }).toMillis() : 0;
   const minuteLimitAttempt = recentAttemptMillis.at(-minuteLimit);
   const minuteRetry = minuteLimitAttempt === undefined ?
@@ -785,22 +781,24 @@ export function getAIMealQuota(attempts: Timestamp[], nowMillis: number, otherAt
   return {
     retainedAttempts,
     retryAtMillis: Math.max(dailyRetry, minuteRetry) || null,
-    weeklyLimitReached: isAIMealWeeklyLimitReached(retainedAttempts, nowMillis),
+    weeklyLimitReached: isAIMealWeeklyLimitReached(retainedAttempts, nowMillis, settings.ai_meal_free_weekly_limit),
   };
 }
 
 /** Reads the user's remaining free slots from completed successes */
 export async function getRemainingFreeAIMeals(firestore: Firestore, userId: string): Promise<number> {
 
-  const [successful, deletion] = await firestore.getAll(
+  const [successful, deletion, allowance] = await firestore.getAll(
     firestore.collection("users").doc(userId)
       .collection(WEEKLY_AI_MEAL_TRIGGERS_COLLECTION).doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID),
     firestore.collection(ACCOUNT_DELETION_JOBS).doc(userId),
+    firestore.doc(AI_ALLOWANCE_PATH),
   );
   if (!successful || !deletion || deletion.exists) {
     return 0;
   }
-  return getRemainingAIMealSlots(successful.data()?.done ?? [], successful.readTime.toMillis());
+  const settings = parseAISettings(allowance?.data() ?? {});
+  return getRemainingAIMealSlots(successful.data()?.done ?? [], successful.readTime.toMillis(), settings.ai_meal_free_weekly_limit);
 }
 
 /** Checks the free allowance without consuming an attempt */
@@ -846,23 +844,27 @@ export async function claimPendingAIMeal(
     }
 
     const text = typeof mealData.originalText === "string" ? mealData.originalText.trim() : "";
-    if (text.length > getAIMealDescriptionLimit()) {
-      await finishExpiredAIMealClaim(transaction, claimSnapshot);
-      rejectPendingAIMeal(transaction, mealReference, "DESCRIPTION_LIMIT");
-      return { status: "invalid-input" };
-    }
-
     if (text.length === 0 && !hasImage) {
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
       rejectPendingAIMeal(transaction, mealReference, "MISSING_INPUT");
       return { status: "invalid-input" };
     }
 
-    const [successful, failed, pending] = await Promise.all([
+    // Read the active release inside the claim transaction so concurrent changes retry
+    const [successful, failed, pending, allowance, server] = await Promise.all([
       transaction.get(successfulReference),
       transaction.get(failedReference),
       transaction.get(pendingReference),
+      transaction.get(mealReference.firestore.doc(AI_ALLOWANCE_PATH)),
+      transaction.get(mealReference.firestore.doc(AI_SETTINGS_PATH)),
     ]);
+    const settings = parseAISettings({ ...server.data(), ...allowance.data() });
+    if (text.length > settings.ai_meal_max_description_length) {
+      await finishExpiredAIMealClaim(transaction, claimSnapshot);
+      rejectPendingAIMeal(transaction, mealReference, "DESCRIPTION_LIMIT");
+      return { status: "invalid-input" };
+    }
+
     const claimedAt = pending.readTime;
     const nowMillis = claimedAt.toMillis();
     const reservations: AIMealReservation[] = pending.data()?.reservations ?? [];
@@ -873,7 +875,7 @@ export async function claimPendingAIMeal(
     const quota = getAIMealQuota(successful.data()?.done ?? [], nowMillis, [
       ...failedDone,
       ...pendingAttempts,
-    ]);
+    ], settings);
 
     if (quota.weeklyLimitReached && subscriptionAccess !== "subscribed") {
       // Leave the request pending during verification and remove it if access is denied
@@ -889,7 +891,7 @@ export async function claimPendingAIMeal(
     const weeklySlotsReserved = subscriptionAccess !== "subscribed" && isAIMealWeeklyLimitReached([
       ...quota.retainedAttempts,
       ...activeReservations.map((entry) => entry.claimedAt),
-    ], nowMillis);
+    ], nowMillis, settings.ai_meal_free_weekly_limit);
     if (quota.retryAtMillis === null && weeklySlotsReserved && subscriptionAccess === "unchecked") {
       // Subscribers can proceed while free slots are reserved by requests still running
       return { status: "subscription-required" };
@@ -931,6 +933,7 @@ export async function claimPendingAIMeal(
     return {
       status: "claimed",
       text: text || null,
+      settings,
     };
   });
 }
@@ -1149,7 +1152,7 @@ export async function processCallableAIMeal(
     text: claim.text,
     imageBase64: input.image?.base64 ?? null,
     imageContentType: input.image?.contentType ?? null,
-  }).finally(() => {
+  }, undefined, claim.settings).finally(() => {
     durationMilliseconds = Math.round(performance.now() - generationStartedAt);
   });
   const imageUploadPromise = input.image === null ?

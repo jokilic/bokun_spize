@@ -267,6 +267,7 @@ See [Paywall and subscriptions](#paywall-and-subscriptions) for `subscription_ch
 | Reason | Reporting | Trigger |
 | --- | --- | --- |
 | `listen_ai_meal_allowance_usage` | Direct | The usage stream, usage parsing or weekly allowance calculation fails. Remaining access becomes unknown. |
+| `listen_ai_meal_allowance_limit` | Direct | The shared weekly limit listener fails. Remaining free access becomes unknown. |
 | `prepare_ai_meal_save` | Direct | The controller catches an exception preparing the loading meal. |
 | `invalid_ai_meal_response` | Direct | The callable response cannot be decoded. The service then tries to recover the result from Firestore. |
 | `Checking AI meal access failed` | Filtered | The standalone access-check callable throws. |

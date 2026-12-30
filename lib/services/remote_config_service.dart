@@ -104,11 +104,6 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
     final version = settings['minimum_supported_version']?.trim();
 
     return (
-      aiMealFreeWeeklyLimit: integer(
-        'ai_meal_free_weekly_limit',
-        aiMealFreeWeeklyLimit,
-        max: 10000,
-      ),
       maxFreeCalendarDays: integer(
         'max_free_calendar_days',
         maxFreeCalendarDays,

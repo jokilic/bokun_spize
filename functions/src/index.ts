@@ -22,6 +22,7 @@ import {
   hasRecentAuthentication,
   processAccountDeletion,
 } from "./account-deletion";
+import {syncAISettings} from "./ai-remote-config";
 import {publishBilingualAnnouncement} from "./announcements";
 import {dispatchDueNotifications} from "./dispatcher";
 import {getBackendErrorMessage} from "./error-messages";
@@ -190,6 +191,12 @@ export const syncRevenueCatSubscription = onRequest(
       response.sendStatus(503);
     }
   },
+);
+
+/** Activate server settings for both quota enforcement and the app */
+export const syncAIRemoteConfig = onSchedule(
+  {schedule: "every 5 minutes", region: "europe-west8", maxInstances: 1, concurrency: 1, timeoutSeconds: 60},
+  async () => syncAISettings(getFirestore()),
 );
 
 /** Checks subscription access after the free weekly allowance is exhausted */

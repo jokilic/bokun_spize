@@ -5,6 +5,7 @@ import {type DocumentReference, getFirestore, Timestamp, type Transaction} from 
 import {afterAll, describe, expect, it, vi} from "vitest";
 
 import {AI_MODEL_NAMES} from "../src/ai-config";
+import {DEFAULT_AI_SETTINGS, parseAISettings, publishAISettings} from "../src/ai-remote-config";
 import {
   buildMealContentParts,
   claimPendingAIMeal,
@@ -12,10 +13,8 @@ import {
   generateMeal,
   getAIMealGenerationClaimReference,
   getAIMealQuota,
-  getAIMealWeeklyLimit,
   hasFreeAIMealAttempt,
   isPendingAIMeal,
-  MAX_AI_MEAL_DESCRIPTION_LENGTH,
   MEAL_TYPES,
   MealResponseError,
   NoFoodInImageError,
@@ -168,7 +167,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
 
   /** Stores each outcome once and leaves failed attempts out of the weekly allowance */
   it("moves a reserved attempt to the matching outcome document", async () => {
-    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "1");
+    await publishAISettings(firestore, parseAISettings({ai_meal_free_weekly_limit: 1}));
     const user = firestore.collection("users").doc(randomUUID());
     const triggers = user.collection("weeklyAIMealTriggers");
     const failedMeal = user.collection("meals").doc(randomUUID());
@@ -199,7 +198,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
       expect((await triggers.doc("pending").get()).get("reservations")).toEqual([]);
       expect(await hasFreeAIMealAttempt(firestore, user.id)).toBe(false);
     } finally {
-      vi.unstubAllEnvs();
+      await publishAISettings(firestore, DEFAULT_AI_SETTINGS);
       await firestore.recursiveDelete(user);
     }
   });
@@ -230,7 +229,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
 
   /** Stores the error code when the description exceeds the configured limit */
   it("persists only the code for a validation error", async () => {
-    vi.stubEnv("AI_MEAL_MAX_DESCRIPTION_LENGTH", "3");
+    await publishAISettings(firestore, parseAISettings({ai_meal_max_description_length: 3}));
     const user = firestore.collection("users").doc(randomUUID());
     const meal = user.collection("meals").doc(randomUUID());
 
@@ -247,7 +246,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
       expect(savedMeal.get("isLoading")).toBe(false);
       expect(savedMeal.get("errors")).toEqual([{code: "DESCRIPTION_LIMIT"}]);
     } finally {
-      vi.unstubAllEnvs();
+      await publishAISettings(firestore, DEFAULT_AI_SETTINGS);
       await firestore.recursiveDelete(user);
     }
   });
@@ -269,7 +268,7 @@ const photoMeal = {
 describe("AI meal generation cost controls", () => {
   /** Checks the maximum description length before sending content */
   it("accepts the limit and rejects longer descriptions", () => {
-    const text = "a".repeat(MAX_AI_MEAL_DESCRIPTION_LENGTH);
+    const text = "a".repeat(DEFAULT_AI_SETTINGS.ai_meal_max_description_length);
 
     expect(buildMealContentParts({...textMeal, text})).toEqual([{text}]);
     expect(() => buildMealContentParts({...textMeal, text: text + "a"})).toThrow("maximum length");
@@ -379,15 +378,9 @@ describe("AI meal quota", () => {
   it("uses the configured free weekly allowance", () => {
     const now = Date.UTC(2026, 0, 8, 12);
     const attempts = [5, 6, 7, 8].map((day) => Timestamp.fromMillis(Date.UTC(2026, 0, day)));
-    vi.stubEnv("AI_MEAL_FREE_WEEKLY_LIMIT", "4");
-
-    try {
-      expect(getAIMealWeeklyLimit()).toBe(4);
-      expect(getAIMealQuota(attempts.slice(0, 3), now).weeklyLimitReached).toBe(false);
-      expect(getAIMealQuota(attempts, now).weeklyLimitReached).toBe(true);
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    const settings = parseAISettings({ai_meal_free_weekly_limit: "4"});
+    expect(getAIMealQuota(attempts.slice(0, 3), now, [], settings).weeklyLimitReached).toBe(false);
+    expect(getAIMealQuota(attempts, now, [], settings).weeklyLimitReached).toBe(true);
   });
 
   /** Allows a fourth request exactly one minute after the oldest recent attempt */

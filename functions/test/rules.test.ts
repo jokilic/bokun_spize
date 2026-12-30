@@ -53,6 +53,19 @@ describe.skipIf(!host || !project)("Firebase client permissions", () => {
     expect(await request(profile, "DELETE")).toBe(403);
   }, 15000);
 
+  /** Clients can observe the published limit but cannot change server policy */
+  it("restricts access to AI settings", async () => {
+    const path = "appConfig/aiMealAllowance";
+    await db.doc(path).set({ai_meal_free_weekly_limit: 7});
+    await db.doc("serverConfig/ai").set({ai_meal_minute_limit: 2});
+    expect(await request(path)).toBe(200);
+    expect((await fetch(`${documents}/${path}`)).status).toBe(403);
+    expect(await request(path, "PATCH", {ai_meal_free_weekly_limit: {integerValue: "999"}})).toBe(403);
+    expect(await request(path, "DELETE")).toBe(403);
+    expect(await request("serverConfig/ai")).toBe(403);
+    expect(await request("serverConfig/ai", "PATCH", {ai_meal_minute_limit: {integerValue: "100"}})).toBe(403);
+  });
+
   /** Verify owner-readable quota and server-only delivery state */
   it("protects quotas, dispatches and scheduling fields", async () => {
     const quota = `${profile}/weeklyAIMealTriggers/successful`;

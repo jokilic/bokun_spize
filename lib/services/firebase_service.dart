@@ -2031,6 +2031,7 @@ class FirebaseService {
 
     final updates = StreamController<int?>();
     AIMealWeeklyUsage? usage;
+    int? weeklyLimit;
     Timer? weekReset;
 
     /// Marks usage as unknown until the next successful snapshot
@@ -2045,13 +2046,27 @@ class FirebaseService {
       );
     }
 
-    /// Recalculates the allowance after a usage snapshot or at the next Monday in Zagreb
+    /// Keep usage intact while the shared allowance is unavailable
+    void handleLimitError(Object error, StackTrace stackTrace) {
+      weekReset?.cancel();
+      weeklyLimit = null;
+      updates.add(null);
+
+      reportHandledError(
+        error: error,
+        stackTrace: stackTrace,
+        reason: 'listen_ai_meal_allowance_limit',
+      );
+    }
+
+    /// Recalculate after either snapshot or at the next Monday in Zagreb
     void updateAllowance() {
       weekReset?.cancel();
       try {
         final attempts = usage?.completed;
 
-        if (attempts == null) {
+        final limit = weeklyLimit;
+        if (attempts == null || limit == null) {
           updates.add(null);
           return;
         }
@@ -2067,9 +2082,8 @@ class FirebaseService {
             )
             .length;
 
-        final aiMealFreeWeeklyLimit = remoteConfig.value.aiMealFreeWeeklyLimit;
         updates.add(
-          (aiMealFreeWeeklyLimit - used).clamp(0, aiMealFreeWeeklyLimit),
+          (limit - used).clamp(0, limit),
         );
 
         weekReset = Timer(
@@ -2083,8 +2097,16 @@ class FirebaseService {
 
     AppLifecycleListener? lifecycleListener;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? usageSubscription;
+    StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? limitSubscription;
     try {
-      remoteConfig.addListener(updateAllowance);
+      limitSubscription = firestore.doc('appConfig/aiMealAllowance').snapshots().listen(
+        (snapshot) {
+          final limit = snapshot.data()?['ai_meal_free_weekly_limit'];
+          weeklyLimit = limit is int && limit > 0 ? limit : null;
+          updateAllowance();
+        },
+        onError: handleLimitError,
+      );
       lifecycleListener = AppLifecycleListener(
         onResume: updateAllowance,
       );
@@ -2111,11 +2133,13 @@ class FirebaseService {
       );
       yield null;
     } finally {
-      remoteConfig.removeListener(updateAllowance);
       lifecycleListener?.dispose();
       weekReset?.cancel();
       try {
-        await usageSubscription?.cancel();
+        await Future.wait([
+          if (usageSubscription != null) usageSubscription.cancel(),
+          if (limitSubscription != null) limitSubscription.cancel(),
+        ]);
       } catch (error, stackTrace) {
         reportHandledError(
           error: error,

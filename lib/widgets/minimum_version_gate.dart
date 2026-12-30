@@ -12,6 +12,8 @@ import '../theme/extensions.dart';
 import '../util/app_version.dart';
 import '../util/dependencies.dart';
 
+// TODO: Remove minimum version gate, RemoteConfig value and everything else related to it
+
 /// Cover every route, including sign-in, while the installed release is unsupported
 class MinimumVersionGate extends WatchingWidget {
   final Widget child;
