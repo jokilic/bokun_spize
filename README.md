@@ -4,7 +4,7 @@
 
 # Bite 🥗
 
-**Keep your nutrition in check, tracking a meal in less than 10 seconds**
+**Keep your nutrition in check, track your meal in less than 10 seconds**
 
 **Bite** is a fitness app that brings tracking your meals, weight trends & daily steps together.
 

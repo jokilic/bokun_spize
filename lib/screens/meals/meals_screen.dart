@@ -15,6 +15,7 @@ import '../../util/dependencies.dart';
 import '../../util/haptics.dart';
 import '../../util/spacing.dart';
 import '../../util/tracking.dart';
+import '../../widgets/animated_digit_widget.dart';
 import '../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../widgets/navigation_bar_widget.dart';
 import '../search/search_screen.dart';
@@ -264,17 +265,19 @@ class _MealsScreenState extends State<MealsScreen> {
                                   alignment: Alignment.center,
                                   padding: const EdgeInsets.all(4),
                                   backgroundColor: useRedAllowanceBadge ? context.colors.delete : context.colors.protein,
-                                  textColor: context.colors.buttonText,
-                                  textStyle: context.textStyles.fabText,
                                   label: isPlus
                                       ? PhosphorIcon(
                                           PhosphorIconsBold.infinity,
                                           color: context.colors.buttonText,
                                           size: 16,
                                         )
-                                      : Text(
-                                          remainingFreeAICalls?.toString() ?? '',
-                                          textAlign: TextAlign.center,
+                                      : AnimatedDigitWidget(
+                                          value: remainingFreeAICalls ?? 0,
+                                          loop: false,
+                                          curve: Curves.easeIn,
+                                          textStyle: context.textStyles.fabText.copyWith(
+                                            color: context.colors.buttonText,
+                                          ),
                                         ),
                                 ),
                               ),
