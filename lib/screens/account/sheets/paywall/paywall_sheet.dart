@@ -361,15 +361,15 @@ class PaywallSheetState extends State<PaywallSheet> {
       SubscriptionStatus.unavailable => 'subscriptionCheckUnavailable'.tr(),
     };
 
-    final offer = subscriptions.currentOffer;
+    final packageStatus = state.packageStatus;
+    final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
+    final canRetry = isFree && (packageStatus == PaywallPackageStatus.error || packageStatus == PaywallPackageStatus.empty);
+
+    /// Hide unconfirmed pricing when the refresh fails
+    final offer = canRetry ? null : subscriptions.currentOffer;
     final discount = offer?.discount;
     final showDisclosure = offer != null;
     final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);
-
-    final packageStatus = state.packageStatus;
-
-    final isPackageLoading = packageStatus == PaywallPackageStatus.loading;
-    final canRetry = isFree && (packageStatus == PaywallPackageStatus.error || packageStatus == PaywallPackageStatus.empty);
 
     final buttonColor = canRetry ? context.colors.delete : context.colors.protein;
 

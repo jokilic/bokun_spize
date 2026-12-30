@@ -123,7 +123,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
     return PurchasesErrorHelper.getErrorCode(error).name;
   }
 
-  /// Load an offering only once per free session and discard previous account results
+  /// Refresh once when this sheet opens and again if the free account changes
   void syncPackage() {
     if (subscriptions.currentStatus != SubscriptionStatus.free) {
       packageRevision = null;
@@ -139,7 +139,7 @@ class PaywallController extends ValueNotifier<PaywallState> {
     }
   }
 
-  /// Reuse the shared offer or retry an unsuccessful preload
+  /// Refresh pricing while the sheet displays the preloaded offer
   Future<void> loadPackage({bool retry = false}) async {
     /// Already loading or working, return
     if (isDisposed || value.isBillingInProgress || value.packageStatus == PaywallPackageStatus.loading) {

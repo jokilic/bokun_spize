@@ -409,10 +409,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
     return plus != null;
   }
 
-  /// Reuse a successful offer and allow another attempt after an empty or failed lookup
+  /// Refresh the shared offer while allowing the paywall to join an active preload
   Future<PlusOffer?> getAvailableOffer() async {
-    if (currentStatus != SubscriptionStatus.free || value.offer != null) {
-      return currentOffer;
+    if (currentStatus != SubscriptionStatus.free) {
+      return null;
     }
 
     final pending = offerRequest;
@@ -429,11 +429,10 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
         return null;
       }
 
-      if (offer != null) {
-        updateState(
-          offer: offer,
-        );
-      }
+      /// Clear the previous price if the monthly package is no longer available
+      updateState(
+        offer: offer,
+      );
       return offer;
     } finally {
       if (request == offerRequest) {
@@ -589,7 +588,7 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   void updateState({
     SubscriptionStatus? status,
     PlusSubscription? plus,
-    PlusOffer? offer,
+    Object? offer = nullStateNoChange,
     Object? remainingFreeAICalls = nullStateNoChange,
   }) {
     if (isDisposed) {
@@ -629,8 +628,9 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
       offerRequest = null;
     }
 
+    final nextOffer = identical(offer, nullStateNoChange) ? value.offer : offer as PlusOffer?;
     value = (
-      offer: nextStatus == SubscriptionStatus.free ? offer ?? value.offer : null,
+      offer: nextStatus == SubscriptionStatus.free ? nextOffer : null,
       plus: status == null ? value.plus : plus,
       status: nextStatus,
       remainingFreeAICalls: identical(remainingFreeAICalls, nullStateNoChange) ? value.remainingFreeAICalls : remainingFreeAICalls as int?,
