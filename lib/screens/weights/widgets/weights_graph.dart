@@ -17,6 +17,7 @@ class WeightsGraph extends StatelessWidget {
   final List<int> dayEntries;
   final List<WeightTrack> weightTracks;
   final int calendarDays;
+  final int maxFreeCalendarDays;
 
   const WeightsGraph({
     required this.isLoading,
@@ -25,6 +26,7 @@ class WeightsGraph extends StatelessWidget {
     required this.dayEntries,
     required this.weightTracks,
     required this.calendarDays,
+    required this.maxFreeCalendarDays,
   });
 
   @override
@@ -35,6 +37,7 @@ class WeightsGraph extends StatelessWidget {
     onSelectedDays: onSelectedDays,
     dayEntries: dayEntries,
     calendarDays: calendarDays,
+    maxFreeCalendarDays: maxFreeCalendarDays,
     dayLabel: (days) => 'calendarDays'.tr(
       args: ['$days'],
     ),

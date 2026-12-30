@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../constants/constants.dart';
 import '../models/notification/announcement.dart';
 import '../models/notification/daily_summary.dart';
 import '../models/notification/support_reply.dart';
@@ -13,6 +12,7 @@ import 'typedefs.dart';
 /// Returns the latest entries across announcements, daily summaries and support replies
 List<NotificationEntry> buildNotificationEntries(
   BuildContext context, {
+  required int latestEntriesLimit,
   required List<Announcement> announcements,
   required List<DailySummary> dailySummaries,
   required List<SupportReply> supportReplies,

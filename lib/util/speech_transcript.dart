@@ -1,7 +1,11 @@
-import '../constants/durations.dart';
-
 /// Keeps completed phrases while the recognizer revises the current phrase
 class SpeechTranscript {
+  final Duration phrasePause;
+
+  SpeechTranscript({
+    required this.phrasePause,
+  });
+
   String previousPhrases = '';
   String currentPhrase = '';
   Duration lastChange = Duration.zero;
@@ -29,7 +33,7 @@ class SpeechTranscript {
       previousPhrases = '';
     }
     /// Only commit the old text when speech resumes with a fresh phrase
-    else if (elapsed - lastChange >= BokunSpizeDurations.speechPhrasePause &&
+    else if (elapsed - lastChange >= phrasePause &&
         currentPhrase.isNotEmpty &&
         !startsWithPhrase(
           incoming: incoming,

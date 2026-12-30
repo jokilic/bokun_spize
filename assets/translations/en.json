@@ -1,6 +1,10 @@
 {
     "appName": "Bite",
     "appTitle": "Bite: AI Nutrition & Health",
+    "updateRequiredTitle": "Update {}",
+    "updateRequiredBody": "Install version {} or later to continue using {}.",
+    "openGooglePlay": "Open Google Play",
+    "openAppStore": "Open App Store",
     "mealTypes": {
         "balanced": "Balanced meal",
         "mixed": "Mixed meal",

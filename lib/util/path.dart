@@ -8,7 +8,6 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../constants/constants.dart';
 import 'crashlytics.dart';
 import 'tracking.dart';
 
@@ -31,6 +30,7 @@ Future<Directory?> getProperDirectory() async {
 Future<File?> pickMealImage({
   required ImagePicker imagePicker,
   required ImageSource source,
+  required int quality,
 }) async {
   var stage = 'pick';
   int? byteCount;
@@ -91,7 +91,7 @@ Future<File?> pickMealImage({
     final webpBytes = img.encodeWebP(
       preparedImage,
       lossless: false,
-      quality: mealImageWebpQuality,
+      quality: quality,
     );
 
     stage = 'save';

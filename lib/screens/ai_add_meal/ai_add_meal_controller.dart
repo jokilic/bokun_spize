@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/remote_config_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/date_time.dart';
@@ -21,9 +22,11 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
   ///
 
   final SpeechToTextService speechToText;
+  final RemoteConfigService remoteConfig;
 
   AIAddMealController({
     required this.speechToText,
+    required this.remoteConfig,
   }) : super(
          (
            validation: false,
@@ -179,6 +182,7 @@ class AIAddMealController extends ValueNotifier<({bool validation, String? speec
     final imageFile = await pickMealImage(
       imagePicker: imagePicker,
       source: source,
+      quality: remoteConfig.value.mealImageWebpQuality,
     );
     if (imageFile == null) {
       return;

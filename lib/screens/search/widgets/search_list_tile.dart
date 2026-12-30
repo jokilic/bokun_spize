@@ -21,6 +21,7 @@ class SearchListTile extends StatelessWidget {
   final Function() onCopyPressed;
   final Meal meal;
   final int index;
+  final bool showImages;
 
   const SearchListTile({
     required this.onPressed,
@@ -30,6 +31,7 @@ class SearchListTile extends StatelessWidget {
     required this.onCopyPressed,
     required this.meal,
     required this.index,
+    required this.showImages,
   });
 
   @override
@@ -196,7 +198,7 @@ class SearchListTile extends StatelessWidget {
                     else
                       ClipRRect(
                         borderRadius: BorderRadius.circular(100),
-                        child: meal.imageStoragePath != null && showImageMealListTile
+                        child: meal.imageStoragePath != null && showImages
                             ? MealImage(
                                 imageStoragePath: meal.imageStoragePath!,
                                 imageBlurHash: meal.imageBlurHash,

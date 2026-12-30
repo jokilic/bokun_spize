@@ -6,6 +6,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../constants/durations.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
@@ -39,11 +40,17 @@ class _WalksScreenState extends State<WalksScreen> {
   void initState() {
     super.initState();
 
-    final calendarDays = getIt.get<StorageService>().value.calendarDays.walksCalendarDays;
+    final remoteConfig = getIt.get<RemoteConfigService>();
+    final calendarDays = effectiveCalendarDays(
+      savedDays: getIt.get<StorageService>().value.calendarDays.walksCalendarDays,
+      isPlus: getIt.get<SubscriptionsService>().value.status == SubscriptionStatus.subscribed,
+      freeLimit: remoteConfig.value.maxFreeCalendarDays,
+    );
 
     registerIfNotInitialized<WalksController>(
       () => WalksController(
         health: Health(),
+        remoteConfig: remoteConfig,
         calendarDays: calendarDays,
       ),
       afterRegister: (controller) => controller.init(),
@@ -70,11 +77,18 @@ class _WalksScreenState extends State<WalksScreen> {
 
     final isWalking = state.isWalking;
 
+    final maxFreeCalendarDays = watchPropertyValue<RemoteConfigService, int>(
+      (service) => service.value.maxFreeCalendarDays,
+    );
     final savedCalendarDays = watchIt<StorageService>().value.calendarDays.walksCalendarDays;
     final subscriptions = watchIt<SubscriptionsService>();
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
-    final calendarDays = isPlus || isFreeCalendarRange(savedCalendarDays) ? savedCalendarDays : maxFreeCalendarDays;
+    final calendarDays = effectiveCalendarDays(
+      savedDays: savedCalendarDays,
+      isPlus: isPlus,
+      freeLimit: maxFreeCalendarDays,
+    );
 
     final stepsWithDate = [...?state.stepsWithDate]
       ..sort(
@@ -237,7 +251,12 @@ class _WalksScreenState extends State<WalksScreen> {
                     withLightImpact();
 
                     /// Checks if [PaywallSheet] should be shown
-                    final showPaywall = !isFreeCalendarRange(newWalksCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
+                    final showPaywall =
+                        !isFreeCalendarRange(
+                          days: newWalksCalendarDays,
+                          freeLimit: maxFreeCalendarDays,
+                        ) &&
+                        subscriptions.value.status != SubscriptionStatus.subscribed;
 
                     /// Open the paywall for a locked range
                     if (showPaywall) {
@@ -264,6 +283,7 @@ class _WalksScreenState extends State<WalksScreen> {
                   dayEntries: walksController.calendarDayOptions,
                   stepsWithDate: completedStepsWithDate,
                   calendarDays: calendarDays,
+                  maxFreeCalendarDays: maxFreeCalendarDays,
                 ),
 
                 ///

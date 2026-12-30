@@ -36,7 +36,24 @@ String getComparisonLabel({
 const maxFreeCalendarDays = 7;
 
 /// Allows fixed history ranges up to the free limit
-bool isFreeCalendarRange(int days) => days > 0 && days <= maxFreeCalendarDays;
+bool isFreeCalendarRange({
+  required int days,
+  required int freeLimit,
+}) => days > 0 && days <= freeLimit;
+
+/// Apply the free limit without overwriting a saved premium range
+int effectiveCalendarDays({
+  required int savedDays,
+  required bool isPlus,
+  required int freeLimit,
+}) =>
+    isPlus ||
+        isFreeCalendarRange(
+          days: savedDays,
+          freeLimit: freeLimit,
+        )
+    ? savedDays
+    : freeLimit;
 
 /// Rounds a date and time up to the next five-minute interval
 DateTime roundUpToFiveMinuteInterval(DateTime dateTime) {

@@ -10,6 +10,7 @@ import '../../../../models/notification/announcement.dart';
 import '../../../../models/notification/daily_summary.dart';
 import '../../../../models/notification/support_reply.dart';
 import '../../../../services/firebase_service.dart';
+import '../../../../services/remote_config_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/haptics.dart';
 import '../../../../util/notifications.dart';
@@ -56,8 +57,13 @@ class NotificationHistorySheetState extends State<NotificationHistorySheet> {
       initialValue: const [],
     );
 
+    final latestEntriesLimit = watchPropertyValue<RemoteConfigService, int>(
+      (service) => service.value.latestEntriesLimit,
+    );
+
     final entries = buildNotificationEntries(
       context,
+      latestEntriesLimit: latestEntriesLimit,
       announcements: announcements.data ?? const [],
       dailySummaries:
           dailySummaries.data

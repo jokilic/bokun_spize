@@ -8,6 +8,7 @@ import '../../constants/constants.dart';
 import '../../constants/durations.dart';
 import '../../models/meal/meal.dart';
 import '../../services/firebase_service.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/dependencies.dart';
@@ -51,6 +52,7 @@ class _SearchScreenState extends State<SearchScreen> {
     registerIfNotInitialized<SearchController>(
       () => SearchController(
         firebase: getIt.get<FirebaseService>(),
+        remoteConfig: getIt.get<RemoteConfigService>(),
         speechToText: getIt.get<SpeechToTextService>(),
         languageCode: widget.languageCode,
       ),
@@ -71,6 +73,9 @@ class _SearchScreenState extends State<SearchScreen> {
     /// Reference to `state`
     final state = watchIt<SearchController>().value;
     final speechToTextState = watchIt<SpeechToTextService>().value;
+    final showImages = watchPropertyValue<RemoteConfigService, bool>(
+      (service) => service.value.showImageMealListTile,
+    );
 
     final available = speechToTextState.available;
     final isListening = speechToTextState.isListening;
@@ -319,6 +324,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ///
               if (meals.isNotEmpty)
                 SearchSuccess(
+                  showImages: showImages,
                   meals: meals,
                   onPressed: (meal) => widget.onMealPressed(
                     meal: meal,

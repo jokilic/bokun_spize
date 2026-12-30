@@ -4,22 +4,25 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-import '../constants/durations.dart';
 import '../util/crashlytics.dart';
 import '../util/speech_transcript.dart';
 import '../util/tracking.dart';
+import 'remote_config_service.dart';
 
 class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bool available, bool isListening})> {
   ///
   /// CONSTRUCTOR
   ///
 
-  SpeechToTextService()
-    : super((
-        speechToText: null,
-        available: false,
-        isListening: false,
-      ));
+  final RemoteConfigService remoteConfig;
+
+  SpeechToTextService({
+    required this.remoteConfig,
+  }) : super((
+         speechToText: null,
+         available: false,
+         isListening: false,
+       ));
 
   ///
   /// VARIABLES
@@ -158,7 +161,12 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
     startRecorded = false;
     activeAnalyticsSurface = surface;
     hasRecognizedSpeech = false;
-    final transcript = SpeechTranscript();
+
+    /// Use the same timing settings for the entire recording
+    final settings = remoteConfig.value;
+    final transcript = SpeechTranscript(
+      phrasePause: settings.speechPhrasePause,
+    );
     final session = Stopwatch()..start();
 
     try {
@@ -177,8 +185,8 @@ class SpeechToTextService extends ValueNotifier<({SpeechToText? speechToText, bo
           onResult(words);
         },
         listenOptions: SpeechListenOptions(
-          listenFor: BokunSpizeDurations.speechListenFor,
-          pauseFor: BokunSpizeDurations.speechPauseFor,
+          listenFor: settings.speechListenFor,
+          pauseFor: settings.speechPauseFor,
           localeId: locale,
           listenMode: ListenMode.dictation,
         ),

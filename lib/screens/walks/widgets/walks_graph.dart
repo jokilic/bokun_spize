@@ -16,6 +16,7 @@ class WalksGraph extends StatelessWidget {
   final List<int> dayEntries;
   final List<StepsWithDate> stepsWithDate;
   final int calendarDays;
+  final int maxFreeCalendarDays;
 
   const WalksGraph({
     required this.isLoading,
@@ -24,9 +25,9 @@ class WalksGraph extends StatelessWidget {
     required this.dayEntries,
     required this.stepsWithDate,
     required this.calendarDays,
+    required this.maxFreeCalendarDays,
   });
 
-  /// Share the loading and visibility transitions across both history screens
   @override
   Widget build(BuildContext context) => GraphSection(
     isLoading: isLoading,
@@ -35,6 +36,7 @@ class WalksGraph extends StatelessWidget {
     onSelectedDays: onSelectedDays,
     dayEntries: dayEntries,
     calendarDays: calendarDays,
+    maxFreeCalendarDays: maxFreeCalendarDays,
     dayLabel: getCalendarDaysLabel,
     buttonSkeletonHeight: 32,
     chart: WalksGraphWidget(

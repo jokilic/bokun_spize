@@ -57,8 +57,11 @@ class _MealsScreenState extends State<MealsScreen> {
     final mealsController = getIt.get<MealsController>();
 
     final state = watchIt<MealsController>().value;
-    final aiMealsEnabled = watchIt<RemoteConfigService>().value.aiMealsEnabled;
+    final remoteConfig = watchIt<RemoteConfigService>().value;
     final subscriptions = watchIt<SubscriptionsService>();
+
+    final aiMealsEnabled = remoteConfig.aiMealsEnabled;
+    final showImages = remoteConfig.showImageMealListTile;
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
 
@@ -476,6 +479,7 @@ class _MealsScreenState extends State<MealsScreen> {
                 ///
                 if (meals.isNotEmpty)
                   MealsSuccess(
+                    showImages: showImages,
                     meals: meals,
                     onPressed: (meal) {
                       track(

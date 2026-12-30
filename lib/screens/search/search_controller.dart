@@ -5,10 +5,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../constants/constants.dart';
-import '../../constants/durations.dart';
 import '../../models/meal/meal.dart';
 import '../../services/firebase_service.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../util/crashlytics.dart';
 import '../../util/null_state.dart';
@@ -21,11 +20,13 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
   ///
 
   final FirebaseService firebase;
+  final RemoteConfigService remoteConfig;
   final SpeechToTextService speechToText;
   final String languageCode;
 
   SearchController({
     required this.firebase,
+    required this.remoteConfig,
     required this.speechToText,
     required this.languageCode,
   }) : super((
@@ -40,6 +41,7 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
   ///
 
   void init() {
+    remoteConfig.addListener(onSearchSettingsChanged);
     textEditingController.addListener(onSearchTextChanged);
     focusNode.addListener(stopSpeechToTextIfTextFieldFocused);
   }
@@ -50,6 +52,7 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
 
   @override
   void onDispose() {
+    remoteConfig.removeListener(onSearchSettingsChanged);
     isDisposed = true;
     searchVersion++;
     searchDebounce?.cancel();
@@ -92,9 +95,26 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
   var hasRecordedSearchOutcome = false;
   var isDisposed = false;
 
+  late int minimumSearchLength = remoteConfig.value.minimumSearchLength;
+  late Duration searchDelay = remoteConfig.value.searchDelay;
+
   ///
   /// METHODS
   ///
+
+  /// Reevaluate the current query when its eligibility or pending delay changes
+  void onSearchSettingsChanged() {
+    final settings = remoteConfig.value;
+    final wasEligible = value.query.characters.length >= minimumSearchLength;
+    final delayChanged = searchDelay != settings.searchDelay;
+
+    minimumSearchLength = settings.minimumSearchLength;
+    searchDelay = settings.searchDelay;
+
+    if (wasEligible != (value.query.characters.length >= minimumSearchLength) || (delayChanged && searchDebounce?.isActive == true)) {
+      scheduleSearch(value.query);
+    }
+  }
 
   /// Triggered when the user types something
   void onSearchTextChanged() {
@@ -111,7 +131,11 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
       return;
     }
 
-    /// Cancel debounce
+    scheduleSearch(query);
+  }
+
+  /// Invalidate outstanding results and debounce the latest eligible query
+  void scheduleSearch(String query) {
     searchDebounce?.cancel();
     searchVersion++;
     hasRecordedSearchOutcome = false;
@@ -130,7 +154,7 @@ class SearchController extends ValueNotifier<({String query, List<Meal> meals, b
     /// Restart debounce
     if (canSearch) {
       searchDebounce = Timer(
-        BokunSpizeDurations.searchDelay,
+        searchDelay,
         searchMeals,
       );
     }

@@ -6,6 +6,7 @@ import 'package:watch_it/watch_it.dart';
 
 import '../../constants/constants.dart';
 import '../../constants/durations.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
@@ -60,6 +61,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
     registerIfNotInitialized<AIAddMealController>(
       () => AIAddMealController(
         speechToText: getIt.get<SpeechToTextService>(),
+        remoteConfig: getIt.get<RemoteConfigService>(),
       ),
       instanceName: widget.mealId,
       afterRegister: (controller) => controller.init(),

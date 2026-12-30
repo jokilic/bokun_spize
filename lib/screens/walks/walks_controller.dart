@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../constants/durations.dart';
 import '../../models/steps_with_date/steps_with_date.dart';
+import '../../services/remote_config_service.dart';
 import '../../util/crashlytics.dart';
 import '../../util/null_state.dart';
 import '../../util/steps_history.dart';
@@ -36,10 +36,12 @@ class WalksController
   ///
 
   final Health health;
+  final RemoteConfigService remoteConfig;
   final int calendarDays;
 
   WalksController({
     required this.health,
+    required this.remoteConfig,
     required this.calendarDays,
   }) : super((
          stepsWithDate: null,
@@ -80,6 +82,7 @@ class WalksController
   final stepsHistory = const StepsHistory();
 
   Timer? stepsRefreshTimer;
+  Duration? refreshInterval;
   Stream<PedestrianStatus>? pedestrianStatusStream;
   StreamSubscription<PedestrianStatus>? pedestrianStatusSubscription;
 
@@ -178,8 +181,21 @@ class WalksController
       refreshCurrentDaySteps();
     }
 
+    remoteConfig.addListener(scheduleStepsRefresh);
+    scheduleStepsRefresh();
+  }
+
+  /// Replace only the timer when the polling interval changes
+  void scheduleStepsRefresh() {
+    final interval = remoteConfig.value.stepsRefreshInterval;
+    if (!isStepsRefreshActive || refreshInterval == interval) {
+      return;
+    }
+
+    refreshInterval = interval;
+    stepsRefreshTimer?.cancel();
     stepsRefreshTimer = Timer.periodic(
-      BokunSpizeDurations.stepsRefreshInterval,
+      interval,
       (_) {
         if (value.isWalking && value.permissionAuthorized == true && !value.isLoading) {
           refreshCurrentDaySteps();
@@ -191,6 +207,8 @@ class WalksController
   /// Stops step refreshes and the walking subscription while [WalksScreen] is inactive
   void pauseStepsRefresh() {
     isStepsRefreshActive = false;
+    remoteConfig.removeListener(scheduleStepsRefresh);
+    refreshInterval = null;
     lastStepRefreshErrorCode = null;
     lastStepRefreshErrorLoggedAt = null;
     stepsRefreshTimer?.cancel();

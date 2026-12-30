@@ -21,6 +21,7 @@ class MealsListTile extends StatelessWidget {
   final Function() onCopyPressed;
   final Meal meal;
   final int index;
+  final bool showImages;
 
   const MealsListTile({
     required this.onPressed,
@@ -29,6 +30,7 @@ class MealsListTile extends StatelessWidget {
     required this.onCopyPressed,
     required this.meal,
     required this.index,
+    required this.showImages,
   });
 
   @override
@@ -130,6 +132,7 @@ class MealsListTile extends StatelessWidget {
                     : buildMealContent(
                         context,
                         showCalories: !hasError,
+                        showImages: showImages,
                       ),
               ),
             ),
@@ -143,6 +146,7 @@ class MealsListTile extends StatelessWidget {
   Widget buildMealContent(
     BuildContext context, {
     required bool showCalories,
+    required bool showImages,
   }) {
     final languageCode = context.locale.languageCode;
     final isLoading = meal.isLoading;
@@ -194,7 +198,7 @@ class MealsListTile extends StatelessWidget {
         else
           ClipRRect(
             borderRadius: BorderRadius.circular(100),
-            child: meal.imageStoragePath != null && showImageMealListTile
+            child: meal.imageStoragePath != null && showImages
                 ? MealImage(
                     imageStoragePath: meal.imageStoragePath!,
                     imageBlurHash: meal.imageBlurHash,

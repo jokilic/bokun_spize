@@ -20,6 +20,7 @@ enum NotificationRow {
 }
 
 class NotificationsSuccess extends StatelessWidget {
+  final bool showSummary;
   final NotificationSettings settings;
   final bool isUpdatingPermission;
   final bool permissionGranted;
@@ -36,6 +37,7 @@ class NotificationsSuccess extends StatelessWidget {
   final Function(BuildContext context) updateDailySummaryTimeViaPicker;
 
   const NotificationsSuccess({
+    required this.showSummary,
     required this.settings,
     required this.isUpdatingPermission,
     required this.permissionGranted,
@@ -49,8 +51,17 @@ class NotificationsSuccess extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => BokunSpizeAnimatedSliverList(
-    itemCount: NotificationRow.values.length,
+  Widget build(BuildContext context) {
+    final rows = [
+      for (final row in NotificationRow.values)
+        if (showSummary || row != NotificationRow.dailySummary) row,
+    ];
+    return buildRows(rows);
+  }
+
+  /// Preserve saved preferences when summary scheduling is unavailable
+  Widget buildRows(List<NotificationRow> rows) => BokunSpizeAnimatedSliverList(
+    itemCount: rows.length,
     staggerOffset: 3,
     effectsBuilder: (index) => index == 0
         ? BokunSpizeAnimatedSliverList.shortSlideEffects
@@ -78,7 +89,7 @@ class NotificationsSuccess extends StatelessWidget {
         horizontal: marginHorizontal,
         vertical: 8,
       ),
-      child: switch (NotificationRow.values[index]) {
+      child: switch (rows[index]) {
         NotificationRow.permission => NotificationsPermissionTile(
           permissionGranted: permissionGranted,
           permissionStatusText: permissionStatusText,

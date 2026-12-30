@@ -9,9 +9,11 @@ import '../../../theme/extensions.dart';
 
 class SearchEmpty extends StatelessWidget {
   final String query;
+  final int minimumSearchLength;
 
   const SearchEmpty({
     required this.query,
+    required this.minimumSearchLength,
   });
 
   @override

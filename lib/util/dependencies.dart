@@ -152,12 +152,11 @@ Future<void> registerServices() async {
   /// REMOTE CONFIG
   ///
   if (!getIt.isRegistered<RemoteConfigService>()) {
-    getIt.registerLazySingleton(
-      () => RemoteConfigService(
-        config: FirebaseRemoteConfig.instance,
-      ),
-      onCreated: (service) => service.init(),
+    final remoteConfig = RemoteConfigService(
+      config: FirebaseRemoteConfig.instance,
     );
+    getIt.registerSingleton(remoteConfig);
+    await remoteConfig.init();
   }
 
   ///
@@ -174,6 +173,7 @@ Future<void> registerServices() async {
         storage: FirebaseStorage.instance,
         googleSignIn: GoogleSignIn.instance,
         cache: getIt.get<CacheService>(),
+        remoteConfig: getIt.get<RemoteConfigService>(),
       ),
       onCreated: (service) => service.init(),
     );
@@ -214,7 +214,7 @@ Future<void> registerServices() async {
   ///
   if (!getIt.isRegistered<SpeechToTextService>()) {
     getIt.registerLazySingleton(
-      SpeechToTextService.new,
+      () => SpeechToTextService(remoteConfig: getIt.get<RemoteConfigService>()),
     );
   }
 

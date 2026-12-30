@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/meal/food.dart';
 import '../../models/meal/meal.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/speech_to_text_service.dart';
 import '../../theme/extensions.dart';
 import '../../util/date_time.dart';
@@ -26,11 +27,13 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
   ///
 
   final SpeechToTextService speechToText;
+  final RemoteConfigService remoteConfig;
   final Meal? passedMeal;
   final bool isCopyingMeal;
 
   ManualAddMealController({
     required this.speechToText,
+    required this.remoteConfig,
     required this.passedMeal,
     required this.isCopyingMeal,
   }) : super(
@@ -286,6 +289,7 @@ class ManualAddMealController extends ValueNotifier<({bool validation, List<Food
     final imageFile = await pickMealImage(
       imagePicker: imagePicker,
       source: source,
+      quality: remoteConfig.value.mealImageWebpQuality,
     );
     if (imageFile == null) {
       return;

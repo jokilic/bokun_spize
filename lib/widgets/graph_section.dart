@@ -21,6 +21,7 @@ class GraphSection extends WatchingWidget {
   final String Function(int) dayLabel;
   final double buttonSkeletonHeight;
   final Widget chart;
+  final int maxFreeCalendarDays;
 
   const GraphSection({
     required this.isLoading,
@@ -32,9 +33,9 @@ class GraphSection extends WatchingWidget {
     required this.dayLabel,
     required this.buttonSkeletonHeight,
     required this.chart,
+    required this.maxFreeCalendarDays,
   });
 
-  /// Reserve the graph space immediately and start the line reveal with the graph entrance
   @override
   Widget build(BuildContext context) {
     final showChart = createOnce(
@@ -58,13 +59,21 @@ class GraphSection extends WatchingWidget {
             curve: Curves.easeOutCubic,
           ),
         ],
-        child: buildGraph(context, showChart),
+        child: buildGraph(
+          context,
+          showChart: showChart,
+          freeLimit: maxFreeCalendarDays,
+        ),
       ),
     );
   }
 
   /// Keep loading and range changes independent of the initial entrance
-  Widget buildGraph(BuildContext context, ValueListenable<bool> showChart) => AnimatedSwitcher(
+  Widget buildGraph(
+    BuildContext context, {
+    required ValueListenable<bool> showChart,
+    required int freeLimit,
+  }) => AnimatedSwitcher(
     duration: BokunSpizeDurations.stateTransition,
     switchInCurve: Curves.easeInOutCubic,
     switchOutCurve: Curves.easeInOutCubic,
@@ -92,7 +101,10 @@ class GraphSection extends WatchingWidget {
                         duration: BokunSpizeDurations.animation,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 34),
-                          child: buildHeader(context),
+                          child: buildHeader(
+                            context,
+                            freeLimit: freeLimit,
+                          ),
                         ),
                       ),
                     ),
@@ -194,7 +206,10 @@ class GraphSection extends WatchingWidget {
   );
 
   /// Show the selected range and keep locked options available for the paywall
-  Widget buildHeader(BuildContext context) => Row(
+  Widget buildHeader(
+    BuildContext context, {
+    required int freeLimit,
+  }) => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
@@ -224,13 +239,34 @@ class GraphSection extends WatchingWidget {
             color: (itemStyle.color ?? context.colors.text).withValues(alpha: 0.3),
           );
 
+          /// Keep a custom free range selectable and leave the unbounded option last
+          final options = [...dayEntries];
+
+          if (!options.contains(freeLimit)) {
+            final index = options.indexWhere(
+              (days) => days > freeLimit || days == 0,
+            );
+
+            options.insert(
+              index < 0 ? options.length : index,
+              freeLimit,
+            );
+          }
+
           return [
-            for (final days in dayEntries)
+            for (final days in options)
               PopupMenuItem<int>(
                 value: days,
                 child: Text(
                   dayLabel(days),
-                  style: isPlus || isFreeCalendarRange(days) ? itemStyle : lockedItemStyle,
+                  style:
+                      isPlus ||
+                          isFreeCalendarRange(
+                            days: days,
+                            freeLimit: freeLimit,
+                          )
+                      ? itemStyle
+                      : lockedItemStyle,
                 ),
               ),
           ];

@@ -17,6 +17,10 @@ class CodegenLoader extends AssetLoader{
   static const Map<String,dynamic> _en = {
   "appName": "Bite",
   "appTitle": "Bite: AI Nutrition & Health",
+  "updateRequiredTitle": "Update required",
+  "updateRequiredBody": "Install version {} or later to continue using the app.",
+  "openGooglePlay": "Open Google Play",
+  "openAppStore": "Open App Store",
   "mealTypes": {
     "balanced": "Balanced meal",
     "mixed": "Mixed meal",
@@ -443,6 +447,10 @@ class CodegenLoader extends AssetLoader{
 static const Map<String,dynamic> _hr = {
   "appName": "Bokun",
   "appTitle": "Bokun: AI prehrana i zdravlje",
+  "updateRequiredTitle": "Ažuriraj {}",
+  "updateRequiredBody": "Instaliraj verziju {} ili noviju da nastaviš koristiti {}.",
+  "openGooglePlay": "Otvori Google Play",
+  "openAppStore": "Otvori App Store",
   "mealTypes": {
     "balanced": "Uravnotežen obrok",
     "mixed": "Mješoviti obrok",

@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 
 import '../constants/constants.dart';
 import '../constants/durations.dart';
+import '../util/app_version.dart';
 import '../util/date_time.dart';
 import '../util/typedefs.dart';
 
@@ -29,6 +30,8 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
 
   /// Restore the local cache before the first frame and refresh in the background
   Future<void> init() async {
+    final version = getAppVersion();
+
     try {
       await config.ensureInitialized();
       publishSettings();
@@ -39,6 +42,8 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
         stackTrace: stackTrace,
       );
     }
+
+    installedVersion = await version;
 
     if (!isDisposed) {
       unawaited(
@@ -63,6 +68,7 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
   /// VARIABLES
   ///
 
+  String? installedVersion;
   var isDisposed = false;
   StreamSubscription<RemoteConfigUpdate>? updates;
 
@@ -188,7 +194,7 @@ class RemoteConfigService extends ValueNotifier<RemoteConfigState> implements Di
     try {
       await config.setConfigSettings(
         RemoteConfigSettings(
-          fetchTimeout: BokunSpizeDurations.firebaseTimeout,
+          fetchTimeout: value.firebaseTimeout,
           minimumFetchInterval: kDebugMode
               ? const Duration(
                   minutes: 1,

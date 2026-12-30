@@ -14,7 +14,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:uuid/uuid.dart';
 
-import '../constants/constants.dart';
 import '../constants/durations.dart';
 import '../models/account_deletion_request.dart';
 import '../models/contact_message/contact_message.dart';
@@ -39,6 +38,7 @@ import '../util/tracking.dart';
 import '../util/typedefs.dart';
 import '../util/weight_track_parse.dart';
 import 'cache_service.dart';
+import 'remote_config_service.dart';
 
 enum AuthProvider {
   google,
@@ -58,6 +58,7 @@ class FirebaseService {
   final FirebaseStorage storage;
   final GoogleSignIn googleSignIn;
   final CacheService cache;
+  final RemoteConfigService remoteConfig;
   Future<void> Function()? beforeSignOut;
 
   FirebaseService({
@@ -67,6 +68,7 @@ class FirebaseService {
     required this.storage,
     required this.googleSignIn,
     required this.cache,
+    required this.remoteConfig,
     this.beforeSignOut,
   });
 
@@ -280,7 +282,15 @@ class FirebaseService {
   /// Emits null on failure and an empty list when there are no messages
   Stream<List<ContactMessage>?> listenToContactMessages() async* {
     try {
-      final query = firestore.collection('contactMessages').orderBy('createdAt', descending: true).limit(latestEntriesLimit);
+      final query = firestore
+          .collection('contactMessages')
+          .orderBy(
+            'createdAt',
+            descending: true,
+          )
+          .limit(
+            remoteConfig.value.latestEntriesLimit,
+          );
 
       await for (final snapshot in query.snapshots()) {
         yield snapshot.docs.map((document) {
@@ -364,7 +374,15 @@ class FirebaseService {
   }
 
   /// Selects the latest announcements for both admin and notification history views
-  Query<Map<String, dynamic>> get announcementsQuery => firestore.collection('announcements').orderBy('sentAt', descending: true).limit(latestEntriesLimit);
+  Query<Map<String, dynamic>> get announcementsQuery => firestore
+      .collection('announcements')
+      .orderBy(
+        'sentAt',
+        descending: true,
+      )
+      .limit(
+        remoteConfig.value.latestEntriesLimit,
+      );
 
   /// Maps published announcements using their Firestore document IDs
   List<Announcement> mapAnnouncements(QuerySnapshot<Map<String, dynamic>> snapshot) => snapshot.docs
@@ -422,7 +440,9 @@ class FirebaseService {
             'summaryAt',
             descending: true,
           )
-          .limit(latestEntriesLimit)
+          .limit(
+            remoteConfig.value.latestEntriesLimit,
+          )
           .get();
 
       return snapshot.docs
@@ -485,7 +505,9 @@ class FirebaseService {
             'sentAt',
             descending: true,
           )
-          .limit(latestEntriesLimit)
+          .limit(
+            remoteConfig.value.latestEntriesLimit,
+          )
           .get();
 
       return snapshot.docs
@@ -2045,6 +2067,7 @@ class FirebaseService {
             )
             .length;
 
+        final aiMealFreeWeeklyLimit = remoteConfig.value.aiMealFreeWeeklyLimit;
         updates.add(
           (aiMealFreeWeeklyLimit - used).clamp(0, aiMealFreeWeeklyLimit),
         );
@@ -2061,6 +2084,7 @@ class FirebaseService {
     AppLifecycleListener? lifecycleListener;
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? usageSubscription;
     try {
+      remoteConfig.addListener(updateAllowance);
       lifecycleListener = AppLifecycleListener(
         onResume: updateAllowance,
       );
@@ -2087,6 +2111,7 @@ class FirebaseService {
       );
       yield null;
     } finally {
+      remoteConfig.removeListener(updateAllowance);
       lifecycleListener?.dispose();
       weekReset?.cancel();
       try {

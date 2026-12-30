@@ -7,6 +7,7 @@ import 'package:watch_it/watch_it.dart';
 
 import '../../constants/durations.dart';
 import '../../services/firebase_service.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscriptions_service.dart';
 import '../../theme/extensions.dart';
@@ -35,18 +36,13 @@ class WeightsScreen extends WatchingStatefulWidget {
 }
 
 class _WeightsScreenState extends State<WeightsScreen> {
-  /// Applies the same subscription limits to Firestore reads and visible measurements
-  int effectiveCalendarDays({
-    required int savedDays,
-    required bool isPlus,
-  }) => isPlus || isFreeCalendarRange(savedDays) ? savedDays : maxFreeCalendarDays;
-
   @override
   void initState() {
     super.initState();
 
     /// Loads measurements for the currently available range
     final calendarDays = effectiveCalendarDays(
+      freeLimit: getIt.get<RemoteConfigService>().value.maxFreeCalendarDays,
       savedDays: getIt.get<StorageService>().value.calendarDays.weightsCalendarDays,
       isPlus: getIt.get<SubscriptionsService>().value.status == SubscriptionStatus.subscribed,
     );
@@ -75,11 +71,15 @@ class _WeightsScreenState extends State<WeightsScreen> {
     /// Skip the graph step when there is too little history to display it
     final historyStep = isLoading || isHistoryLoading || weightTracks.length >= 2 ? 2 : 1;
 
+    final maxFreeCalendarDays = watchPropertyValue<RemoteConfigService, int>(
+      (service) => service.value.maxFreeCalendarDays,
+    );
     final savedCalendarDays = watchIt<StorageService>().value.calendarDays.weightsCalendarDays;
     final subscriptions = watchIt<SubscriptionsService>();
 
     final isPlus = subscriptions.value.status == SubscriptionStatus.subscribed;
     final calendarDays = effectiveCalendarDays(
+      freeLimit: maxFreeCalendarDays,
       savedDays: savedCalendarDays,
       isPlus: isPlus,
     );
@@ -269,7 +269,12 @@ class _WeightsScreenState extends State<WeightsScreen> {
                     withLightImpact();
 
                     /// Checks if [PaywallSheet] should be shown
-                    final showPaywall = !isFreeCalendarRange(newWeightsCalendarDays) && subscriptions.value.status != SubscriptionStatus.subscribed;
+                    final showPaywall =
+                        !isFreeCalendarRange(
+                          days: newWeightsCalendarDays,
+                          freeLimit: maxFreeCalendarDays,
+                        ) &&
+                        subscriptions.value.status != SubscriptionStatus.subscribed;
 
                     /// Open the paywall for a locked range
                     if (showPaywall) {
@@ -297,6 +302,7 @@ class _WeightsScreenState extends State<WeightsScreen> {
                   dayEntries: weightsController.calendarDayOptions,
                   weightTracks: weightTracks,
                   calendarDays: calendarDays,
+                  maxFreeCalendarDays: maxFreeCalendarDays,
                 ),
 
                 ///

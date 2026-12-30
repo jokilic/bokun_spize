@@ -10,6 +10,7 @@ class MealsSuccess extends StatelessWidget {
   final Function(Meal meal) onEditPressed;
   final Function(Meal meal) onDeletePressed;
   final Function(Meal meal) onCopyPressed;
+  final bool showImages;
 
   const MealsSuccess({
     required this.meals,
@@ -17,6 +18,7 @@ class MealsSuccess extends StatelessWidget {
     required this.onEditPressed,
     required this.onDeletePressed,
     required this.onCopyPressed,
+    required this.showImages,
   });
 
   @override
@@ -42,6 +44,7 @@ class MealsSuccess extends StatelessWidget {
         onCopyPressed: () => onCopyPressed(meal),
         meal: meal,
         index: index,
+        showImages: showImages,
       );
     },
   );

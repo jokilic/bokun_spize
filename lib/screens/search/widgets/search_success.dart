@@ -5,6 +5,7 @@ import '../../../widgets/bokun_spize_animated_sliver_list.dart';
 import 'search_list_tile.dart';
 
 class SearchSuccess extends StatelessWidget {
+  final bool showImages;
   final List<Meal> meals;
   final Function(Meal meal) onPressed;
   final Function(Meal meal) onEditPressed;
@@ -13,6 +14,7 @@ class SearchSuccess extends StatelessWidget {
   final Function(Meal meal) onCopyPressed;
 
   const SearchSuccess({
+    required this.showImages,
     required this.meals,
     required this.onPressed,
     required this.onEditPressed,
@@ -44,6 +46,7 @@ class SearchSuccess extends StatelessWidget {
         onCopyPressed: () => onCopyPressed(meal),
         meal: meal,
         index: index,
+        showImages: showImages,
       );
     },
   );
