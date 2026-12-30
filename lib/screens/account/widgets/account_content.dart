@@ -476,7 +476,7 @@ class AccountContent extends WatchingWidget {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 3),
+                    delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 2),
                     effects: const [
                       FadeEffect(
                         duration: BokunSpizeDurations.animation,
@@ -586,7 +586,7 @@ class AccountContent extends WatchingWidget {
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Animate(
-                    delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 2),
+                    delay: BokunSpizeDurations.stateTransitionStagger * (logoutAnimationStep + 3),
                     effects: const [
                       FadeEffect(
                         duration: BokunSpizeDurations.stateTransition,

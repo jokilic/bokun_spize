@@ -725,92 +725,108 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       SliverToBoxAdapter(
                         child: SizedBox(
-                          height: isFree ? 8 : 16,
+                          height: isFree ? 4 : 8,
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: Animate(
-                          delay: BokunSpizeDurations.stateTransitionStagger * termsAnimationStep,
-                          effects: const [
-                            FadeEffect(
-                              duration: BokunSpizeDurations.animation,
-                              curve: Curves.easeOut,
-                            ),
-                            MoveEffect(
-                              begin: Offset(0, 14),
-                              end: Offset.zero,
-                              duration: BokunSpizeDurations.animation,
-                              curve: Curves.easeOutCubic,
-                            ),
-                          ],
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
-                            child: Wrap(
-                              alignment: WrapAlignment.center,
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: marginHorizontal,
+                          vertical: 8,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: Animate(
+                            delay: BokunSpizeDurations.stateTransitionStagger * termsAnimationStep,
+                            effects: const [
+                              FadeEffect(
+                                duration: BokunSpizeDurations.animation,
+                                curve: Curves.easeOut,
+                              ),
+                              MoveEffect(
+                                begin: Offset(0, 14),
+                                end: Offset.zero,
+                                duration: BokunSpizeDurations.animation,
+                                curve: Curves.easeOutCubic,
+                              ),
+                            ],
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 ///
                                 /// TERMS & CONDITIONS
                                 ///
-                                TextButton(
-                                  style: TextButton.styleFrom(
+                                Expanded(
+                                  child: Align(
                                     alignment: Alignment.centerRight,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                    child: TextButton(
+                                      style: TextButton.styleFrom(
+                                        alignment: Alignment.centerRight,
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        textStyle: context.textStyles.sheetSubtitle,
+                                        minimumSize: Size.zero,
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        padding: const EdgeInsets.all(4),
+                                        backgroundColor: Colors.transparent,
+                                        foregroundColor: context.colors.text.withValues(alpha: 0.7),
+                                        disabledBackgroundColor: Colors.transparent,
+                                        disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                                      ),
+                                      onPressed: () => openDocument(
+                                        context,
+                                        file: 'terms_and_conditions.md',
+                                        croatianAnchor: 'uvjeti-korištenja',
+                                      ),
+                                      child: Text(
+                                        'termsAndConditions'.tr(),
+                                        textAlign: TextAlign.right,
+                                      ),
                                     ),
-                                    textStyle: context.textStyles.inlineAction,
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 8,
-                                    ),
-                                    backgroundColor: Colors.transparent,
-                                    foregroundColor: context.colors.protein,
-                                    disabledBackgroundColor: Colors.transparent,
-                                    disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
                                   ),
-                                  onPressed: () => openDocument(
-                                    context,
-                                    file: 'terms_and_conditions.md',
-                                    croatianAnchor: 'uvjeti-korištenja',
-                                  ),
-                                  child: Text(
-                                    'termsAndConditions'.tr(),
-                                    textAlign: TextAlign.center,
-                                  ),
+                                ),
+
+                                ///
+                                /// ICON
+                                ///
+                                PhosphorIcon(
+                                  PhosphorIconsBold.dotOutline,
+                                  size: 16,
+                                  color: context.colors.text.withValues(alpha: 0.7),
                                 ),
 
                                 ///
                                 /// PRIVACY POLICY
                                 ///
-                                TextButton(
-                                  style: TextButton.styleFrom(
-                                    alignment: Alignment.centerRight,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton(
+                                      style: TextButton.styleFrom(
+                                        alignment: Alignment.centerLeft,
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        textStyle: context.textStyles.sheetSubtitle,
+                                        minimumSize: Size.zero,
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        padding: const EdgeInsets.all(4),
+                                        backgroundColor: Colors.transparent,
+                                        foregroundColor: context.colors.text.withValues(alpha: 0.7),
+                                        disabledBackgroundColor: Colors.transparent,
+                                        disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
+                                      ),
+                                      onPressed: () => openDocument(
+                                        context,
+                                        file: 'privacy_policy.md',
+                                        croatianAnchor: 'pravila-privatnosti',
+                                      ),
+                                      child: Text(
+                                        'privacyPolicy'.tr(),
+                                        textAlign: TextAlign.left,
+                                      ),
                                     ),
-                                    textStyle: context.textStyles.inlineAction,
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 8,
-                                    ),
-                                    backgroundColor: Colors.transparent,
-                                    foregroundColor: context.colors.protein,
-                                    disabledBackgroundColor: Colors.transparent,
-                                    disabledForegroundColor: context.colors.text.withValues(alpha: 0.5),
-                                  ),
-                                  onPressed: () => openDocument(
-                                    context,
-                                    file: 'privacy_policy.md',
-                                    croatianAnchor: 'pravila-privatnosti',
-                                  ),
-                                  child: Text(
-                                    'privacyPolicy'.tr(),
-                                    textAlign: TextAlign.center,
                                   ),
                                 ),
                               ],
