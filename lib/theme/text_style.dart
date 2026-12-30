@@ -222,7 +222,7 @@ class BokunSpizeTextStyles {
   static const TextStyle fabText = TextStyle(
     fontFamily: plusJakartaSansFontFamily,
     fontSize: 14,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w900,
     height: 1,
     leadingDistribution: TextLeadingDistribution.even,
   );

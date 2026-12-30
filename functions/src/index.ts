@@ -31,7 +31,6 @@ import {notifyAdminsOfSupportMessage} from "./support-message";
 import {saveAndNotifySupportReply} from "./support-reply";
 import {
   APP_STORAGE_BUCKET,
-  getAIMealWeeklyLimit,
   hasFreeAIMealAttempt,
   processCallableAIMeal,
 } from "./meal-ai";
@@ -206,17 +205,6 @@ export async function verifyAIMealSubscriptionAccess(userId: string): Promise<"s
     return "unavailable";
   }
 }
-
-/** Returns the configured weekly limit for the signed-in app */
-export const getAIMealFreeWeeklyLimit = onCall(
-  {region: "europe-west8", enforceAppCheck: true},
-  (request) => {
-    if (request.auth === undefined) {
-      throw new HttpsError("unauthenticated", getBackendErrorMessage("ERROR_AUTHENTICATION_REQUIRED"));
-    }
-    return getAIMealWeeklyLimit();
-  },
-);
 
 /** Checks whether the signed-in user can open the AI meal form */
 export const checkAIMealAccess = onCall(

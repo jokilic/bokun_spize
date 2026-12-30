@@ -230,15 +230,12 @@ class FirebaseService {
   /// Adds a contact message to the root `contactMessages` collection in [Firebase]
   Future<bool> writeContactMessage({required ContactMessage contactMessage}) async {
     try {
-      await firestore
-          .collection('contactMessages')
-          .doc(contactMessage.id)
-          .set(
-            {
-              ...contactMessage.toMap(),
-              'createdAt': FieldValue.serverTimestamp(),
-            },
-          );
+      await firestore.collection('contactMessages').doc(contactMessage.id).set(
+        {
+          ...contactMessage.toMap(),
+          'createdAt': FieldValue.serverTimestamp(),
+        },
+      );
 
       return true;
     } catch (error, stackTrace) {
@@ -1987,24 +1984,6 @@ class FirebaseService {
     }
   }
 
-  /// Read the number of successful AI meals allowed each week
-  Future<int?> fetchAIMealWeeklyLimit() async {
-    try {
-      final response = await functions.httpsCallable('getAIMealFreeWeeklyLimit').call<int>();
-      if (response.data < 0) {
-        throw const FormatException('Invalid weekly AI meal limit');
-      }
-      return response.data;
-    } catch (error, stackTrace) {
-      reportHandledError(
-        error: error,
-        stackTrace: stackTrace,
-        reason: 'get_ai_meal_free_weekly_limit',
-      );
-      return null;
-    }
-  }
-
   /// Check the server-managed sandbox permission for the purchasing account
   Future<bool> isSubscriptionTester(String uid) async {
     final snapshot = await firestore
@@ -2024,12 +2003,6 @@ class FirebaseService {
     final uid = userUid;
 
     if (uid == null) {
-      yield null;
-      return;
-    }
-
-    final weeklyLimit = await fetchAIMealWeeklyLimit();
-    if (weeklyLimit == null || uid != userUid) {
       yield null;
       return;
     }
@@ -2072,7 +2045,9 @@ class FirebaseService {
             )
             .length;
 
-        updates.add((weeklyLimit - used).clamp(0, weeklyLimit));
+        updates.add(
+          (aiMealFreeWeeklyLimit - used).clamp(0, aiMealFreeWeeklyLimit),
+        );
 
         weekReset = Timer(
           nextWeekStart.difference(now),

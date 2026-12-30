@@ -266,7 +266,6 @@ See [Paywall and subscriptions](#paywall-and-subscriptions) for `subscription_ch
 
 | Reason | Reporting | Trigger |
 | --- | --- | --- |
-| `get_ai_meal_free_weekly_limit` | Direct | The weekly limit request throws or the returned limit is negative. |
 | `listen_ai_meal_allowance_usage` | Direct | The usage stream, usage parsing or weekly allowance calculation fails. Remaining access becomes unknown. |
 | `prepare_ai_meal_save` | Direct | The controller catches an exception preparing the loading meal. |
 | `invalid_ai_meal_response` | Direct | The callable response cannot be decoded. The service then tries to recover the result from Firestore. |
