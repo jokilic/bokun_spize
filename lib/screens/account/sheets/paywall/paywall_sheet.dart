@@ -223,19 +223,14 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
-  /// Show the introductory payment and renewal terms together before checkout
-  Widget discountDetails(
+  /// Show available campaign metadata above either price
+  Widget offerDetails(
     BuildContext context, {
     required PlusOffer offer,
-    required MonthlyDiscount discount,
   }) {
+    final discount = offer.discount;
     final emoji = offer.campaignEmoji;
     final label = offer.campaignLabel(
-      context.locale.languageCode,
-    );
-
-    final duration = discountDuration(
-      discount.months,
       context.locale.languageCode,
     );
 
@@ -261,9 +256,9 @@ class PaywallSheetState extends State<PaywallSheet> {
         ],
 
         ///
-        /// DISCOUNT LABEL
+        /// CAMPAIGN TITLE
         ///
-        if (label.isNotEmpty)
+        if (label.isNotEmpty) ...[
           Text(
             label,
             style: context.textStyles.metricEditorUnit.copyWith(
@@ -271,8 +266,37 @@ class PaywallSheetState extends State<PaywallSheet> {
             ),
             textAlign: TextAlign.center,
           ),
-        const SizedBox(height: 8),
+          const SizedBox(height: 8),
+        ],
+        if (discount != null)
+          discountDetails(
+            context,
+            discount: discount,
+          )
+        else
+          priceDetails(
+            context,
+            price: offer.package.storeProduct.priceString,
+            duration: TextSpan(
+              text: 'paywallPerMonth'.tr(),
+            ),
+          ),
+      ],
+    );
+  }
 
+  /// Show the introductory payment and renewal terms together before checkout
+  Widget discountDetails(
+    BuildContext context, {
+    required MonthlyDiscount discount,
+  }) {
+    final duration = discountDuration(
+      discount.months,
+      context.locale.languageCode,
+    );
+
+    return Column(
+      children: [
         ///
         /// REGULAR PRICE
         ///
@@ -561,19 +585,10 @@ class PaywallSheetState extends State<PaywallSheet> {
                                     curve: Curves.easeOutCubic,
                                   ),
                                 ],
-                                child: discount != null
-                                    ? discountDetails(
-                                        context,
-                                        offer: offer,
-                                        discount: discount,
-                                      )
-                                    : priceDetails(
-                                        context,
-                                        price: offer.package.storeProduct.priceString,
-                                        duration: TextSpan(
-                                          text: 'paywallPerMonth'.tr(),
-                                        ),
-                                      ),
+                                child: offerDetails(
+                                  context,
+                                  offer: offer,
+                                ),
                               ),
                             ),
                           ),
