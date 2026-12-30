@@ -1,7 +1,6 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
 - [ ] Proper app screenshots
-- [ ] Test everything by using fresh user for a couple days and see every value in database
 
 # Bite 🥗
 
