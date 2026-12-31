@@ -570,7 +570,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                         if (offer != null) ...[
                           SliverToBoxAdapter(
                             child: SizedBox(
-                              height: offer.discount != null ? 8 : 16,
+                              height: offer.discount != null ? 4 : 16,
                             ),
                           ),
                           SliverPadding(
