@@ -991,7 +991,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                       ),
                       child: Text(
                         aiMealAccess == false
-                            ? 'activateApp'.tr(
+                            ? 'paywallUnlockButton'.tr(
                                 args: ['appName'.tr()],
                               )
                             : 'logMeal'.tr(),
