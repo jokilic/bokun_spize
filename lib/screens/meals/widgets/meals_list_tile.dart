@@ -38,6 +38,7 @@ class MealsListTile extends StatelessWidget {
     final isLoading = meal.isLoading;
     final errors = meal.errors ?? const <MealErrorType>[];
     final hasError = errors.isNotEmpty;
+    final hasCalories = (meal.nutrition?.calories.round() ?? 0) > 0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -131,7 +132,7 @@ class MealsListTile extends StatelessWidget {
                       )
                     : buildMealContent(
                         context,
-                        showCalories: !hasError,
+                        showCalories: !hasError && (isLoading || hasCalories),
                         showImages: showImages,
                       ),
               ),
@@ -343,13 +344,15 @@ class MealsListTile extends StatelessWidget {
             ],
           ),
         ),
-        if (showCalories) ...[
-          const SizedBox(width: 20),
 
-          ///
-          /// CALORIES
-          ///
-          Column(
+        const SizedBox(width: 20),
+
+        ///
+        /// CALORIES
+        ///
+        Opacity(
+          opacity: showCalories ? 1 : 0,
+          child: Column(
             children: [
               ///
               /// CALORIES VALUE
@@ -424,7 +427,7 @@ class MealsListTile extends StatelessWidget {
                 ),
             ],
           ),
-        ],
+        ),
       ],
     );
   }
