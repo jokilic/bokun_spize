@@ -66,6 +66,7 @@ class _WalksScreenState extends State<WalksScreen> {
   @override
   Widget build(BuildContext context) {
     final storageService = getIt.get<StorageService>();
+    final subscriptions = getIt.get<SubscriptionsService>();
     final walksController = getIt.get<WalksController>();
 
     final state = watchIt<WalksController>().value;
@@ -83,7 +84,6 @@ class _WalksScreenState extends State<WalksScreen> {
     final savedCalendarDays = watchPropertyValue<StorageService, int>(
       (service) => service.value.calendarDays.walksCalendarDays,
     );
-    final subscriptions = getIt.get<SubscriptionsService>();
     final isPlus = watchPropertyValue<SubscriptionsService, bool>(
       (service) => service.value.status == SubscriptionStatus.subscribed,
       target: subscriptions,

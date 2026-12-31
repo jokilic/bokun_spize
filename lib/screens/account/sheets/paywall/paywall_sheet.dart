@@ -31,8 +31,8 @@ class PaywallSheet extends WatchingStatefulWidget {
 }
 
 class PaywallSheetState extends State<PaywallSheet> {
-  /// Each sheet owns its source and lifetime even during overlapping route transitions
   late final PaywallController controller;
+
   final restorePurchasesRecognizer = TapGestureRecognizer();
   final subscriptionSettingsRecognizer = TapGestureRecognizer();
 
@@ -46,7 +46,9 @@ class PaywallSheetState extends State<PaywallSheet> {
     )..init();
 
     subscriptionSettingsRecognizer.onTap = () => withLightImpact(
-      () => controller.launchManagement({controller.platformSubscriptionsUrl}),
+      () => controller.launchManagement(
+        {controller.platformSubscriptionsUrl},
+      ),
     );
   }
 
@@ -338,7 +340,8 @@ class PaywallSheetState extends State<PaywallSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final state = watch(controller).value;
+    final state = watchIt<PaywallController>().value;
+
     final (:accountRevision, :subscriptionStatus, :plus, :currentOffer) = watchPropertyValue(
       (service) => (
         accountRevision: service.accountRevision,
@@ -626,7 +629,11 @@ class PaywallSheetState extends State<PaywallSheet> {
                                   onPressed: actionDisabled
                                       ? null
                                       : canRetry
-                                      ? () => withLightImpact(() => controller.loadPackage(retry: true))
+                                      ? () => withLightImpact(
+                                          () => controller.loadPackage(
+                                            retry: true,
+                                          ),
+                                        )
                                       : () => handleBillingAction(
                                           context,
                                           action: isSubscribed

@@ -36,12 +36,13 @@ class AIAddMealScreen extends WatchingStatefulWidget {
 }
 
 class _AIAddMealScreenState extends State<AIAddMealScreen> {
-  final billing = getIt.get<SubscriptionsService>();
+  final subscriptions = getIt.get<SubscriptionsService>();
+
   var limitVisible = false;
 
   /// Record the weekly limit once when the locked action becomes visible
   void trackAccess() {
-    final locked = billing.aiMealAccess == false;
+    final locked = subscriptions.aiMealAccess == false;
     if (locked && !limitVisible) {
       track(
         AnalyticsEvent.aiWeeklyLimitReached,
@@ -55,7 +56,8 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
   @override
   void initState() {
     super.initState();
-    billing.addListener(trackAccess);
+
+    subscriptions.addListener(trackAccess);
     trackAccess();
 
     registerIfNotInitialized<AIAddMealController>(
@@ -70,10 +72,11 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
 
   @override
   void dispose() {
-    billing.removeListener(trackAccess);
+    subscriptions.removeListener(trackAccess);
     unRegisterIfNotDisposed<AIAddMealController>(
       instanceName: widget.mealId,
     );
+
     super.dispose();
   }
 
@@ -115,7 +118,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
     );
     final aiMealAccess = watchPropertyValue<SubscriptionsService, bool?>(
       (service) => service.aiMealAccess,
-      target: billing,
+      target: subscriptions,
     );
 
     final date = getDateString(
@@ -934,7 +937,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                         /// User doesn't have access to AI meals, open `PaywallSheet`
                         false => () => handleOnPressed(
                           onPressed: () {
-                            if (billing.aiMealAccess != false || ModalRoute.of(context)?.isCurrent != true) {
+                            if (subscriptions.aiMealAccess != false || ModalRoute.of(context)?.isCurrent != true) {
                               return;
                             }
 
@@ -955,7 +958,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                         /// User has access to AI meals & validation has passed, finish adding `meal`
                         true when validation => () => handleOnPressed(
                           onPressed: () {
-                            if (!mealController.value.validation || billing.aiMealAccess != true) {
+                            if (!mealController.value.validation || subscriptions.aiMealAccess != true) {
                               return;
                             }
 

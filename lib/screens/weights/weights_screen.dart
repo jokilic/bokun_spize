@@ -59,6 +59,7 @@ class _WeightsScreenState extends State<WeightsScreen> {
   @override
   Widget build(BuildContext context) {
     final storageService = getIt.get<StorageService>();
+    final subscriptions = getIt.get<SubscriptionsService>();
     final weightsController = getIt.get<WeightsController>();
 
     final state = watchIt<WeightsController>().value;
@@ -77,7 +78,6 @@ class _WeightsScreenState extends State<WeightsScreen> {
     final savedCalendarDays = watchPropertyValue<StorageService, int>(
       (service) => service.value.calendarDays.weightsCalendarDays,
     );
-    final subscriptions = getIt.get<SubscriptionsService>();
     final isPlus = watchPropertyValue<SubscriptionsService, bool>(
       (service) => service.value.status == SubscriptionStatus.subscribed,
       target: subscriptions,

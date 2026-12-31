@@ -55,6 +55,8 @@ class _MealsScreenState extends State<MealsScreen> {
   @override
   Widget build(BuildContext context) {
     final mealsController = getIt.get<MealsController>();
+    final remoteConfig = getIt.get<RemoteConfigService>();
+    final subscriptions = getIt.get<SubscriptionsService>();
 
     final (:requestedDate, :currentlyVisibleDate, :error, :isLoading, :meals) = watchPropertyValue(
       (controller) {
@@ -75,7 +77,7 @@ class _MealsScreenState extends State<MealsScreen> {
         aiMealsEnabled: service.value.aiMealsEnabled,
         showImages: service.value.showImageMealListTile,
       ),
-      target: getIt.get<RemoteConfigService>(),
+      target: remoteConfig,
     );
     final (:isPlus, :remainingFreeAICalls, :offer, :hasDiscount) = watchPropertyValue(
       (service) => (
@@ -84,7 +86,7 @@ class _MealsScreenState extends State<MealsScreen> {
         offer: service.currentOffer,
         hasDiscount: service.hasDiscount,
       ),
-      target: getIt.get<SubscriptionsService>(),
+      target: subscriptions,
     );
 
     /// Show infinity for Plus and the remaining weekly allowance for free accounts

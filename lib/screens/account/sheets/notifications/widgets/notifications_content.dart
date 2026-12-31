@@ -13,6 +13,7 @@ class NotificationsContent extends WatchingWidget {
   @override
   Widget build(BuildContext context) {
     final controller = getIt.get<NotificationsController>();
+
     final (:settings, :permissionStatus, :isUpdatingPermission, :isLoading, :hasError) = watchPropertyValue(
       (controller) {
         final state = controller.value;
