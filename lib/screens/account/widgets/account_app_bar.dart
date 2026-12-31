@@ -6,7 +6,6 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../../constants/constants.dart';
 import '../../../theme/extensions.dart';
-import '../../../util/haptics.dart';
 
 class AccountAppBar extends StatelessWidget {
   final Function() onEditPressed;
@@ -37,7 +36,7 @@ class AccountAppBar extends StatelessWidget {
           /// ICON
           ///
           IconButton(
-            onPressed: withLightImpact,
+            onPressed: () {},
             icon: userPhoto != null
                 ? ClipOval(
                     child: CachedNetworkImage(
@@ -85,7 +84,7 @@ class AccountAppBar extends StatelessWidget {
                 color: context.colors.account.withValues(alpha: 0.05),
               ),
               child: IconButton(
-                onPressed: withLightImpact,
+                onPressed: () {},
                 icon: Text(
                   'account'.tr(),
                   style: context.textStyles.appBarTitle.copyWith(

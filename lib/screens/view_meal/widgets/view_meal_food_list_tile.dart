@@ -7,7 +7,6 @@ import '../../../models/meal/food.dart';
 import '../../../theme/extensions.dart';
 import '../../../util/color.dart';
 import '../../../util/format.dart';
-import '../../../util/haptics.dart';
 
 class ViewMealFoodListTile extends StatelessWidget {
   final Food food;
@@ -36,7 +35,7 @@ class ViewMealFoodListTile extends StatelessWidget {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(listTileRadius),
           child: InkWell(
-            onTap: withLightImpact,
+            onTap: () {},
             borderRadius: BorderRadius.circular(listTileRadius),
             highlightColor: context.colors.listTileBackground.withValues(alpha: 0.5),
             splashColor: Colors.transparent,

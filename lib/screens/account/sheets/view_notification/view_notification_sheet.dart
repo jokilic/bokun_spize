@@ -312,7 +312,7 @@ class ViewNotificationSheetState extends State<ViewNotificationSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: () => withLightImpact(Navigator.of(context).pop),
+                        onPressed: () => Navigator.of(context).pop(),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,

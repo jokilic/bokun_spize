@@ -9,7 +9,6 @@ import '../../../../services/firebase_service.dart';
 import '../../../../services/notification_service.dart';
 import '../../../../theme/extensions.dart';
 import '../../../../util/dependencies.dart';
-import '../../../../util/haptics.dart';
 import '../../../../util/spacing.dart';
 import '../../../../widgets/animated_sheet_scroll_view.dart';
 import 'notifications_controller.dart';
@@ -124,7 +123,7 @@ class NotificationsSheetState extends State<NotificationsSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: () => withLightImpact(Navigator.of(context).pop),
+                        onPressed: () => Navigator.of(context).pop(),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,

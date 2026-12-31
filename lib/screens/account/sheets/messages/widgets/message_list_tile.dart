@@ -6,7 +6,6 @@ import '../../../../../constants/constants.dart';
 import '../../../../../models/contact_message/contact_message.dart';
 import '../../../../../theme/extensions.dart';
 import '../../../../../util/date_time.dart';
-import '../../../../../util/haptics.dart';
 
 class MessageListTile extends StatelessWidget {
   final Function() onPressed;
@@ -128,7 +127,7 @@ class MessageListTile extends StatelessWidget {
                   child: IgnorePointer(
                     ignoring: !isNotReplied,
                     child: IconButton(
-                      onPressed: withLightImpact,
+                      onPressed: () {},
                       icon: const PhosphorIcon(
                         PhosphorIconsBold.envelopeSimple,
                         size: 22,

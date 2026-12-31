@@ -167,7 +167,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: () => withLightImpact(Navigator.of(context).pop),
+                        onPressed: () => Navigator.of(context).pop(),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -304,7 +304,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
             ///
             ViewMessageListTile(
               animationDelay: BokunSpizeDurations.stateTransitionStagger * 5,
-              onPressed: withLightImpact,
+              onPressed: () {},
               icon: PhosphorIconsBold.deviceMobileCamera,
               iconBackgroundColor: context.colors.carbs,
               title: message.platform,
@@ -316,7 +316,7 @@ class ViewMessageSheetState extends State<ViewMessageSheet> {
             ///
             ViewMessageListTile(
               animationDelay: BokunSpizeDurations.stateTransitionStagger * 6,
-              onPressed: withLightImpact,
+              onPressed: () {},
               icon: PhosphorIconsBold.gitBranch,
               iconBackgroundColor: context.colors.fat,
               title: 'v${message.appVersion}',

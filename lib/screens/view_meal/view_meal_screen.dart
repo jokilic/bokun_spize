@@ -359,7 +359,7 @@ class ViewMealScreen extends WatchingWidget {
                               child: ColoredBox(
                                 color: context.colors.listTileBackground.withValues(alpha: 0.5),
                                 child: IconButton(
-                                  onPressed: () => withLightImpact(Navigator.of(context).pop),
+                                  onPressed: () => Navigator.of(context).pop(),
                                   icon: const PhosphorIcon(
                                     PhosphorIconsBold.x,
                                     size: 22,

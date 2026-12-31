@@ -470,7 +470,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                                 /// CLOSE BUTTON
                                 ///
                                 IconButton(
-                                  onPressed: () => withLightImpact(Navigator.of(context).pop),
+                                  onPressed: () => Navigator.of(context).pop(),
                                   icon: const PhosphorIcon(
                                     PhosphorIconsBold.x,
                                     size: 22,
@@ -529,7 +529,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       PaywallListTile(
                         staggerOffset: 3,
-                        onPressed: withLightImpact,
+                        onPressed: () {},
                         color: context.colors.protein,
                         icon: PhosphorIconsBold.sparkle,
                         title: 'paywallUnlimitedAIMealLoggingTitle'.tr(),
@@ -541,7 +541,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       PaywallListTile(
                         staggerOffset: 4,
-                        onPressed: withLightImpact,
+                        onPressed: () {},
                         color: context.colors.carbs,
                         icon: PhosphorIconsBold.chartLine,
                         title: 'paywallYesterdaysOverviewTitle'.tr(),
@@ -553,7 +553,7 @@ class PaywallSheetState extends State<PaywallSheet> {
                       ///
                       PaywallListTile(
                         staggerOffset: 5,
-                        onPressed: withLightImpact,
+                        onPressed: () {},
                         color: context.colors.fat,
                         icon: PhosphorIconsBold.clockCounterClockwise,
                         title: 'paywallFullHistoryTitle'.tr(),

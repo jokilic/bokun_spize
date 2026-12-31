@@ -214,7 +214,7 @@ class _AIAddMealScreenState extends State<AIAddMealScreen> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: () => withLightImpact(Navigator.of(context).pop),
+                        onPressed: () => Navigator.of(context).pop(),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,

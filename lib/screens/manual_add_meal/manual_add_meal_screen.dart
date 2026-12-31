@@ -219,7 +219,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                       /// CLOSE BUTTON
                       ///
                       IconButton(
-                        onPressed: () => withLightImpact(Navigator.of(context).pop),
+                        onPressed: () => Navigator.of(context).pop(),
                         icon: const PhosphorIcon(
                           PhosphorIconsBold.x,
                           size: 22,
@@ -703,7 +703,7 @@ class _ManualAddMealScreenState extends State<ManualAddMealScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  onPressed: withLightImpact,
+                                  onPressed: () {},
                                   icon: const PhosphorIcon(
                                     PhosphorIconsBold.cameraSlash,
                                     size: 32,
