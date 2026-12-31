@@ -227,9 +227,6 @@ class SubscriptionsService extends ValueNotifier<SubscriptionsState> with Widget
   /// Expose the offer only while it belongs to the current free account
   PlusOffer? get currentOffer => currentStatus == SubscriptionStatus.free ? value.offer : null;
 
-  /// Show discount promotions only after the store confirms eligibility
-  bool get hasDiscount => currentOffer?.discount != null;
-
   /// Return `bool` depending on user having AI meal access
   bool? get aiMealAccess {
     if (isDisposed || activeUid == null || activeUid != auth.currentUser?.uid) {

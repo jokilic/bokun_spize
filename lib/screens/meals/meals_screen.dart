@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,12 +77,10 @@ class _MealsScreenState extends State<MealsScreen> {
       ),
       target: remoteConfig,
     );
-    final (:isPlus, :remainingFreeAICalls, :offer, :hasDiscount) = watchPropertyValue(
+    final (:isPlus, :remainingFreeAICalls) = watchPropertyValue(
       (service) => (
         isPlus: service.value.status == SubscriptionStatus.subscribed,
         remainingFreeAICalls: service.value.remainingFreeAICalls,
-        offer: service.currentOffer,
-        hasDiscount: service.hasDiscount,
       ),
       target: subscriptions,
     );
@@ -92,22 +88,6 @@ class _MealsScreenState extends State<MealsScreen> {
     /// Show infinity for Plus and the remaining weekly allowance for free accounts
     final showAllowanceBadge = isPlus || remainingFreeAICalls != null;
     final useRedAllowanceBadge = !isPlus && remainingFreeAICalls == 0;
-
-    // TODO: Remove after testing
-    /// Offer
-    final metadata = offer?.metadata;
-    final emoji = offer?.campaignEmoji;
-    final title = offer?.campaignLabel(
-      context.locale.languageCode,
-    );
-
-    final discount = offer?.discount;
-
-    log('metadata -> $metadata');
-    log('emoji -> $emoji');
-    log('title -> $title');
-    log('hasDiscount -> $hasDiscount');
-    log('discount -> $discount');
 
     /// Localized `date` values
     final shortDayString = getDateString(

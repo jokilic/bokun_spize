@@ -340,7 +340,7 @@ class PaywallSheetState extends State<PaywallSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final state = watchIt<PaywallController>().value;
+    final state = watch(controller).value;
 
     final (:accountRevision, :subscriptionStatus, :plus, :currentOffer) = watchPropertyValue(
       (service) => (
@@ -373,7 +373,6 @@ class PaywallSheetState extends State<PaywallSheet> {
 
     /// Hide unconfirmed pricing when the refresh fails
     final offer = canRetry ? null : currentOffer;
-    final discount = offer?.discount;
     final showDisclosure = offer != null;
     final showSubscriptionText = showDisclosure || (isSubscribed && billingDate != null);
 
@@ -569,10 +568,8 @@ class PaywallSheetState extends State<PaywallSheet> {
                         /// PRICE
                         ///
                         if (offer != null) ...[
-                          SliverToBoxAdapter(
-                            child: SizedBox(
-                              height: discount != null ? 8 : 20,
-                            ),
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: 8),
                           ),
                           SliverPadding(
                             padding: const EdgeInsets.symmetric(horizontal: marginHorizontal),
