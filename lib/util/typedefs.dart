@@ -112,13 +112,12 @@ typedef DailyMacroValues = ({
   double fat,
 });
 
-/// Defines the content, dates, appearance and tap action for a notification tile
+/// Defines the content, timestamp, appearance and tap action for a notification tile
 typedef NotificationEntry = ({
   ValueKey<String> key,
   String title,
   String body,
   int? bodyMaxLines,
-  DateTime date,
   DateTime sentAt,
   IconData icon,
   Color color,

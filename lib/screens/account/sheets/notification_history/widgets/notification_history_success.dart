@@ -29,7 +29,7 @@ class NotificationHistorySuccess extends StatelessWidget {
       final entry = entries[index];
 
       final date = getDateString(
-        date: entry.date,
+        date: entry.sentAt,
         dateFormat: 'dd MMM',
         languageCode: context.locale.languageCode,
         includeYearIfNotCurrentYear: true,

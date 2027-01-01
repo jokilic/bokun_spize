@@ -19,7 +19,7 @@ import '../../../../util/tracking.dart';
 import '../../../../widgets/blurred_modal_bottom_sheet.dart';
 import '../../../../widgets/text_field_widget.dart';
 
-/// Opens the full daily summary with the original summary date
+/// Opens the full daily summary with the scheduled notification time
 Future<void> openDailySummarySheet(
   BuildContext context, {
   required DailySummary dailySummary,
@@ -39,7 +39,6 @@ Future<void> openDailySummarySheet(
       title: 'notificationDailySummaryTitle'.tr(),
       bodyTitle: 'message'.tr(),
       body: body,
-      date: dailySummary.dayBeingSummarized,
       sentAt: dailySummary.summaryAt,
       onDeletePressed: () => deleteDailySummary(
         context,
@@ -70,7 +69,6 @@ Future<void> openSupportReplySheet(
       bodyTitle: 'supportReplyText'.tr(),
       body: supportReply.text,
       originalMessage: supportReply.originalMessage,
-      date: supportReply.sentAt,
       sentAt: supportReply.sentAt,
       onDeletePressed: () => deleteSupportReply(
         context,
@@ -103,7 +101,6 @@ Future<void> openAnnouncementSheet(
       title: translation.title,
       bodyTitle: 'message'.tr(),
       body: translation.body,
-      date: announcement.sentAt,
       sentAt: announcement.sentAt,
     ),
   );
@@ -168,7 +165,6 @@ class ViewNotificationSheet extends StatefulWidget {
   final String bodyTitle;
   final String body;
   final String? originalMessage;
-  final DateTime date;
   final DateTime sentAt;
   final Future<void> Function()? onDeletePressed;
 
@@ -176,7 +172,6 @@ class ViewNotificationSheet extends StatefulWidget {
     required this.title,
     required this.bodyTitle,
     required this.body,
-    required this.date,
     required this.sentAt,
     this.onDeletePressed,
     this.originalMessage,
@@ -216,7 +211,7 @@ class ViewNotificationSheetState extends State<ViewNotificationSheet> {
   @override
   Widget build(BuildContext context) {
     final date = getDateString(
-      date: widget.date,
+      date: widget.sentAt,
       dateFormat: 'dd MMM',
       languageCode: context.locale.languageCode,
       includeYearIfNotCurrentYear: true,
