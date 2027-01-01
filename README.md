@@ -1,6 +1,7 @@
 ![Header](https://raw.githubusercontent.com/jokilic/bokun_spize/main/screenshots/header-wide.png)
 
 - [ ] Proper app screenshots
+- [ ] Open software keyboard in all places and fix overflows & padding not updating for keyboard properly
 
 # Bite 🥗
 

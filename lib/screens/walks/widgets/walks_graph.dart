@@ -419,7 +419,6 @@ class WalksGraphWidgetState extends State<WalksGraphWidget> with SingleTickerPro
       date: dateTime,
       dateFormat: 'dd MMM',
       languageCode: languageCode,
-      includeYearIfNotCurrentYear: true,
     ).toUpperCase();
 
     return SideTitleWidget(

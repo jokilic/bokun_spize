@@ -433,7 +433,6 @@ class WeightsGraphWidgetState extends State<WeightsGraphWidget> with SingleTicke
       date: dateTime,
       dateFormat: 'dd MMM',
       languageCode: languageCode,
-      includeYearIfNotCurrentYear: true,
     ).toUpperCase();
 
     return SideTitleWidget(
