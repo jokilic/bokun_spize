@@ -10,9 +10,9 @@ Firestore tracks usage and pending requests. Only successful meals consume the w
 
 ## Invalid submissions
 
-The backend creates `users/{uid}/weeklyAIMealTriggers/invalid` on the first `NO_FOOD_IN_IMAGE` or `NO_FOOD_IN_TEXT` result. Each rejection adds the same server claim timestamp to `failed.done` and `invalid.done` in one transaction. Only `failed` contributes these attempts to rate limits. Each invalid write removes timestamps at least 15 minutes old and leaves successful submissions out of this history. Clients cannot read or write this document.
+The backend creates `users/{uid}/weeklyAIMealTriggers/invalid` on the first `NO_FOOD_IN_IMAGE` or `NO_FOOD_IN_TEXT` result. Each rejection adds the same server claim timestamp to `failed.done` and `invalid.done` in one transaction. Only `failed` contributes these attempts to rate limits. Each invalid write removes timestamps outside the configured rolling window and leaves successful submissions out of this history. Clients cannot read or write this document.
 
-The fourth invalid submission within 15 minutes sets `cooldownUntil` to 30 minutes after the server records the rejection. Until then, both free and Plus requests receive `INVALID_INPUT_COOLDOWN` with the original retry time. Blocked requests consume no attempts. In-flight results cannot extend the cooldown. The deadline applies across day and week boundaries and expires without a scheduled cleanup.
+By default, the fourth invalid submission within 15 minutes sets `cooldownUntil` to 30 minutes after the server records the rejection. Until then, both free and Plus requests receive `INVALID_INPUT_COOLDOWN` with the original retry time. Blocked requests consume no attempts. In-flight results and configuration changes leave an active deadline unchanged. Increasing the window cannot recover previously discarded timestamps. The deadline applies across day and week boundaries and expires without a scheduled cleanup.
 
 ## Server settings
 
@@ -23,6 +23,9 @@ Publish these global parameters in the **Server** template. Numeric values must 
 | `ai_meal_minute_limit` | Number | Attempts in a rolling 60 seconds, 1–10,000 |
 | `ai_meal_free_daily_limit` | Number | Free attempts per Zagreb calendar day, 1–10,000 (default 10) |
 | `ai_meal_plus_daily_limit` | Number | Plus attempts per Zagreb calendar day, 1–10,000 (default 50) |
+| `ai_meal_invalid_limit` | Number | Invalid submissions allowed before the next one triggers a cooldown, 1–10,000 (default 3) |
+| `ai_meal_invalid_window_minutes` | Number | Rolling window in minutes, 1–10,000 (default 15) |
+| `ai_meal_invalid_cooldown_minutes` | Number | Duration of new cooldowns in minutes, 1–10,000 (default 30) |
 | `ai_meal_max_description_length` | Number | Trimmed description length, 1–50,000 UTF-16 code units |
 | `ai_meal_max_output_tokens` | Number | Output token budget per meal model attempt, 1–65,536 |
 | `ai_daily_summary_max_output_tokens` | Number | Output token budget per daily summary model attempt, 1–65,536 |
@@ -38,4 +41,4 @@ The client flags for the AI meal button and daily summary controls only change v
 
 Grant the functions' runtime identities read access to Remote Config. Each warm instance refreshes the templates it needs on demand after 60 seconds. Concurrent requests share a fetch. A failed fetch keeps the last valid value in memory or uses [local defaults](../functions/src/ai-remote-config.ts) on a cold start.
 
-The app and backend refresh independently, so the badge can briefly differ from enforcement after publication. Each generation request uses one snapshot for validation, reservation, subscription rechecks and model retries.
+The app and backend refresh independently, so the badge can briefly differ from enforcement after publication. Each generation request uses one snapshot for validation, reservation, subscription rechecks, model retries and cooldown calculation.

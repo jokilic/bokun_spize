@@ -313,7 +313,18 @@ class MealsController extends ValueNotifier<({DateTime requestedDate, DateTime? 
         },
       );
 
-      if (!context.mounted) {
+      if (!context.mounted || uid != firebase.auth.currentUser?.uid) {
+        return;
+      }
+
+      /// Explain the cooldown using the remaining time from the server
+      if (error.cooldownMinutes case final minutes?) {
+        showSnackbar(
+          context,
+          text: 'aiMealInvalidCooldown'.plural(minutes),
+          icon: PhosphorIconsBold.clockCountdown,
+        );
+
         return;
       }
 

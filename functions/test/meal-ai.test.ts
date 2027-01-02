@@ -15,6 +15,7 @@ import {
   getAIMealQuota,
   getInvalidAIMealState,
   hasFreeAIMealAttempt,
+  invalidInputCooldownError,
   isPendingAIMeal,
   MEAL_TYPES,
   MealResponseError,
@@ -181,7 +182,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
     expect((await claimPendingAIMeal(meal, "old", false, "unchecked", DEFAULT_AI_SETTINGS)).status).toBe("claimed");
     await meal.delete();
     await meal.set(pending);
-    expect(await finalizePendingAIMeal(meal, "old", {isLoading: false}, "successful")).toBe(false);
+    expect(await finalizePendingAIMeal(meal, "old", {isLoading: false}, "successful")).toEqual({finalized: false, cooldownUntil: null});
     expect((await meal.get()).data()).toEqual(pending);
     await firestore.doc(`accountDeletionJobs/${user.id}`).set({requestedAt: Timestamp.now()});
     expect(await hasFreeAIMealAttempt(firestore, user.id, DEFAULT_AI_SETTINGS.ai_meal_free_weekly_limit)).toBe(false);
@@ -200,8 +201,8 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
         const claim = await claimPendingAIMeal(meal, code, hasImage, "unchecked", DEFAULT_AI_SETTINGS);
         expect(claim.status).toBe("claimed");
         const updates = {isLoading: false, errors: [{code}]};
-        expect(await finalizePendingAIMeal(meal, code, updates, "failed")).toBe(true);
-        expect(await finalizePendingAIMeal(meal, code, updates, "failed")).toBe(false);
+        expect(await finalizePendingAIMeal(meal, code, updates, "failed")).toEqual({finalized: true, cooldownUntil: null});
+        expect(await finalizePendingAIMeal(meal, code, updates, "failed")).toEqual({finalized: false, cooldownUntil: null});
         const failed = (await triggers.doc("failed").get()).get("done");
         expect(failed).toHaveLength(hasImage ? 2 : 1);
         expect((await invalid.get()).data()).toEqual({done: failed, cooldownUntil: null});
@@ -233,9 +234,10 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
       await fourth.set(loading);
       expect((await claimPendingAIMeal(fourth, "fourth", false, "unchecked", settings)).status).toBe("claimed");
       const updates = {isLoading: false, errors: [{code: "NO_FOOD_IN_TEXT"}]};
-      await finalizePendingAIMeal(fourth, "fourth", updates, "failed");
+      const activation = await finalizePendingAIMeal(fourth, "fourth", updates, "failed");
       const state = await invalid.get();
       const retryAtMillis = state.get("cooldownUntil").toMillis();
+      expect(activation).toEqual({finalized: true, cooldownUntil: state.get("cooldownUntil")});
       expect(state.get("done")).toHaveLength(4);
       expect(retryAtMillis).toBeGreaterThanOrEqual(now + 30 * 60_000);
       expect(retryAtMillis).toBeLessThanOrEqual(state.readTime.toMillis() + 30 * 60_000);
@@ -255,6 +257,40 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
       const next = user.collection("meals").doc(randomUUID());
       await next.set(loading);
       expect((await claimPendingAIMeal(next, "next", false, "unchecked", settings)).status).toBe("claimed");
+    } finally {
+      await firestore.recursiveDelete(user);
+    }
+  });
+
+  /** Apply all three server overrides together and preserve the deadline after a refresh */
+  it("uses the request settings when finalizing an invalid meal", async () => {
+    const settings = parseAISettings({
+      ai_meal_invalid_limit: 1,
+      ai_meal_invalid_window_minutes: 20,
+      ai_meal_invalid_cooldown_minutes: 45,
+    });
+    const user = firestore.collection("users").doc(randomUUID());
+    const invalid = user.collection("weeklyAIMealTriggers").doc("invalid");
+    const meal = user.collection("meals").doc(randomUUID());
+    const loading = {isLoading: true, metadata: {methodOfCreation: "ai"}, originalText: "xyz"};
+    try {
+      const now = (await invalid.get()).readTime.toMillis();
+      await invalid.set({done: [Timestamp.fromMillis(now - 17 * 60_000)], cooldownUntil: null});
+      await meal.set(loading);
+      expect((await claimPendingAIMeal(meal, "lease", false, "unchecked", settings)).status).toBe("claimed");
+      const updates = {isLoading: false, errors: [{code: "NO_FOOD_IN_TEXT"}]};
+      await finalizePendingAIMeal(meal, "lease", updates, "failed", settings);
+      const state = await invalid.get();
+      expect(state.get("done")).toHaveLength(2);
+      const retryAtMillis = state.get("cooldownUntil").toMillis();
+      expect(retryAtMillis).toBeGreaterThanOrEqual(now + 45 * 60_000);
+      expect(retryAtMillis).toBeLessThanOrEqual(state.readTime.toMillis() + 45 * 60_000);
+
+      const next = user.collection("meals").doc(randomUUID());
+      await next.set(loading);
+      expect(await claimPendingAIMeal(next, "next", false, "unchecked", DEFAULT_AI_SETTINGS)).toEqual({
+        status: "rate-limited", code: "INVALID_INPUT_COOLDOWN", retryAtMillis,
+      });
     } finally {
       await firestore.recursiveDelete(user);
     }
@@ -298,14 +334,14 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
       expect((await claimPendingAIMeal(successfulMeal, "success-lease", false, "unchecked", settings)).status).toBe("subscription-required");
       expect(await hasFreeAIMealAttempt(firestore, user.id, settings.ai_meal_free_weekly_limit)).toBe(true);
 
-      expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toBe(true);
-      expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toBe(false);
+      expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toEqual({finalized: true, cooldownUntil: null});
+      expect(await finalizePendingAIMeal(failedMeal, "failed-lease", {isLoading: false}, "failed")).toEqual({finalized: false, cooldownUntil: null});
       expect((await triggers.doc("failed").get()).data()).toEqual({done: [expect.any(Timestamp)]});
       expect((await triggers.doc("pending").get()).get("reservations")).toEqual([]);
       expect(await hasFreeAIMealAttempt(firestore, user.id, settings.ai_meal_free_weekly_limit)).toBe(true);
 
       expect((await claimPendingAIMeal(successfulMeal, "success-lease", false, "unchecked", settings)).status).toBe("claimed");
-      expect(await finalizePendingAIMeal(successfulMeal, "success-lease", {isLoading: false}, "successful")).toBe(true);
+      expect(await finalizePendingAIMeal(successfulMeal, "success-lease", {isLoading: false}, "successful")).toEqual({finalized: true, cooldownUntil: null});
       expect((await triggers.doc("invalid").get()).exists).toBe(false);
       const successful = await triggers.doc("successful").get();
       expect(successful.data()).toEqual({done: [expect.any(Timestamp)]});
@@ -330,7 +366,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
       expect((await claimPendingAIMeal(meal, "abandoned-lease", false, "unchecked", DEFAULT_AI_SETTINGS)).status).toBe("claimed");
       const claim = getAIMealGenerationClaimReference(meal);
       await meal.delete();
-      expect(await finalizePendingAIMeal(meal, "abandoned-lease", {isLoading: false}, "successful")).toBe(false);
+      expect(await finalizePendingAIMeal(meal, "abandoned-lease", {isLoading: false}, "successful")).toEqual({finalized: false, cooldownUntil: null});
       expect((await meal.get()).exists).toBe(false);
       expect((await claim.get()).exists).toBe(false);
       expect((await claim.parent.doc("failed").get()).get("done")).toHaveLength(1);
@@ -483,6 +519,22 @@ it("recognizes pending AI meals by nested creation metadata", () => {
 
 /** Covers the quota boundaries used by the meal claim transaction */
 describe("AI meal quota", () => {
+  /** Report whole remaining minutes without relying on the device clock */
+  it.each([[1, 1], [60_000, 1], [60_001, 2], [1_440_000, 24]])("rounds %i ms up to %i minutes", (wait, minutes) => {
+    vi.stubEnv("ERROR_AI_MEAL_RATE_LIMIT_EN", "Meal limit reached");
+    const now = vi.spyOn(Date, "now").mockReturnValue(1000000);
+    try {
+      const retryAtMillis = Date.now() + wait;
+      expect(invalidInputCooldownError(retryAtMillis, "en")).toMatchObject({
+        code: "resource-exhausted",
+        details: {reason: "rate-limited", code: "INVALID_INPUT_COOLDOWN", retryAtMillis, remainingMinutes: minutes},
+      });
+    } finally {
+      now.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
   /** Exclude the exact window boundary and preserve an active deadline across late results */
   it("starts a single cooldown for four attempts strictly newer than 15 minutes", () => {
     const now = Date.UTC(2026, 0, 5, 23);

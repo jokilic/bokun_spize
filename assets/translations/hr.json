@@ -81,6 +81,11 @@
     "recentLogs": "Nedavni zapisi",
     "nutritionalValues": "Nutritivne vrijednosti",
     "mealAddFailure": "Obrok nije moguće dodati",
+    "aiMealInvalidCooldown": {
+        "one": "Pokušaj ponovno za {} minutu.",
+        "few": "Pokušaj ponovno za {} minute.",
+        "other": "Pokušaj ponovno za {} minuta."
+    },
     "aiMealLimitReached": "Iskoristio si limit. Pokušaj u {}",
     "aiMealWeeklyLimitReached": "Iskoristio si tjedni limit, aktiviraj {}+",
     "mealUpdateFailure": "Promjene obroka nije moguće spremiti",
@@ -393,6 +398,8 @@
     "mealsListTileDescriptionLimitDetail": "Dodaj kraći opis obroka",
     "mealsListTileMissingInput": "Nedostaju podaci o obroku",
     "mealsListTileMissingInputDetail": "Opiši obrok detaljnije ili dodaj fotografiju",
+    "mealsListTileInvalidCooldown": "Pauzirano dodavanje AI obroka",
+    "mealsListTileInvalidCooldownDetail": "Hrana nije prepoznata u nekoliko posljednjih pokušaja",
     "mealsListTileRateLimit": "Previše zahtjeva",
     "mealsListTileRateLimitDetail": "Dosegnuto je ograničenje obroka",
     "forExample": "npr.",

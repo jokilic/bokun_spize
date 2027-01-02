@@ -81,6 +81,10 @@
     "recentLogs": "Recent logs",
     "nutritionalValues": "Nutritional values",
     "mealAddFailure": "Couldn't add the meal",
+    "aiMealInvalidCooldown": {
+        "one": "Try again in {} minute.",
+        "other": "Try again in {} minutes."
+    },
     "aiMealLimitReached": "Limit reached. Try at {}",
     "aiMealWeeklyLimitReached": "You've reached your weekly limit, activate {}+",
     "mealUpdateFailure": "Couldn't save the meal changes",
@@ -389,6 +393,8 @@
     "mealsListTileDescriptionLimitDetail": "Add a shorter meal description",
     "mealsListTileMissingInput": "Meal details missing",
     "mealsListTileMissingInputDetail": "Describe your meal in more detail or add a photo",
+    "mealsListTileInvalidCooldown": "AI meal creation paused",
+    "mealsListTileInvalidCooldownDetail": "Food wasn't recognized in several recent submissions",
     "mealsListTileRateLimit": "Too many requests",
     "mealsListTileRateLimitDetail": "Meal limit reached",
     "forExample": "e.g.",

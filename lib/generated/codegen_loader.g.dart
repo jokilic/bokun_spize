@@ -97,6 +97,10 @@ class CodegenLoader extends AssetLoader{
   "recentLogs": "Recent logs",
   "nutritionalValues": "Nutritional values",
   "mealAddFailure": "Couldn't add the meal",
+  "aiMealInvalidCooldown": {
+    "one": "We couldn't recognize food in several recent submissions. Please try again in {} minute.",
+    "other": "We couldn't recognize food in several recent submissions. Please try again in {} minutes."
+  },
   "aiMealLimitReached": "Limit reached. Try at {}",
   "aiMealWeeklyLimitReached": "You've reached your weekly limit, activate {}+",
   "mealUpdateFailure": "Couldn't save the meal changes",
@@ -405,6 +409,8 @@ class CodegenLoader extends AssetLoader{
   "mealsListTileDescriptionLimitDetail": "Add a shorter meal description",
   "mealsListTileMissingInput": "Meal details missing",
   "mealsListTileMissingInputDetail": "Describe your meal in more detail or add a photo",
+  "mealsListTileInvalidCooldown": "AI meal creation paused",
+  "mealsListTileInvalidCooldownDetail": "Food wasn’t recognized in several recent submissions",
   "mealsListTileRateLimit": "Too many requests",
   "mealsListTileRateLimitDetail": "Meal limit reached",
   "forExample": "e.g.",
@@ -522,6 +528,11 @@ static const Map<String,dynamic> _hr = {
   "recentLogs": "Nedavni zapisi",
   "nutritionalValues": "Nutritivne vrijednosti",
   "mealAddFailure": "Obrok nije moguće dodati",
+  "aiMealInvalidCooldown": {
+    "one": "Nismo uspjeli prepoznati hranu u nekoliko posljednjih pokušaja. Pokušaj ponovno za {} minutu.",
+    "few": "Nismo uspjeli prepoznati hranu u nekoliko posljednjih pokušaja. Pokušaj ponovno za {} minute.",
+    "other": "Nismo uspjeli prepoznati hranu u nekoliko posljednjih pokušaja. Pokušaj ponovno za {} minuta."
+  },
   "aiMealLimitReached": "Iskoristio si limit. Pokušaj u {}",
   "aiMealWeeklyLimitReached": "Iskoristio si tjedni limit, aktiviraj {}+",
   "mealUpdateFailure": "Promjene obroka nije moguće spremiti",
@@ -834,6 +845,8 @@ static const Map<String,dynamic> _hr = {
   "mealsListTileDescriptionLimitDetail": "Dodaj kraći opis obroka",
   "mealsListTileMissingInput": "Nedostaju podaci o obroku",
   "mealsListTileMissingInputDetail": "Opiši obrok detaljnije ili dodaj fotografiju",
+  "mealsListTileInvalidCooldown": "Pauzirano dodavanje obroka uz AI",
+  "mealsListTileInvalidCooldownDetail": "Hrana nije prepoznata u nekoliko posljednjih pokušaja",
   "mealsListTileRateLimit": "Previše zahtjeva",
   "mealsListTileRateLimitDetail": "Dosegnuto je ograničenje obroka",
   "forExample": "npr.",

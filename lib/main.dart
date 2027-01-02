@@ -38,6 +38,7 @@ class BokunSpizeInit extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EasyLocalization(
     useOnlyLangCode: true,
+    ignorePluralRules: false,
     supportedLocales: const [
       Locale('en'),
       Locale('hr'),

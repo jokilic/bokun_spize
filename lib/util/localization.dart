@@ -34,6 +34,7 @@ Future<Locale?> initializeLocalization() async {
 
     Localization.load(
       controller.locale,
+      ignorePluralRules: false,
       translations: controller.translations,
       fallbackTranslations: controller.fallbackTranslations,
     );
