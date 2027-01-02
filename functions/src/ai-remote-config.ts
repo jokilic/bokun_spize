@@ -8,7 +8,8 @@ export const WEEKLY_LIMIT_KEY = "ai_meal_free_weekly_limit";
 export const DEFAULT_AI_SETTINGS = {
   ai_meal_free_weekly_limit: 5,
   ai_meal_minute_limit: 3,
-  ai_meal_daily_limit: 25,
+  ai_meal_free_daily_limit: 10,
+  ai_meal_plus_daily_limit: 50,
   ai_meal_max_description_length: 2000,
   ai_meal_max_output_tokens: 4096,
   ai_daily_summary_max_output_tokens: 4096,
@@ -29,6 +30,12 @@ export function parseAISettings(values: Record<string, unknown>): AISettings {
     return number;
   }
 
+  const freeDailyLimit = integer("ai_meal_free_daily_limit", 10000);
+  const plusDailyLimit = integer("ai_meal_plus_daily_limit", 10000);
+  if (plusDailyLimit < freeDailyLimit) {
+    throw new Error("Plus daily limit must be at least the free daily limit");
+  }
+
   const lite = values.isUsingLiteModel ?? DEFAULT_AI_SETTINGS.isUsingLiteModel;
   if (typeof lite !== "boolean" && lite !== "true" && lite !== "false") {
     throw new Error("Invalid AI setting: isUsingLiteModel");
@@ -37,7 +44,8 @@ export function parseAISettings(values: Record<string, unknown>): AISettings {
   return {
     ai_meal_free_weekly_limit: integer("ai_meal_free_weekly_limit", 10000),
     ai_meal_minute_limit: integer("ai_meal_minute_limit", 10000),
-    ai_meal_daily_limit: integer("ai_meal_daily_limit", 10000),
+    ai_meal_free_daily_limit: freeDailyLimit,
+    ai_meal_plus_daily_limit: plusDailyLimit,
     ai_meal_max_description_length: integer("ai_meal_max_description_length", 50000),
     ai_meal_max_output_tokens: integer("ai_meal_max_output_tokens", 65536),
     ai_daily_summary_max_output_tokens: integer("ai_daily_summary_max_output_tokens", 65536),

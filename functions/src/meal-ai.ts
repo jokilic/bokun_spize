@@ -176,7 +176,7 @@ export type AIMealErrorCode =
   | "MISSING_INPUT"
   | "RATE_LIMIT";
 
-/** Subscription access is checked only when a request reaches the weekly limit */
+/** Subscription access is checked only when a request reaches a free daily or weekly limit */
 export type AIMealSubscriptionAccess = "unchecked" | "subscribed" | "free" | "unavailable";
 
 /** Uploaded image information persisted with a generated meal */
@@ -754,7 +754,8 @@ export function getAIMealQuota(
   settings: AISettings = DEFAULT_AI_SETTINGS,
 ): {
   retainedAttempts: Timestamp[];
-  retryAtMillis: number | null;
+  freeRetryAtMillis: number | null;
+  plusRetryAtMillis: number | null;
   weeklyLimitReached: boolean;
 } {
   const localDay = DateTime.fromMillis(nowMillis, { zone: DEFAULT_TIMEZONE }).startOf("day");
@@ -768,14 +769,20 @@ export function getAIMealQuota(
     .filter((attempt) => attempt > minuteCutoff)
     .sort((first, second) => first - second);
 
-  const { ai_meal_daily_limit: dailyLimit, ai_meal_minute_limit: minuteLimit } = settings;
-  const dailyRetry = dailyCount >= dailyLimit ? localDay.plus({ days: 1 }).toMillis() : 0;
-  const minuteLimitAttempt = recentAttemptMillis.at(-minuteLimit);
+  const minuteLimitAttempt = recentAttemptMillis.at(-settings.ai_meal_minute_limit);
   const minuteRetry = minuteLimitAttempt === undefined ?
     0 : minuteLimitAttempt + AI_MEAL_ROLLING_WINDOW_MS;
+
+  /** Respect both the rolling minute and the tier's Zagreb calendar day */
+  function retryAtMillis(dailyLimit: number): number | null {
+    const dailyRetry = dailyCount >= dailyLimit ? localDay.plus({ days: 1 }).toMillis() : 0;
+    return Math.max(dailyRetry, minuteRetry) || null;
+  }
+
   return {
     retainedAttempts,
-    retryAtMillis: Math.max(dailyRetry, minuteRetry) || null,
+    freeRetryAtMillis: retryAtMillis(settings.ai_meal_free_daily_limit),
+    plusRetryAtMillis: retryAtMillis(settings.ai_meal_plus_daily_limit),
     weeklyLimitReached: isAIMealWeeklyLimitReached(retainedAttempts, nowMillis, settings.ai_meal_free_weekly_limit),
   };
 }
@@ -866,33 +873,44 @@ export async function claimPendingAIMeal(
       ...pendingAttempts,
     ], settings);
 
-    if (quota.weeklyLimitReached && subscriptionAccess !== "subscribed") {
-      // Leave the request pending during verification and remove it if access is denied
-      if (subscriptionAccess !== "unchecked") {
+    // Verify access only when the tier changes the result or the retry time
+    const dailyLimitDiffers = quota.freeRetryAtMillis !== quota.plusRetryAtMillis;
+    if (quota.weeklyLimitReached || dailyLimitDiffers) {
+      if (subscriptionAccess === "unchecked") {
+        return { status: "subscription-required" };
+      }
+      if (subscriptionAccess === "unavailable") {
         await finishExpiredAIMealClaim(transaction, claimSnapshot);
         transaction.delete(mealReference);
+        return { status: "subscription-unavailable" };
       }
-      return { status: subscriptionAccess === "unavailable" ? "subscription-unavailable" : "subscription-required" };
     }
 
+    if (quota.weeklyLimitReached && subscriptionAccess === "free") {
+      await finishExpiredAIMealClaim(transaction, claimSnapshot);
+      transaction.delete(mealReference);
+      return { status: "subscription-required" };
+    }
+
+    const retryAtMillis = subscriptionAccess === "subscribed" ? quota.plusRetryAtMillis : quota.freeRetryAtMillis;
     const activeReservations = recentPending.filter((entry) =>
       entry.claimedAt.toMillis() + AI_MEAL_GENERATION_LEASE_DURATION_MS > nowMillis);
     const weeklySlotsReserved = subscriptionAccess !== "subscribed" && isAIMealWeeklyLimitReached([
       ...quota.retainedAttempts,
       ...activeReservations.map((entry) => entry.claimedAt),
     ], nowMillis, settings.ai_meal_free_weekly_limit);
-    if (quota.retryAtMillis === null && weeklySlotsReserved && subscriptionAccess === "unchecked") {
+    if (retryAtMillis === null && weeklySlotsReserved && subscriptionAccess === "unchecked") {
       // Subscribers can proceed while free slots are reserved by requests still running
       return { status: "subscription-required" };
     }
 
-    if (quota.retryAtMillis !== null || weeklySlotsReserved) {
+    if (retryAtMillis !== null || weeklySlotsReserved) {
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
       rejectPendingAIMeal(transaction, mealReference, "RATE_LIMIT");
 
       return {
         status: "rate-limited",
-        retryAtMillis: quota.retryAtMillis ?? nowMillis + AI_MEAL_ROLLING_WINDOW_MS,
+        retryAtMillis: retryAtMillis ?? nowMillis + AI_MEAL_ROLLING_WINDOW_MS,
       };
     }
 

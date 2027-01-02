@@ -150,6 +150,27 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
     await deleteApp(app);
   });
 
+  /** Verify subscription access at the daily boundary even with weekly slots left */
+  it.each([
+    {access: "free", expected: "rate-limited"},
+    {access: "subscribed", expected: "claimed"},
+    {access: "unavailable", expected: "subscription-unavailable"},
+  ] as const)("checks the daily limit with $access access", async ({access, expected}) => {
+    const user = firestore.collection("users").doc(randomUUID());
+    const triggers = user.collection("weeklyAIMealTriggers");
+    const meal = user.collection("meals").doc(randomUUID());
+    const settings = parseAISettings({ai_meal_free_daily_limit: 2});
+    await meal.set({isLoading: true, metadata: {methodOfCreation: "ai"}, originalText: "Rice"});
+    await triggers.doc("failed").set({done: [Timestamp.now()]});
+    await triggers.doc("pending").set({reservations: [{mealId: "other", claimedAt: Timestamp.now()}]});
+
+    const initial = await claimPendingAIMeal(meal, "lease", false, "unchecked", settings);
+    expect(initial.status).toBe("subscription-required");
+    expect((await claimPendingAIMeal(meal, "lease", false, access, settings)).status).toBe(expected);
+    const reservations = (await triggers.doc("pending").get()).data()?.reservations;
+    expect(reservations).toHaveLength(access === "subscribed" ? 2 : 1);
+  });
+
   /** Guard a replacement document against stale generation results */
   it("leaves a replacement meal untouched and blocks access during deletion", async () => {
     const user = firestore.collection("users").doc(randomUUID());
@@ -375,7 +396,8 @@ describe("AI meal quota", () => {
     const failed = [20_000, 10_000, 0].map((offset) => Timestamp.fromMillis(now - offset));
     expect(getAIMealQuota([], now, failed)).toEqual({
       retainedAttempts: [],
-      retryAtMillis: now + 40_000,
+      freeRetryAtMillis: now + 40_000,
+      plusRetryAtMillis: now + 40_000,
       weeklyLimitReached: false,
     });
   });
@@ -394,24 +416,28 @@ describe("AI meal quota", () => {
     const first = Date.UTC(2026, 0, 5, 14, 0, 30);
     const attempts = [first, first + 10_000, first + 20_000].map((time) => Timestamp.fromMillis(time));
 
-    expect(getAIMealQuota(attempts.slice(0, 2), first + 20_000).retryAtMillis).toBeNull();
-    expect(getAIMealQuota(attempts, first + 59_999).retryAtMillis).toBe(first + 60_000);
-    expect(getAIMealQuota(attempts, first + 60_000).retryAtMillis).toBeNull();
+    expect(getAIMealQuota(attempts.slice(0, 2), first + 20_000).freeRetryAtMillis).toBeNull();
+    expect(getAIMealQuota(attempts, first + 59_999).freeRetryAtMillis).toBe(first + 60_000);
+    expect(getAIMealQuota(attempts, first + 60_000).freeRetryAtMillis).toBeNull();
   });
 
-  /** Allows the 25th request and resets the daily count at Zagreb midnight */
-  it("enforces the Zagreb daily limit", () => {
+  /** Allow the last attempt for each tier and reset at Zagreb midnight */
+  it.each([
+    {limit: 10, retry: "freeRetryAtMillis"},
+    {limit: 50, retry: "plusRetryAtMillis"},
+  ] as const)("enforces the $limit attempt daily limit", ({limit, retry}) => {
     const midnight = Date.UTC(2026, 0, 5, 23);
     const attempts = Array.from(
-      {length: 25},
+      {length: limit},
       (_, index) => Timestamp.fromMillis(midnight - (index + 2) * 60_000),
     );
 
-    expect(getAIMealQuota(attempts.slice(1), midnight - 1).retryAtMillis).toBeNull();
-    expect(getAIMealQuota(attempts, midnight - 1).retryAtMillis).toBe(midnight);
+    expect(getAIMealQuota(attempts.slice(1), midnight - 1)[retry]).toBeNull();
+    expect(getAIMealQuota(attempts, midnight - 1)[retry]).toBe(midnight);
     expect(getAIMealQuota(attempts, midnight)).toEqual({
       retainedAttempts: attempts,
-      retryAtMillis: null,
+      freeRetryAtMillis: null,
+      plusRetryAtMillis: null,
       weeklyLimitReached: true,
     });
   });
@@ -423,10 +449,10 @@ describe("AI meal quota", () => {
   ])("resets the daily limit across the transition after %s", (startsAt, resetsAt) => {
     const start = Date.parse(startsAt);
     const reset = Date.parse(resetsAt);
-    const attempts = Array.from({length: 25}, (_, index) => Timestamp.fromMillis(start + index * 60_000));
+    const attempts = Array.from({length: 10}, (_, index) => Timestamp.fromMillis(start + index * 60_000));
 
-    expect(getAIMealQuota(attempts, reset - 1).retryAtMillis).toBe(reset);
-    expect(getAIMealQuota(attempts, reset).retryAtMillis).toBeNull();
+    expect(getAIMealQuota(attempts, reset - 1).freeRetryAtMillis).toBe(reset);
+    expect(getAIMealQuota(attempts, reset).freeRetryAtMillis).toBeNull();
   });
 
   /** Uses the later expiry when both limits apply across midnight */
@@ -435,18 +461,19 @@ describe("AI meal quota", () => {
     const recentAttempts = [midnight - 30_000, midnight - 20_000, midnight - 10_000]
       .map((time) => Timestamp.fromMillis(time));
     const earlierAttempts = Array.from(
-      {length: 22},
+      {length: 7},
       (_, index) => Timestamp.fromMillis(midnight - (index + 2) * 60_000),
     );
     const attempts = [...earlierAttempts, ...recentAttempts];
 
-    expect(getAIMealQuota(attempts, midnight - 1).retryAtMillis).toBe(midnight + 30_000);
+    expect(getAIMealQuota(attempts, midnight - 1).freeRetryAtMillis).toBe(midnight + 30_000);
     expect(getAIMealQuota(attempts, midnight)).toEqual({
       retainedAttempts: attempts,
-      retryAtMillis: midnight + 30_000,
+      freeRetryAtMillis: midnight + 30_000,
+      plusRetryAtMillis: midnight + 30_000,
       weeklyLimitReached: true,
     });
-    expect(getAIMealQuota(attempts, midnight + 30_000).retryAtMillis).toBeNull();
+    expect(getAIMealQuota(attempts, midnight + 30_000).freeRetryAtMillis).toBeNull();
   });
 
   /** Resets the free allowance Monday at midnight and counts Sunday attempts only for the rolling limit */
@@ -464,7 +491,8 @@ describe("AI meal quota", () => {
     expect(getAIMealQuota(attempts, nextMonday - 1).weeklyLimitReached).toBe(true);
     expect(getAIMealQuota(attempts, nextMonday)).toEqual({
       retainedAttempts: [attempts[4]],
-      retryAtMillis: null,
+      freeRetryAtMillis: null,
+      plusRetryAtMillis: null,
       weeklyLimitReached: false,
     });
 
@@ -472,7 +500,8 @@ describe("AI meal quota", () => {
       .map((offset) => Timestamp.fromMillis(nextMonday - offset));
     expect(getAIMealQuota(recentAttempts, nextMonday)).toEqual({
       retainedAttempts: recentAttempts,
-      retryAtMillis: nextMonday + 30_000,
+      freeRetryAtMillis: nextMonday + 30_000,
+      plusRetryAtMillis: nextMonday + 30_000,
       weeklyLimitReached: false,
     });
   });

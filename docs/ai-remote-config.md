@@ -15,11 +15,14 @@ Publish these global parameters in the **Server** template. Numeric values must 
 | Parameter | Type | Behavior |
 | --- | --- | --- |
 | `ai_meal_minute_limit` | Number | Attempts in a rolling 60 seconds, 1–10,000 |
-| `ai_meal_daily_limit` | Number | Attempts per Zagreb calendar day, 1–10,000 |
+| `ai_meal_free_daily_limit` | Number | Free attempts per Zagreb calendar day, 1–10,000 (default 10) |
+| `ai_meal_plus_daily_limit` | Number | Plus attempts per Zagreb calendar day, 1–10,000 (default 50) |
 | `ai_meal_max_description_length` | Number | Trimmed description length, 1–50,000 UTF-16 code units |
 | `ai_meal_max_output_tokens` | Number | Output token budget per meal model attempt, 1–65,536 |
 | `ai_daily_summary_max_output_tokens` | Number | Output token budget per daily summary model attempt, 1–65,536 |
 | `isUsingLiteModel` | Boolean | Defaults to `false` for `gemini-3.8-flash`. Set to `true` for `gemini-3.5-flash-lite` |
+
+Daily limits count successful, failed and pending attempts. Both tiers reset at midnight in Europe/Zagreb. The Plus limit must be at least the free limit. The backend verifies subscription access when a free daily or weekly limit affects the request.
 
 The [selected model](../functions/src/ai-config.ts) handles meals and daily summaries for all accounts. HTTP 408, 429, 500, 502, 503 and 504 trigger one retry after one second on the same model. Food rejections, invalid responses and other errors end the request immediately.
 

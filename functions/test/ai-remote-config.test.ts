@@ -12,7 +12,9 @@ describe("AI server parameters", () => {
   /** Invalid parameters must not silently relax the limits */
   it.each([
     {ai_meal_free_weekly_limit: "0"},
-    {ai_meal_daily_limit: "-1"},
+    {ai_meal_free_daily_limit: "-1"},
+    {ai_meal_plus_daily_limit: "10001"},
+    {ai_meal_free_daily_limit: "20", ai_meal_plus_daily_limit: "19"},
     {ai_meal_minute_limit: "1.5"},
     {ai_meal_max_description_length: "50001"},
     {ai_meal_max_output_tokens: "0"},
@@ -28,13 +30,13 @@ describe("AI server parameters", () => {
     const settings = parseAISettings({
       ai_meal_max_description_length: "3",
       ai_meal_minute_limit: "1",
-      ai_meal_daily_limit: "2",
+      ai_meal_free_daily_limit: "2",
     });
     const now = Date.UTC(2026, 0, 7, 12);
     const recent = Timestamp.fromMillis(now - 1000);
     const older = Timestamp.fromMillis(now - 120000);
-    expect(getAIMealQuota([], now, [recent], settings).retryAtMillis).toBe(now + 59000);
-    expect(getAIMealQuota([older], now, [recent], settings).retryAtMillis).toBe(Date.UTC(2026, 0, 7, 23));
+    expect(getAIMealQuota([], now, [recent], settings).freeRetryAtMillis).toBe(now + 59000);
+    expect(getAIMealQuota([older], now, [recent], settings).freeRetryAtMillis).toBe(Date.UTC(2026, 0, 7, 23));
     expect(() => buildMealContentParts({
       text: "rice", imageBase64: null, imageContentType: null,
     }, settings.ai_meal_max_description_length)).toThrow();
@@ -70,6 +72,8 @@ describe("direct Remote Config reads", () => {
     template.set({etag: "test", conditions: [], parameters: {
       isUsingLiteModel: {defaultValue: {value: "true"}},
       ai_meal_free_weekly_limit: {defaultValue: {value: "999"}},
+      ai_meal_free_daily_limit: {defaultValue: {value: "12"}},
+      ai_meal_plus_daily_limit: {defaultValue: {value: "60"}},
       ai_meal_minute_limit: {defaultValue: {value: "2"}},
       ai_meal_max_output_tokens: {defaultValue: {value: "2048"}},
       ai_daily_summary_max_output_tokens: {defaultValue: {value: "1024"}},
@@ -79,6 +83,8 @@ describe("direct Remote Config reads", () => {
       expect(await fetchServerSettings(remote)).toEqual({
         ...DEFAULT_AI_SETTINGS,
         isUsingLiteModel: true,
+        ai_meal_free_daily_limit: 12,
+        ai_meal_plus_daily_limit: 60,
         ai_meal_minute_limit: 2,
         ai_meal_max_output_tokens: 2048,
         ai_daily_summary_max_output_tokens: 1024,

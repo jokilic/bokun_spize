@@ -193,7 +193,7 @@ export const syncRevenueCatSubscription = onRequest(
   },
 );
 
-/** Checks subscription access after the free weekly allowance is exhausted */
+/** Checks subscription access when a free daily or weekly limit is reached */
 export async function verifyAIMealSubscriptionAccess(userId: string): Promise<"subscribed" | "free" | "unavailable"> {
   try {
     const hasAccess = await hasAIMealSubscriptionAccess(getFirestore(), userId, {
