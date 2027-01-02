@@ -13,6 +13,7 @@ import {
   generateMeal,
   getAIMealGenerationClaimReference,
   getAIMealQuota,
+  getInvalidAIMealState,
   hasFreeAIMealAttempt,
   isPendingAIMeal,
   MEAL_TYPES,
@@ -205,6 +206,55 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
         expect(failed).toHaveLength(hasImage ? 2 : 1);
         expect((await invalid.get()).data()).toEqual({done: failed, cooldownUntil: null});
       }
+    } finally {
+      await firestore.recursiveDelete(user);
+    }
+  });
+
+  /** Verify that success preserves history and blocked retries leave all counters unchanged */
+  it("blocks both tiers after the fourth rejection and releases them at expiry", async () => {
+    const user = firestore.collection("users").doc(randomUUID());
+    const triggers = user.collection("weeklyAIMealTriggers");
+    const invalid = triggers.doc("invalid");
+    const loading = {isLoading: true, originalText: "xyz", metadata: {methodOfCreation: "ai"}};
+    const settings = DEFAULT_AI_SETTINGS;
+    try {
+      const now = (await invalid.get()).readTime.toMillis();
+      const history = [10, 8, 3].map((minutes) => Timestamp.fromMillis(now - minutes * 60_000));
+      await invalid.set({done: history, cooldownUntil: null});
+      await triggers.doc("failed").set({done: history});
+      const success = user.collection("meals").doc(randomUUID());
+      await success.set(loading);
+      expect((await claimPendingAIMeal(success, "success", false, "unchecked", settings)).status).toBe("claimed");
+      await finalizePendingAIMeal(success, "success", {isLoading: false}, "successful");
+      expect((await invalid.get()).data()).toEqual({done: history, cooldownUntil: null});
+
+      const fourth = user.collection("meals").doc(randomUUID());
+      await fourth.set(loading);
+      expect((await claimPendingAIMeal(fourth, "fourth", false, "unchecked", settings)).status).toBe("claimed");
+      const updates = {isLoading: false, errors: [{code: "NO_FOOD_IN_TEXT"}]};
+      await finalizePendingAIMeal(fourth, "fourth", updates, "failed");
+      const state = await invalid.get();
+      const retryAtMillis = state.get("cooldownUntil").toMillis();
+      expect(state.get("done")).toHaveLength(4);
+      expect(retryAtMillis).toBeGreaterThanOrEqual(now + 30 * 60_000);
+      expect(retryAtMillis).toBeLessThanOrEqual(state.readTime.toMillis() + 30 * 60_000);
+
+      const before = (await triggers.get()).docs.map((doc) => doc.data());
+      for (const access of ["unchecked", "free", "subscribed"] as const) {
+        const blocked = user.collection("meals").doc(randomUUID());
+        await blocked.set(loading);
+        expect(await claimPendingAIMeal(blocked, "blocked", false, access, settings)).toEqual({
+          status: "rate-limited", code: "INVALID_INPUT_COOLDOWN", retryAtMillis,
+        });
+        expect((await blocked.get()).get("errors")).toEqual([{code: "INVALID_INPUT_COOLDOWN"}]);
+      }
+      expect((await triggers.get()).docs.map((doc) => doc.data())).toEqual(before);
+
+      await invalid.update({cooldownUntil: state.readTime});
+      const next = user.collection("meals").doc(randomUUID());
+      await next.set(loading);
+      expect((await claimPendingAIMeal(next, "next", false, "unchecked", settings)).status).toBe("claimed");
     } finally {
       await firestore.recursiveDelete(user);
     }
@@ -433,6 +483,19 @@ it("recognizes pending AI meals by nested creation metadata", () => {
 
 /** Covers the quota boundaries used by the meal claim transaction */
 describe("AI meal quota", () => {
+  /** Exclude the exact window boundary and preserve an active deadline across late results */
+  it("starts a single cooldown for four attempts strictly newer than 15 minutes", () => {
+    const now = Date.UTC(2026, 0, 5, 23);
+    const latest = Timestamp.fromMillis(now);
+    const history = [15, 10, 5].map((minutes) => Timestamp.fromMillis(now - minutes * 60_000));
+    const third = getInvalidAIMealState(history, latest, null, now);
+    expect(third.cooldownUntil).toBeNull();
+    const active = getInvalidAIMealState(third.done, Timestamp.fromMillis(now - 1), null, now);
+    expect(active.cooldownUntil).toEqual(Timestamp.fromMillis(now + 30 * 60_000));
+    const later = getInvalidAIMealState(active.done, latest, active.cooldownUntil, now + 1000);
+    expect(later.cooldownUntil).toEqual(active.cooldownUntil);
+  });
+
   /** Keeps failed generation attempts in the rate limits and out of the free allowance */
   it("counts only successful generations toward the weekly allowance", () => {
     const now = Date.UTC(2026, 0, 8, 12);

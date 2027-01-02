@@ -10,7 +10,9 @@ Firestore tracks usage and pending requests. Only successful meals consume the w
 
 ## Invalid submissions
 
-The backend creates `users/{uid}/weeklyAIMealTriggers/invalid` on the first `NO_FOOD_IN_IMAGE` or `NO_FOOD_IN_TEXT` result. Each rejection adds the same server claim timestamp to `failed.done` and `invalid.done` in one transaction. Only `failed` contributes these attempts to rate limits. Each invalid write removes timestamps at least 15 minutes old and preserves `cooldownUntil`, which starts as `null`. Clients cannot read or write this document.
+The backend creates `users/{uid}/weeklyAIMealTriggers/invalid` on the first `NO_FOOD_IN_IMAGE` or `NO_FOOD_IN_TEXT` result. Each rejection adds the same server claim timestamp to `failed.done` and `invalid.done` in one transaction. Only `failed` contributes these attempts to rate limits. Each invalid write removes timestamps at least 15 minutes old and leaves successful submissions out of this history. Clients cannot read or write this document.
+
+The fourth invalid submission within 15 minutes sets `cooldownUntil` to 30 minutes after the server records the rejection. Until then, both free and Plus requests receive `INVALID_INPUT_COOLDOWN` with the original retry time. Blocked requests consume no attempts. In-flight results cannot extend the cooldown. The deadline applies across day and week boundaries and expires without a scheduled cleanup.
 
 ## Server settings
 

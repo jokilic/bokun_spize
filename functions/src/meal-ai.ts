@@ -164,7 +164,7 @@ export type AIMealGenerationClaim =
   | { status: "invalid-input" }
   | { status: "subscription-required" }
   | { status: "subscription-unavailable" }
-  | { status: "rate-limited"; retryAtMillis: number };
+  | { status: "rate-limited"; retryAtMillis: number; code: "RATE_LIMIT" | "INVALID_INPUT_COOLDOWN" };
 
 /** Error codes persisted on a meal for the app to display */
 export type AIMealErrorCode =
@@ -174,6 +174,7 @@ export type AIMealErrorCode =
   | "IMAGE_UPLOAD"
   | "DESCRIPTION_LIMIT"
   | "MISSING_INPUT"
+  | "INVALID_INPUT_COOLDOWN"
   | "RATE_LIMIT";
 
 /** Subscription access is checked only when a request reaches a free daily or weekly limit */
@@ -226,6 +227,10 @@ export const AI_MEAL_INVALID_DOCUMENT_ID = "invalid";
 
 /** Retain recent no-food attempts across Zagreb day and week boundaries */
 export const AI_MEAL_INVALID_WINDOW_MS = 15 * 60 * 1000;
+
+/** The fourth invalid submission starts a cooldown for either tier */
+export const AI_MEAL_INVALID_LIMIT = 3;
+export const AI_MEAL_INVALID_COOLDOWN_MS = 30 * 60 * 1000;
 
 /** Holds a free slot while a request is running without consuming the allowance */
 export type AIMealReservation = { mealId: string; claimedAt: Timestamp };
@@ -821,6 +826,7 @@ export async function claimPendingAIMeal(
   const userReference = claimReference.parent.parent!;
   const successfulReference = claimReference.parent.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
   const failedReference = claimReference.parent.doc(AI_MEAL_FAILED_DOCUMENT_ID);
+  const invalidReference = claimReference.parent.doc(AI_MEAL_INVALID_DOCUMENT_ID);
   const pendingReference = claimReference.parent.doc(AI_MEAL_PENDING_DOCUMENT_ID);
   const deletionReference = mealReference.firestore.collection(ACCOUNT_DELETION_JOBS).doc(userReference.id);
 
@@ -858,6 +864,19 @@ export async function claimPendingAIMeal(
       await finishExpiredAIMealClaim(transaction, claimSnapshot);
       rejectPendingAIMeal(transaction, mealReference, "DESCRIPTION_LIMIT");
       return { status: "invalid-input" };
+    }
+
+    // Check the persisted deadline before reserving capacity or verifying access
+    const invalid = await transaction.get(invalidReference);
+    const cooldownUntil = invalid.get("cooldownUntil");
+    if (cooldownUntil instanceof Timestamp && cooldownUntil.toMillis() > invalid.readTime.toMillis()) {
+      await finishExpiredAIMealClaim(transaction, claimSnapshot);
+      rejectPendingAIMeal(transaction, mealReference, "INVALID_INPUT_COOLDOWN");
+      return {
+        status: "rate-limited",
+        code: "INVALID_INPUT_COOLDOWN",
+        retryAtMillis: cooldownUntil.toMillis(),
+      };
     }
 
     const [successful, failed, pending] = await Promise.all([
@@ -914,6 +933,7 @@ export async function claimPendingAIMeal(
 
       return {
         status: "rate-limited",
+        code: "RATE_LIMIT",
         retryAtMillis: retryAtMillis ?? nowMillis + AI_MEAL_ROLLING_WINDOW_MS,
       };
     }
@@ -961,6 +981,25 @@ export function rejectPendingAIMeal(
   });
 }
 
+/** Count recent submissions and keep the original deadline for overlapping generations */
+export function getInvalidAIMealState(
+  history: Timestamp[],
+  claimedAt: Timestamp,
+  cooldownUntil: Timestamp | null,
+  nowMillis: number,
+): { done: Timestamp[]; cooldownUntil: Timestamp | null } {
+  const cutoff = nowMillis - AI_MEAL_INVALID_WINDOW_MS;
+  const done = [...history, claimedAt].filter((attempt) => attempt.toMillis() > cutoff);
+  if (cooldownUntil && cooldownUntil.toMillis() > nowMillis) {
+    return { done, cooldownUntil };
+  }
+  return {
+    done,
+    cooldownUntil: done.length > AI_MEAL_INVALID_LIMIT ?
+      Timestamp.fromMillis(nowMillis + AI_MEAL_INVALID_COOLDOWN_MS) : null,
+  };
+}
+
 /** Moves a claimed attempt to its outcome and releases the reservation in the same transaction */
 export async function recordAIMealOutcome(
   transaction: Transaction,
@@ -980,12 +1019,12 @@ export async function recordAIMealOutcome(
   const reservations: AIMealReservation[] = pending.data()?.reservations ?? [];
 
   if (invalid) {
-    const history: Timestamp[] = invalid.get("done") ?? [];
-    const cutoff = invalid.readTime.toMillis() - AI_MEAL_INVALID_WINDOW_MS;
-    transaction.set(invalidReference, {
-      done: [...history, claimedAt].filter((attempt) => attempt.toMillis() > cutoff),
-      cooldownUntil: invalid.get("cooldownUntil") ?? null,
-    });
+    transaction.set(invalidReference, getInvalidAIMealState(
+      invalid.get("done") ?? [],
+      claimedAt,
+      invalid.get("cooldownUntil") ?? null,
+      invalid.readTime.toMillis(),
+    ));
   }
 
   transaction.set(outcomeReference, {
@@ -1166,6 +1205,7 @@ export async function processCallableAIMeal(
     const language = input.languageCode === "hr" ? "HR" : "EN";
     const message = getBackendErrorMessage(`ERROR_AI_MEAL_RATE_LIMIT_${language}`);
     throw new HttpsError("resource-exhausted", message, {
+      code: claim.code,
       retryAtMillis: claim.retryAtMillis,
       reason: claim.status,
     });

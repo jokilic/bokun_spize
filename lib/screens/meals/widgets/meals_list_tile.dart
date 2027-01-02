@@ -469,7 +469,7 @@ class MealsListTile extends StatelessWidget {
         'mealsListTileMissingInput',
         'mealsListTileMissingInputDetail',
       ),
-      MealErrorType.rateLimit => (
+      MealErrorType.rateLimit || MealErrorType.invalidInputCooldown => (
         PhosphorIconsBold.clockCountdown,
         'mealsListTileRateLimit',
         'mealsListTileRateLimitDetail',

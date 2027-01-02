@@ -34,6 +34,7 @@ enum MealErrorType {
   imageUpload('IMAGE_UPLOAD'),
   descriptionLimit('DESCRIPTION_LIMIT'),
   missingInput('MISSING_INPUT'),
+  invalidInputCooldown('INVALID_INPUT_COOLDOWN'),
   rateLimit('RATE_LIMIT');
 
   final String code;
