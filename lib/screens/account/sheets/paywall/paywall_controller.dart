@@ -101,6 +101,9 @@ class PaywallController extends ValueNotifier<PaywallState> {
   /// GETTERS
   ///
 
+  /// Whether the active Plus entitlement was granted through RevenueCat
+  bool get isPromotional => subscriptions.value.plus?.store == Store.promotional;
+
   /// Ignore taps and pending results from an earlier account
   bool isCurrentSubscriber(int revision) => !isDisposed && revision == subscriptions.accountRevision && subscriptions.currentStatus == SubscriptionStatus.subscribed;
 

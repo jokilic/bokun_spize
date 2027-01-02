@@ -172,6 +172,69 @@ class PaywallSheetState extends State<PaywallSheet> {
     );
   }
 
+  /// Keep the single-month offer wording separate from numeric forms such as 21 months
+  TextSpan discountDuration(int months, String languageCode) {
+    if (months == 1) {
+      return discountText(
+        'paywallFirstMonth'.tr(),
+        'paywallFirstMonthPhrase'.tr(),
+      );
+    }
+
+    final key = Intl.pluralLogic(
+      months,
+      locale: languageCode,
+      one: 'paywallFirstMonthsOne',
+      few: 'paywallFirstMonthsFew',
+      other: 'paywallFirstMonths',
+    );
+
+    return discountText(
+      key.tr(),
+      '${key}Phrase'.tr(
+        args: [months.toString()],
+      ),
+    );
+  }
+
+  /// Display the promotional text
+  Widget promotionalDetails({
+    required String emoji,
+    required String text,
+  }) => Column(
+    children: [
+      ///
+      /// EMOJI
+      ///
+      if (emoji.isNotEmpty) ...[
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            emoji,
+            style: const TextStyle(
+              inherit: false,
+              fontSize: 40,
+            ),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+
+      ///
+      /// TITLE
+      ///
+      Text(
+        text,
+        style: context.textStyles.mainButton.copyWith(
+          color: context.colors.protein,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    ],
+  );
+
   /// Display the store price and its billing period above the unlock button
   Widget priceDetails(
     BuildContext context, {
@@ -199,31 +262,6 @@ class PaywallSheetState extends State<PaywallSheet> {
       ),
     ],
   );
-
-  /// Keep the single-month offer wording separate from numeric forms such as 21 months
-  TextSpan discountDuration(int months, String languageCode) {
-    if (months == 1) {
-      return discountText(
-        'paywallFirstMonth'.tr(),
-        'paywallFirstMonthPhrase'.tr(),
-      );
-    }
-
-    final key = Intl.pluralLogic(
-      months,
-      locale: languageCode,
-      one: 'paywallFirstMonthsOne',
-      few: 'paywallFirstMonthsFew',
-      other: 'paywallFirstMonths',
-    );
-
-    return discountText(
-      key.tr(),
-      '${key}Phrase'.tr(
-        args: [months.toString()],
-      ),
-    );
-  }
 
   /// Show available campaign metadata above either price
   Widget offerDetails(
@@ -354,6 +392,7 @@ class PaywallSheetState extends State<PaywallSheet> {
 
     final isSubscribed = subscriptionStatus == SubscriptionStatus.subscribed;
     final isFree = subscriptionStatus == SubscriptionStatus.free;
+    final isPromotional = controller.isPromotional;
 
     final billingDate = plus?.formattedBillingDate(
       locale: context.locale.languageCode,
@@ -378,7 +417,7 @@ class PaywallSheetState extends State<PaywallSheet> {
 
     final buttonColor = canRetry ? context.colors.delete : context.colors.protein;
 
-    final actionDisabled = state.isBillingInProgress || (isFree && isPackageLoading);
+    final actionDisabled = state.isBillingInProgress || (isFree && isPackageLoading) || isPromotional;
 
     // Let each translation position the tappable store name and its surrounding spaces
     final store = defaultTargetPlatform == TargetPlatform.iOS ? 'appStore'.tr() : 'googlePlay'.tr();
@@ -624,45 +663,58 @@ class PaywallSheetState extends State<PaywallSheet> {
                               ],
                               child: animatePackageLoading(
                                 isLoading: isFree && isPackageLoading,
-                                child: ElevatedButton(
-                                  onPressed: actionDisabled
-                                      ? null
-                                      : canRetry
-                                      ? () => withLightImpact(
-                                          () => controller.loadPackage(
-                                            retry: true,
+                                child:
+                                    ///
+                                    /// PROMOTIONAL TEXT
+                                    ///
+                                    isPromotional
+                                    ? promotionalDetails(
+                                        emoji: '🎁',
+                                        text: 'paywallPromotionalSubscription'.tr(),
+                                      )
+                                    :
+                                      ///
+                                      /// BUTTON
+                                      ///
+                                      ElevatedButton(
+                                        onPressed: actionDisabled
+                                            ? null
+                                            : canRetry
+                                            ? () => withLightImpact(
+                                                () => controller.loadPackage(
+                                                  retry: true,
+                                                ),
+                                              )
+                                            : () => handleBillingAction(
+                                                context,
+                                                action: isSubscribed
+                                                    ? () => controller.openManagement(
+                                                        revision: accountRevision,
+                                                      )
+                                                    : controller.purchasePackage,
+                                              ),
+                                        style: ElevatedButton.styleFrom(
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(32),
                                           ),
-                                        )
-                                      : () => handleBillingAction(
-                                          context,
-                                          action: isSubscribed
-                                              ? () => controller.openManagement(
-                                                  revision: accountRevision,
-                                                )
-                                              : controller.purchasePackage,
+                                          textStyle: context.textStyles.mainButton,
+                                          padding: const EdgeInsets.all(20),
+                                          backgroundColor: buttonColor,
+                                          foregroundColor: context.colors.buttonText,
+                                          disabledBackgroundColor: buttonColor.withValues(alpha: 0.25),
+                                          disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
                                         ),
-                                  style: ElevatedButton.styleFrom(
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(32),
-                                    ),
-                                    textStyle: context.textStyles.mainButton,
-                                    padding: const EdgeInsets.all(20),
-                                    backgroundColor: buttonColor,
-                                    foregroundColor: context.colors.buttonText,
-                                    disabledBackgroundColor: buttonColor.withValues(alpha: 0.25),
-                                    disabledForegroundColor: context.colors.buttonText.withValues(alpha: 0.75),
-                                  ),
-                                  child: Text(
-                                    isSubscribed
-                                        ? 'paywallManage'.tr()
-                                        : getButtonText(
-                                            offer: offer,
-                                            packageStatus: packageStatus,
-                                          ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
+                                        child: Text(
+                                          isSubscribed
+                                              ? 'paywallManage'.tr()
+                                              : getButtonText(
+                                                  offer: offer,
+                                                  packageStatus: packageStatus,
+                                                ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
                               ),
                             ),
                           ),

@@ -1073,6 +1073,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.0"
+  particles_flutter:
+    dependency: "direct main"
+    description:
+      name: particles_flutter
+      sha256: "6f5b74b7ecaa36844ae41d7ca5b0fe62cff72ac5c5add99234925398a7b3c24c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.6.0"
   path:
     dependency: transitive
     description:
