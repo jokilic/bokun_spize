@@ -55,13 +55,17 @@ describe.skipIf(!host || !project)("Firebase client permissions", () => {
 
   /** Verify owner-readable quota and server-only delivery state */
   it("protects quotas, dispatches and scheduling fields", async () => {
+    const invalid = `${profile}/weeklyAIMealTriggers/invalid`;
     const quota = `${profile}/weeklyAIMealTriggers/successful`;
     const dispatch = `${profile}/notificationDispatches/test`;
     const settings = `${profile}/notificationSettings/preferences`;
+    await db.doc(invalid).set({done: [], cooldownUntil: null});
     await db.doc(quota).set({done: []});
     await db.doc(dispatch).set({status: "reserved"});
     await db.doc(settings).set({timezone: "UTC", locale: "en", weighReminderEnabled: false,
       dailySummaryEnabled: true, announcementsEnabled: true});
+    expect(await request(invalid)).toBe(403);
+    expect(await request(invalid, "DELETE")).toBe(403);
     expect(await request(quota)).toBe(200);
     expect(await request(quota, "DELETE")).toBe(403);
     expect(await request(dispatch, "DELETE")).toBe(403);

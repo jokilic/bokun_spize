@@ -186,6 +186,48 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
     expect(await hasFreeAIMealAttempt(firestore, user.id, DEFAULT_AI_SETTINGS.ai_meal_free_weekly_limit)).toBe(false);
   });
 
+  /** Track each no-food rejection once while retaining the original quota timestamp */
+  it("records invalid text and photos without counting either attempt twice", async () => {
+    const user = firestore.collection("users").doc(randomUUID());
+    const triggers = user.collection("weeklyAIMealTriggers");
+    const invalid = triggers.doc("invalid");
+    try {
+      for (const code of ["NO_FOOD_IN_TEXT", "NO_FOOD_IN_IMAGE"]) {
+        const meal = user.collection("meals").doc(randomUUID());
+        const hasImage = code === "NO_FOOD_IN_IMAGE";
+        await meal.set({isLoading: true, metadata: {methodOfCreation: "ai"}, originalText: hasImage ? "" : "xyz"});
+        const claim = await claimPendingAIMeal(meal, code, hasImage, "unchecked", DEFAULT_AI_SETTINGS);
+        expect(claim.status).toBe("claimed");
+        const updates = {isLoading: false, errors: [{code}]};
+        expect(await finalizePendingAIMeal(meal, code, updates, "failed")).toBe(true);
+        expect(await finalizePendingAIMeal(meal, code, updates, "failed")).toBe(false);
+        const failed = (await triggers.doc("failed").get()).get("done");
+        expect(failed).toHaveLength(hasImage ? 2 : 1);
+        expect((await invalid.get()).data()).toEqual({done: failed, cooldownUntil: null});
+      }
+    } finally {
+      await firestore.recursiveDelete(user);
+    }
+  });
+
+  /** Keep the rolling history bounded and preserve an existing cooldown */
+  it("removes stale invalid attempts without resetting cooldownUntil", async () => {
+    const user = firestore.collection("users").doc(randomUUID());
+    const meal = user.collection("meals").doc(randomUUID());
+    const invalid = user.collection("weeklyAIMealTriggers").doc("invalid");
+    try {
+      await meal.set({isLoading: true, metadata: {methodOfCreation: "ai"}, originalText: "xyz"});
+      await claimPendingAIMeal(meal, "lease", false, "unchecked", DEFAULT_AI_SETTINGS);
+      const cooldownUntil = Timestamp.fromMillis(Date.now() + 60_000);
+      await invalid.set({done: [Timestamp.fromMillis(Date.now() - 16 * 60_000)], cooldownUntil});
+      const updates = {isLoading: false, errors: [{code: "NO_FOOD_IN_TEXT"}]};
+      await finalizePendingAIMeal(meal, "lease", updates, "failed");
+      expect((await invalid.get()).data()).toEqual({done: [expect.any(Timestamp)], cooldownUntil});
+    } finally {
+      await firestore.recursiveDelete(user);
+    }
+  });
+
   /** Stores each outcome once and leaves failed attempts out of the weekly allowance */
   it("moves a reserved attempt to the matching outcome document", async () => {
     const settings = parseAISettings({ai_meal_free_weekly_limit: 1});
@@ -214,6 +256,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("AI meal outc
 
       expect((await claimPendingAIMeal(successfulMeal, "success-lease", false, "unchecked", settings)).status).toBe("claimed");
       expect(await finalizePendingAIMeal(successfulMeal, "success-lease", {isLoading: false}, "successful")).toBe(true);
+      expect((await triggers.doc("invalid").get()).exists).toBe(false);
       const successful = await triggers.doc("successful").get();
       expect(successful.data()).toEqual({done: [expect.any(Timestamp)]});
       expect((await triggers.doc("pending").get()).get("reservations")).toEqual([]);

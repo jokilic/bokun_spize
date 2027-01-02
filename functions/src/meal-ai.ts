@@ -222,6 +222,10 @@ export const WEEKLY_AI_MEAL_TRIGGERS_COLLECTION = "weeklyAIMealTriggers";
 export const AI_MEAL_PENDING_DOCUMENT_ID = "pending";
 export const AI_MEAL_SUCCESSFUL_DOCUMENT_ID = "successful";
 export const AI_MEAL_FAILED_DOCUMENT_ID = "failed";
+export const AI_MEAL_INVALID_DOCUMENT_ID = "invalid";
+
+/** Retain recent no-food attempts across Zagreb day and week boundaries */
+export const AI_MEAL_INVALID_WINDOW_MS = 15 * 60 * 1000;
 
 /** Holds a free slot while a request is running without consuming the allowance */
 export type AIMealReservation = { mealId: string; claimedAt: Timestamp };
@@ -962,15 +966,27 @@ export async function recordAIMealOutcome(
   transaction: Transaction,
   claimReference: DocumentReference<DocumentData>,
   claimedAt: Timestamp,
-  outcome: "successful" | "failed",
+  outcome: "successful" | "failed" | "invalid",
 ): Promise<void> {
-  const outcomeReference = claimReference.parent.doc(outcome);
+  // Invalid submissions remain failed attempts for the minute and daily limits
+  const outcomeReference = claimReference.parent.doc(outcome === "invalid" ? AI_MEAL_FAILED_DOCUMENT_ID : outcome);
+  const invalidReference = claimReference.parent.doc(AI_MEAL_INVALID_DOCUMENT_ID);
   const pendingReference = claimReference.parent.doc(AI_MEAL_PENDING_DOCUMENT_ID);
-  const [completed, pending] = await Promise.all([
+  const [completed, pending, invalid] = await Promise.all([
     transaction.get(outcomeReference),
     transaction.get(pendingReference),
+    outcome === "invalid" ? transaction.get(invalidReference) : undefined,
   ]);
   const reservations: AIMealReservation[] = pending.data()?.reservations ?? [];
+
+  if (invalid) {
+    const history: Timestamp[] = invalid.get("done") ?? [];
+    const cutoff = invalid.readTime.toMillis() - AI_MEAL_INVALID_WINDOW_MS;
+    transaction.set(invalidReference, {
+      done: [...history, claimedAt].filter((attempt) => attempt.toMillis() > cutoff),
+      cooldownUntil: invalid.get("cooldownUntil") ?? null,
+    });
+  }
 
   transaction.set(outcomeReference, {
     done: retainAIMealAttempts([...(completed.data()?.done ?? []), claimedAt], completed.readTime.toMillis()),
@@ -1023,7 +1039,11 @@ export async function finalizePendingAIMeal(
     const isPending = isPendingAIMeal(mealData) &&
       mealSnapshot.createTime?.isEqual(claim.mealCreatedAt) === true &&
       createHash("sha256").update(text).digest("hex") === claim.descriptionHash;
-    await recordAIMealOutcome(transaction, claimReference, claim.claimedAt, isPending ? outcome : "failed");
+    // Use the server result even if the user removed the meal during generation
+    const code = updates.errors?.[0]?.code;
+    const invalid = outcome === "failed" && (code === "NO_FOOD_IN_IMAGE" || code === "NO_FOOD_IN_TEXT");
+    const result = isPending ? outcome : "failed";
+    await recordAIMealOutcome(transaction, claimReference, claim.claimedAt, invalid ? "invalid" : result);
     if (isPending) {
       transaction.update(mealReference, updates);
     }

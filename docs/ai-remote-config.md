@@ -8,6 +8,10 @@ The app reads the activated value and listens for changes. Cloud Functions read 
 
 Firestore tracks usage and pending requests. Only successful meals consume the weekly allowance. The week resets Monday at midnight in Europe/Zagreb.
 
+## Invalid submissions
+
+The backend creates `users/{uid}/weeklyAIMealTriggers/invalid` on the first `NO_FOOD_IN_IMAGE` or `NO_FOOD_IN_TEXT` result. Each rejection adds the same server claim timestamp to `failed.done` and `invalid.done` in one transaction. Only `failed` contributes these attempts to rate limits. Each invalid write removes timestamps at least 15 minutes old and preserves `cooldownUntil`, which starts as `null`. Clients cannot read or write this document.
+
 ## Server settings
 
 Publish these global parameters in the **Server** template. Numeric values must be whole numbers.

@@ -9,7 +9,7 @@ import {
   hasRecentAuthentication,
   processAccountDeletion,
 } from "../src/account-deletion";
-import {AI_MEAL_FAILED_DOCUMENT_ID, AI_MEAL_PENDING_DOCUMENT_ID, AI_MEAL_SUCCESSFUL_DOCUMENT_ID, WEEKLY_AI_MEAL_TRIGGERS_COLLECTION} from "../src/meal-ai";
+import {AI_MEAL_FAILED_DOCUMENT_ID, AI_MEAL_INVALID_DOCUMENT_ID, AI_MEAL_PENDING_DOCUMENT_ID, AI_MEAL_SUCCESSFUL_DOCUMENT_ID, WEEKLY_AI_MEAL_TRIGGERS_COLLECTION} from "../src/meal-ai";
 
 /** Exercises the five-minute window against the original authentication time */
 it("requires recent authentication", () => {
@@ -37,6 +37,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
     const triggers = user.collection(WEEKLY_AI_MEAL_TRIGGERS_COLLECTION);
     const nested = triggers.doc("missing-parent").collection("leases").doc("orphan");
     const successful = triggers.doc(AI_MEAL_SUCCESSFUL_DOCUMENT_ID);
+    const invalid = triggers.doc(AI_MEAL_INVALID_DOCUMENT_ID);
     const failed = triggers.doc(AI_MEAL_FAILED_DOCUMENT_ID);
     const pending = triggers.doc(AI_MEAL_PENDING_DOCUMENT_ID);
     const contact = firestore.collection("contactMessages").doc(userId);
@@ -45,6 +46,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
       nested.set({leaseId: "test"}),
       successful.set({done: []}),
       failed.set({done: []}),
+      invalid.set({done: [], cooldownUntil: null}),
       pending.set({reservations: []}),
       contact.set({userUid: userId}),
       unrelated.set({userUid: "another-user"}),
@@ -70,6 +72,7 @@ describe.skipIf(process.env.FIRESTORE_EMULATOR_HOST === undefined)("account dele
     expect((await job.get()).get("expiresAt")).toBeUndefined();
     expect((await nested.get()).exists).toBe(false);
     expect((await successful.get()).exists).toBe(false);
+    expect((await invalid.get()).exists).toBe(false);
     expect((await failed.get()).exists).toBe(false);
     expect((await pending.get()).exists).toBe(false);
     expect((await contact.get()).exists).toBe(false);
