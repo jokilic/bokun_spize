@@ -1,37 +1,37 @@
-import { ThinkingLevel } from "@google/genai";
+import { ApiError, ThinkingLevel } from "@google/genai";
+import { setTimeout as delay } from "node:timers/promises";
 
-/** Thinking level for all models and generation requests */
+/** Thinking level for all generation requests */
 export const AI_THINKING_LEVEL = ThinkingLevel.LOW;
 
-/** Ordered Gemini models for all AI generation requests */
-export const AI_MODEL_NAMES = [
-  "gemini-3.8-flash",
-  "gemini-3.7-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-] as const;
+/** Default model for meals and daily summaries */
+export const AI_FULL_MODEL = "gemini-3.8-flash";
 
-export type AIModelName = typeof AI_MODEL_NAMES[number];
+/** Lightweight model selected by Remote Config */
+export const AI_LITE_MODEL = "gemini-3.5-flash-lite";
 
-/** Attempts each model in order and returns the first validated result */
-export async function generateWithAIModelFallback<Result>(
+export type AIModelName = typeof AI_FULL_MODEL | typeof AI_LITE_MODEL;
+
+/** Resolve the model once per generation request */
+export function getActiveAIModel(isUsingLiteModel: boolean): AIModelName {
+  return isUsingLiteModel ? AI_LITE_MODEL : AI_FULL_MODEL;
+}
+
+/** Retry a temporary API failure once on the same model */
+export async function generateWithAIRetry<Result>(
+  model: AIModelName,
   attempt: (model: AIModelName) => Promise<Result>,
   onFailure?: (model: AIModelName, error: unknown) => void,
-  preferredModel: AIModelName = AI_MODEL_NAMES[0],
 ): Promise<Result> {
-  let lastError: unknown;
-
-  const models = [preferredModel, ...AI_MODEL_NAMES.filter((model) => model !== preferredModel)];
-  for (const model of models) {
+  for (let attemptIndex = 0; ; attemptIndex++) {
     try {
       return await attempt(model);
     } catch (error) {
-      lastError = error;
       onFailure?.(model, error);
+      if (attemptIndex > 0 || !(error instanceof ApiError) || ![408, 429, 500, 502, 503, 504].includes(error.status)) {
+        throw error;
+      }
+      await delay(1000);
     }
   }
-
-  throw lastError;
 }

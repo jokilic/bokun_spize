@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from "vitest";
 import {deleteApp, initializeApp} from "firebase-admin/app";
 import {Timestamp} from "firebase-admin/firestore";
 
+import {AI_LITE_MODEL} from "../src/ai-config";
 import {parseAISettings} from "../src/ai-remote-config";
 import {
   buildDailySummaryNotification,
@@ -173,8 +174,10 @@ describe("daily meal summary", () => {
     const app = initializeApp({projectId: "demo-summary-budget"});
     try {
       generateContent.mockResolvedValueOnce({text: JSON.stringify({en: "Rice", hr: "Riža"})});
-      const settings = parseAISettings({ai_meal_max_output_tokens: 2048, ai_daily_summary_max_output_tokens: 1024});
-      await generateDailySummaryBodies([{name: "Rice", foods: []}], settings);
+      const settings = parseAISettings({isUsingLiteModel: true, ai_meal_max_output_tokens: 2048, ai_daily_summary_max_output_tokens: 1024});
+      const result = await generateDailySummaryBodies([{name: "Rice", foods: []}], settings);
+      expect(result.modelName).toBe(AI_LITE_MODEL);
+      expect(generateContent.mock.calls[0]?.[0].model).toBe(AI_LITE_MODEL);
       expect(generateContent.mock.calls[0]?.[0].config.maxOutputTokens).toBe(1024);
     } finally {
       await deleteApp(app);

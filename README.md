@@ -2,6 +2,8 @@
 
 - [ ] Proper app screenshots
 - [ ] Open software keyboard in all places and fix overflows & padding not updating for keyboard properly
+- [ ] Handle test users UI in `PaywallScreen`
+- [ ] Maybe some confetti when the user is `Plus`
 
 # Bite 🥗
 

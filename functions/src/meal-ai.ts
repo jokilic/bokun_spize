@@ -30,7 +30,7 @@ import { type AISettings, DEFAULT_AI_SETTINGS, getMealSettings } from "./ai-remo
 import { ACCOUNT_DELETION_JOBS } from "./account-deletion.ts";
 import { getBackendErrorMessage } from "./error-messages.ts";
 import { DEFAULT_TIMEZONE } from "./timezone.ts";
-import { type AIModelName, AI_THINKING_LEVEL, generateWithAIModelFallback } from "./ai-config.ts";
+import { type AIModelName, AI_THINKING_LEVEL, generateWithAIRetry, getActiveAIModel } from "./ai-config.ts";
 
 /** Localized text with a value for each supported app language */
 export interface GeneratedLocalizedText {
@@ -613,16 +613,15 @@ export async function generateMealWithModel(
   }
 }
 
-/** Tries the shared model order for both text and photo meal generation */
+/** Generate a text or photo meal with the configured model */
 export async function generateMeal(
   input: MealGenerationInput,
   models: Pick<GoogleGenAI["models"], "generateContent"> = createMealAIClient().models,
   settings: AISettings = DEFAULT_AI_SETTINGS,
 ): Promise<GeneratedMealResult> {
-  return generateWithAIModelFallback(
+  return generateWithAIRetry(
+    getActiveAIModel(settings.isUsingLiteModel),
     (model) => generateMealWithModel(models, model, input, settings),
-    undefined,
-    settings.ai_model,
   );
 }
 

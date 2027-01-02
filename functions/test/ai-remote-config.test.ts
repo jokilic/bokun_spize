@@ -3,7 +3,6 @@ import {Timestamp} from "firebase-admin/firestore";
 import {getRemoteConfig, type RemoteConfigTemplate} from "firebase-admin/remote-config";
 import {afterAll, describe, expect, it, vi} from "vitest";
 
-import {AI_MODEL_NAMES, generateWithAIModelFallback} from "../src/ai-config";
 import {
   cachedConfig, DEFAULT_AI_SETTINGS, fetchServerSettings, parseAISettings, readWeeklyLimit,
 } from "../src/ai-remote-config";
@@ -18,7 +17,7 @@ describe("AI server parameters", () => {
     {ai_meal_max_description_length: "50001"},
     {ai_meal_max_output_tokens: "0"},
     {ai_daily_summary_max_output_tokens: "65537"},
-    {ai_model: "unsupported"},
+    {isUsingLiteModel: "unsupported"},
   ])("rejects invalid parameters %o", (values) => {
     expect(() => parseAISettings(values)).toThrow();
   });
@@ -41,14 +40,9 @@ describe("AI server parameters", () => {
     }, settings.ai_meal_max_description_length)).toThrow();
   });
 
-  /** Keep the existing fallback order without attempting the preferred model twice */
-  it("tries the selected model first", async () => {
-    const attempt = vi.fn().mockRejectedValue(new Error("failure"));
-    const preferred = AI_MODEL_NAMES[2];
-    await expect(generateWithAIModelFallback(attempt, undefined, preferred)).rejects.toThrow("failure");
-    expect(attempt.mock.calls.map(([model]) => model)).toEqual([
-      preferred, ...AI_MODEL_NAMES.filter((model) => model !== preferred),
-    ]);
+  /** Accept SDK strings and native defaults without treating "false" as truthy */
+  it.each([true, false, "true", "false"])("parses the model flag %s", (value) => {
+    expect(parseAISettings({isUsingLiteModel: value}).isUsingLiteModel).toBe(String(value) === "true");
   });
 });
 
@@ -74,6 +68,7 @@ describe("direct Remote Config reads", () => {
     const remote = getRemoteConfig(app);
     const template = remote.initServerTemplate({defaultConfig: DEFAULT_AI_SETTINGS});
     template.set({etag: "test", conditions: [], parameters: {
+      isUsingLiteModel: {defaultValue: {value: "true"}},
       ai_meal_free_weekly_limit: {defaultValue: {value: "999"}},
       ai_meal_minute_limit: {defaultValue: {value: "2"}},
       ai_meal_max_output_tokens: {defaultValue: {value: "2048"}},
@@ -83,6 +78,7 @@ describe("direct Remote Config reads", () => {
     try {
       expect(await fetchServerSettings(remote)).toEqual({
         ...DEFAULT_AI_SETTINGS,
+        isUsingLiteModel: true,
         ai_meal_minute_limit: 2,
         ai_meal_max_output_tokens: 2048,
         ai_daily_summary_max_output_tokens: 1024,

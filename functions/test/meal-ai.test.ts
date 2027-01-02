@@ -4,7 +4,7 @@ import {deleteApp, initializeApp} from "firebase-admin/app";
 import {type DocumentReference, getFirestore, Timestamp, type Transaction} from "firebase-admin/firestore";
 import {afterAll, describe, expect, it, vi} from "vitest";
 
-import {AI_MODEL_NAMES} from "../src/ai-config";
+import {AI_FULL_MODEL, AI_LITE_MODEL} from "../src/ai-config";
 import {DEFAULT_AI_SETTINGS, parseAISettings} from "../src/ai-remote-config";
 import {
   buildMealContentParts,
@@ -274,9 +274,9 @@ describe("AI meal generation cost controls", () => {
 
   /** Keeps the successful model available for analytics */
   it.each([
-    {kind: "text", input: textMeal, failedAttempts: 0},
-    {kind: "photo", input: photoMeal, failedAttempts: 3},
-  ])("reports the successful model for a $kind meal", async ({input, failedAttempts}) => {
+    {kind: "text", input: textMeal, isUsingLiteModel: false, model: AI_FULL_MODEL},
+    {kind: "photo", input: photoMeal, isUsingLiteModel: true, model: AI_LITE_MODEL},
+  ])("reports the successful model for a $kind meal", async ({input, isUsingLiteModel, model}) => {
     const text = JSON.stringify({
       status: "meal",
       meal: {
@@ -300,33 +300,37 @@ describe("AI meal generation cost controls", () => {
       },
     });
     const generateContent = vi.fn().mockResolvedValue({text} satisfies Pick<GenerateContentResponse, "text">);
-    if (failedAttempts > 0) {
-      generateContent
-        .mockRejectedValueOnce(new ApiError({status: 400, message: "Invalid request"}))
-        .mockResolvedValueOnce({text: "invalid JSON"})
-        .mockResolvedValueOnce({text: '{"status":"no_food_in_image"}'});
+    if (isUsingLiteModel) {
+      generateContent.mockRejectedValueOnce(new ApiError({status: 429, message: "Busy"}));
     }
 
-    const settings = parseAISettings({ai_meal_max_output_tokens: 2048, ai_daily_summary_max_output_tokens: 1024});
-    await expect(generateMeal(input, {generateContent}, settings))
-      .resolves.toMatchObject({modelName: AI_MODEL_NAMES[failedAttempts]});
+    const settings = parseAISettings({isUsingLiteModel, ai_meal_max_output_tokens: 2048});
+    await expect(generateMeal(input, {generateContent}, settings)).resolves.toMatchObject({modelName: model});
+    expect(generateContent).toHaveBeenCalledTimes(isUsingLiteModel ? 2 : 1);
     for (const [request] of generateContent.mock.calls) {
+      expect(request.model).toBe(model);
       expect(request.config.maxOutputTokens).toBe(2048);
     }
-    expect(generateContent.mock.calls.map(([request]) => request.model))
-      .toEqual(AI_MODEL_NAMES.slice(0, failedAttempts + 1));
   });
 
-  /** Tries each model once when every provider request fails */
+  /** Permanent request errors and missing model IDs end generation immediately */
+  it.each([400, 403, 404])("stops after HTTP %i", async (status) => {
+    const error = new ApiError({status, message: "Request failed"});
+    const generateContent = vi.fn().mockRejectedValue(error);
+    await expect(generateMeal(textMeal, {generateContent})).rejects.toBe(error);
+    expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  /** Bound retries even when the provider remains unavailable */
   it.each([
     {kind: "text", input: textMeal},
     {kind: "photo", input: photoMeal},
-  ])("tries every model in order for a failed $kind meal", async ({input}) => {
+  ])("retries the full model once for a failed $kind meal", async ({input}) => {
     const error = new ApiError({status: 503, message: "Service unavailable"});
     const generateContent = vi.fn().mockRejectedValue(error);
 
     await expect(generateMeal(input, {generateContent})).rejects.toBe(error);
-    expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual(AI_MODEL_NAMES);
+    expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual([AI_FULL_MODEL, AI_FULL_MODEL]);
     for (const [request] of generateContent.mock.calls) {
       expect(request.config).toMatchObject({
         httpOptions: {retryOptions: {attempts: 1}},
@@ -339,17 +343,17 @@ describe("AI meal generation cost controls", () => {
     }
   });
 
-  /** Preserves the response error after every model fails validation */
+  /** Reject invalid content without retrying */
   it.each([
     {kind: "invalid JSON", input: photoMeal, text: "invalid JSON", error: SyntaxError},
     {kind: "no food in the photo", input: photoMeal, text: '{"status":"no_food_in_image"}', error: NoFoodInImageError},
     {kind: "no food in the description", input: textMeal, text: '{"status":"no_food_in_text"}', error: NoFoodInTextError},
     {kind: "a photo response to text", input: textMeal, text: '{"status":"no_food_in_image"}', error: MealResponseError},
-  ])("exhausts the model list when every response is classified as $kind", async ({input, text, error}) => {
+  ])("stops after one response classified as $kind", async ({input, text, error}) => {
     const generateContent = vi.fn().mockResolvedValue({text} satisfies Pick<GenerateContentResponse, "text">);
 
     await expect(generateMeal(input, {generateContent})).rejects.toThrow(error);
-    expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual(AI_MODEL_NAMES);
+    expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual([AI_FULL_MODEL]);
   });
 });
 

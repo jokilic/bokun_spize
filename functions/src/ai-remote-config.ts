@@ -1,8 +1,6 @@
 import {getRemoteConfig, type RemoteConfigTemplate} from "firebase-admin/remote-config";
 import * as logger from "firebase-functions/logger";
 
-import {AI_MODEL_NAMES, type AIModelName} from "./ai-config.ts";
-
 /** Only the client template publishes the global weekly allowance */
 export const WEEKLY_LIMIT_KEY = "ai_meal_free_weekly_limit";
 
@@ -14,7 +12,7 @@ export const DEFAULT_AI_SETTINGS = {
   ai_meal_max_description_length: 2000,
   ai_meal_max_output_tokens: 4096,
   ai_daily_summary_max_output_tokens: 4096,
-  ai_model: AI_MODEL_NAMES[0] as AIModelName,
+  isUsingLiteModel: false,
 };
 
 export type AISettings = Readonly<typeof DEFAULT_AI_SETTINGS>;
@@ -31,9 +29,9 @@ export function parseAISettings(values: Record<string, unknown>): AISettings {
     return number;
   }
 
-  const model = AI_MODEL_NAMES.find((name) => name === (values.ai_model ?? DEFAULT_AI_SETTINGS.ai_model));
-  if (!model) {
-    throw new Error("Unsupported ai_model");
+  const lite = values.isUsingLiteModel ?? DEFAULT_AI_SETTINGS.isUsingLiteModel;
+  if (typeof lite !== "boolean" && lite !== "true" && lite !== "false") {
+    throw new Error("Invalid AI setting: isUsingLiteModel");
   }
 
   return {
@@ -43,7 +41,7 @@ export function parseAISettings(values: Record<string, unknown>): AISettings {
     ai_meal_max_description_length: integer("ai_meal_max_description_length", 50000),
     ai_meal_max_output_tokens: integer("ai_meal_max_output_tokens", 65536),
     ai_daily_summary_max_output_tokens: integer("ai_daily_summary_max_output_tokens", 65536),
-    ai_model: model,
+    isUsingLiteModel: lite === true || lite === "true",
   };
 }
 

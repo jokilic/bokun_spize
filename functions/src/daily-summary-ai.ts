@@ -6,7 +6,7 @@ import { ApiError, GoogleGenAI } from "@google/genai";
 import { getApp } from "firebase-admin/app";
 import * as logger from "firebase-functions/logger";
 
-import { AI_THINKING_LEVEL, generateWithAIModelFallback } from "./ai-config";
+import { AI_THINKING_LEVEL, generateWithAIRetry, getActiveAIModel } from "./ai-config";
 import { type AISettings, DEFAULT_AI_SETTINGS } from "./ai-remote-config";
 
 /** Bounded label from a manual meal or a localized AI meal */
@@ -40,7 +40,7 @@ export interface GeneratedDailySummaryBodies {
   hr: string;
 }
 
-/** Result of a successful daily summary model fallback attempt */
+/** Localized daily summary and its source */
 export interface GeneratedDailySummaryResult {
   bodies: GeneratedDailySummaryBodies;
   modelName: string;
@@ -192,7 +192,7 @@ export function getDailySummaryProjectId(): string | undefined {
     process.env.GCLOUD_PROJECT;
 }
 
-/** Generates localized notification bodies and reports the successful fallback model */
+/** Generates localized notification bodies and reports the selected model */
 export async function generateDailySummaryBodies(
   meals: DailySummaryMeal[],
   settings: AISettings = DEFAULT_AI_SETTINGS,
@@ -230,7 +230,8 @@ export async function generateDailySummaryBodies(
   let stage = "request";
 
   try {
-    return await generateWithAIModelFallback(
+    return await generateWithAIRetry(
+      getActiveAIModel(settings.isUsingLiteModel),
       async (model) => {
         stage = "request";
         const response = await ai.models.generateContent({
@@ -264,7 +265,6 @@ export async function generateDailySummaryBodies(
           httpStatus,
         });
       },
-      settings.ai_model,
     );
   } catch {
     throw new Error(`Generating the daily summary failed: ${failures.join(" | ").slice(0, 900)}`);

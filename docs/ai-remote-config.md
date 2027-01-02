@@ -19,9 +19,11 @@ Publish these global parameters in the **Server** template. Numeric values must 
 | `ai_meal_max_description_length` | Number | Trimmed description length, 1–50,000 UTF-16 code units |
 | `ai_meal_max_output_tokens` | Number | Output token budget per meal model attempt, 1–65,536 |
 | `ai_daily_summary_max_output_tokens` | Number | Output token budget per daily summary model attempt, 1–65,536 |
-| `ai_model` | String | Preferred model for meals and daily summaries, selected from [AI_MODEL_NAMES](../functions/src/ai-config.ts) |
+| `isUsingLiteModel` | Boolean | Defaults to `false` for `gemini-3.8-flash`. Set to `true` for `gemini-3.5-flash-lite` |
 
-The preferred model runs first, followed by the remaining supported models in their existing order. The client flags for the AI meal button and daily summary controls only change visibility.
+The [selected model](../functions/src/ai-config.ts) handles meals and daily summaries for all accounts. HTTP 408, 429, 500, 502, 503 and 504 trigger one retry after one second on the same model. Food rejections, invalid responses and other errors end the request immediately.
+
+The client flags for the AI meal button and daily summary controls only change visibility.
 
 ## Activation
 
